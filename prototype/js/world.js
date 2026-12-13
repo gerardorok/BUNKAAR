@@ -8,7 +8,10 @@ const PS = 1.15;
 
 /* ---------- utilidades de dibujo ---------- */
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+/* R: rectángulo relleno; dentro de la utilería de las salas (INK) lleva contorno de tinta, como el resto del arte cómic */
+let INK = false;
+const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); if (INK && w >= 3 && h >= 3) { c.lineWidth = 0.9; c.strokeStyle = 'rgba(14,10,7,.82)'; c.strokeRect(x + 0.45, y + 0.45, w - 0.9, h - 0.9); } };
+function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 const ell = (x, y, rx, ry) => { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); };
 const line = (x1, y1, x2, y2, col, w = 1) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
 function glow(x, y, rad, col, a = 1) {
@@ -94,7 +97,7 @@ function personAt(wx, wy) {
   for (const p of BK.S.people) {
     if (p._sx == null || (p.away && !p.leaving && !p.returning)) continue;
     const lie = p._pose === 'lie';
-    const hit = lie ? Math.abs(wx - p._sx) < 26 && wy > p._sy - 18 && wy < p._sy + 8 : Math.abs(wx - p._sx) < 15 && wy > p._sy - 56 && wy < p._sy + 6;
+    const hit = lie ? Math.abs(wx - p._sx) < 26 && wy > p._sy - 18 && wy < p._sy + 8 : Math.abs(wx - p._sx) < 15 && wy > p._sy - 64 && wy < p._sy + 6;
     if (hit) { const d = Math.abs(wx - p._sx); if (d < bd) { bd = d; best = p; } }
   }
   return best;
@@ -189,7 +192,7 @@ function drawSurface(t, dt) {
   R(TOWER - 16, 92, 44, 5, '#3a362e'); R(TOWER - 16, 78, 3, 14, '#3a362e'); R(TOWER + 25, 78, 3, 14, '#3a362e');
   c.fillStyle = '#2a2620'; c.beginPath(); c.moveTo(TOWER - 20, 68); c.lineTo(TOWER + 6, 58); c.lineTo(TOWER + 32, 68); c.fill();
   const lars = BK.person('guard');
-  if (lars && !lars.away) BK.drawPerson(c, TOWER + 6, 92, BK.PERSON.guard.look, { dir: 1, ph: t, pose: 'stand' });
+  if (lars && !lars.away) BK.drawPerson(c, TOWER + 6, 92, BK.PERSON.guard.look, { id: 'guard', dir: 1, ph: t, pose: 'stand' });
   const arr = BK.arrival();
   if (arr || lars) {
     const beam = 0.5 + Math.sin(t * 0.6) * 0.12;
@@ -207,7 +210,7 @@ function drawSurface(t, dt) {
   if (arr) {
     const gx = GATE + 72, gy = GROUND - 16;
     glow(gx + 8, gy - 26, 26, 'rgba(255,230,170,.35)', 0.8 + Math.random() * 0.2);
-    arr.people.forEach((id, i) => { const d = BK.PERSON[id]; BK.drawPerson(c, gx + i * 17, gy, d.look, { dir: -1, ph: t * 0.7 + i, pose: d.id === 'bilal' || d.id === 'aitor' ? 'sit' : i ? 'stand' : 'talk', s: BK.isChild(id) ? 0.7 : 1 }); });
+    arr.people.forEach((id, i) => { const d = BK.PERSON[id]; BK.drawPerson(c, gx + i * 17, gy, d.look, { id: d.id, dir: -1, ph: t * 0.7 + i, pose: d.id === 'bilal' || d.id === 'aitor' ? 'sit' : i ? 'stand' : 'talk', s: BK.isChild(id) ? 0.7 : 1 }); });
     BK.marker && BK.marker(c, gx + arr.people.length * 8, gy - 62, 'arrive', t);
     const left = Math.max(0, arr.st.deadline - S.time) / (arr.window || 150);
     front = gx + 60 + left * 380;
@@ -515,14 +518,20 @@ const PROPS = {
 Object.assign(PROPS, {
   stairs(r, t) {
     const { x, y, w, h, fy } = r, l = r.room.lvl, col = r.room.col;
-    const up = l === 0 && r.room.type === 'entrada' || BK.grid.isConn(l - 1, col), down = BK.grid.isConn(l + 1, col);
-    R(x, y, w, h, '#24221d');
-    if (up) R(x + 8, y, w - 16, 12, '#121110');
-    c.strokeStyle = '#5a564a'; c.lineWidth = 3;
-    c.beginPath(); c.moveTo(x + 8, fy); for (let i = 0; i < 9; i++) { c.lineTo(x + 8 + i * 7, fy - i * 13); c.lineTo(x + 15 + i * 7, fy - i * 13); } c.stroke();
-    line(x + 12, fy - 20, x + w - 8, y + 16, '#7a7464', 1.5);
-    if (down) { R(x + 6, fy - 2, w - 12, 11, '#0e0d0b'); for (let i = 0; i < 3; i++) R(x + 10 + i * 20, fy + 2, 12, 3, '#c9a43a'); }
-    if (r.room.type === 'entrada') { c.fillStyle = '#c9a43a'; c.font = '700 9px "Barlow Condensed"'; c.fillText('SALIDA', x + 6, y + 50); }
+    const entry = r.room.type === 'entrada';
+    const up = entry || BK.grid.isConn(l - 1, col), down = BK.grid.isConn(l + 1, col);
+    const lx = x + w / 2;
+    if (up) { R(lx - 20, y, 40, 11, '#0b0a08'); R(lx - 22, y + 10, 44, 3, '#4a463c'); }
+    if (down) {
+      R(lx - 20, fy, 40, 9, '#0b0a08');
+      // trampilla abierta apoyada en la pared
+      c.fillStyle = '#3a3a34'; c.beginPath(); c.moveTo(lx + 20, fy); c.lineTo(lx + 26, fy - 38); c.lineTo(lx + 31, fy - 37); c.lineTo(lx + 25, fy); c.fill(); c.lineWidth = 0.9; c.strokeStyle = 'rgba(14,10,7,.85)'; c.stroke();
+    }
+    ladder(lx, up ? y : y + 14, down ? r.y + r.h : fy, t);
+    // soportes a la pared
+    for (let yy = y + 30; yy < fy - 6; yy += 40) { R(lx - 15, yy, 5, 3, '#2a2722'); R(lx + 10, yy, 5, 3, '#2a2722'); }
+    if (entry) { c.fillStyle = '#c9a43a'; c.font = '700 10px "Barlow Condensed"'; c.fillText('SALIDA ↑', x + 5, y + 48); }
+    else if (!up && !down) { c.fillStyle = 'rgba(230,220,190,.4)'; c.font = '600 9px "Barlow Condensed"'; c.fillText('TRAMO', x + 6, y + 48); }
   },
   elevator(r) {
     const { x, y, w, h } = r;
@@ -553,6 +562,28 @@ Object.assign(PROPS, {
   }
 });
 
+/* escalera de mano vertical de acero, fijada a la pared, con aro de seguridad */
+function ladder(lx, y0, y1, t) {
+  const wasInk = INK; INK = false;
+  for (const sx of [-11, 9]) {
+    const gr = c.createLinearGradient(lx + sx, 0, lx + sx + 3, 0); gr.addColorStop(0, '#8a8a80'); gr.addColorStop(1, '#3a3a34');
+    c.fillStyle = gr; c.fillRect(lx + sx, y0, 3, y1 - y0);
+    c.strokeStyle = 'rgba(14,10,7,.9)'; c.lineWidth = 0.8; c.strokeRect(lx + sx - 0.2, y0, 3.4, y1 - y0);
+  }
+  for (let yy = y1 - 7; yy > y0 + 2; yy -= 9) { R(lx - 8, yy, 17, 2, '#7a7a70'); R(lx - 8, yy + 2, 17, 0.8, 'rgba(0,0,0,.6)'); }
+  // aros de la jaula de seguridad (por delante, finos)
+  c.strokeStyle = 'rgba(150,150,140,.5)'; c.lineWidth = 1.2;
+  for (let yy = y0 + 22; yy < y1 - 20; yy += 26) { c.beginPath(); c.ellipse(lx, yy, 17, 4, 0, 0, Math.PI); c.stroke(); }
+  INK = wasInk;
+}
+function drawLadderGaps(vis) {
+  for (const r of vis) {
+    if (r.type !== 'stairs') continue;
+    const rm = r.room, lx = r.x + r.w / 2;
+    if (BK.grid.isConn(rm.lvl + 1, rm.col)) { R(lx - 20, r.y + r.h, 40, G.PITCH - G.RH, '#0b0a08'); ladder(lx, r.y + r.h - 2, r.y + G.PITCH + 2); }
+    if (rm.type === 'entrada') { R(lx - 18, GROUND - 4, 36, r.y - GROUND + 4, '#0b0a08'); ladder(lx, GROUND - 22, r.y + 2); }
+  }
+}
 const rcache = new Map();
 function rect(rm) {
   const k = `${rm.id}:${rm.lvl}:${rm.col}:${rm.w}:${rm.tier}`;
@@ -565,16 +596,96 @@ function rect(rm) {
   }
   return r;
 }
+/* ---------- carcasa de cada sala: material, estructura, instalaciones y desgaste (precalculada) ---------- */
+const MAT = { tile: ['infirmary', 'kitchen', 'lab', 'water', 'well'], steel: ['airlock', 'armory', 'power', 'generator', 'battery', 'vent', 'stairs', 'elevator', 'defense'] };
+const matOf = (t) => MAT.tile.includes(t) ? 'tile' : MAT.steel.includes(t) ? 'steel' : 'concrete';
+const STRIPE = { airlock: '#c9a43a', command: '#4fd1b5', radio: '#e2a654', armory: '#b0412f', workshop: '#d88a3a', storage: '#8a8a6a', dorm: '#5a7ab0', meeting: '#9a6a4a',
+  kitchen: '#c9a43a', mess: '#a8763a', library: '#7a5a3a', infirmary: '#3aa58a', lab: '#7ec850', research: '#5a8ad0', gym: '#c05a3a', greenhouse: '#6aa84a',
+  power: '#e8c23a', generator: '#e8c23a', battery: '#4fd1b5', vent: '#8aa0a8', water: '#3a8ad0', well: '#3a8ad0', defense: '#c03a2a', stairs: '#c9a43a', elevator: '#c9a43a' };
+function bakeShell(r) {
+  const k = Math.min(3, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2))), w = r.w, h = r.h, t = r.type, sp = SPEC[t], mat = matOf(t), g0 = rng(hash(r.id + t));
+  const cv = document.createElement('canvas'); cv.width = Math.ceil(w * k); cv.height = Math.ceil(h * k);
+  const g = cv.getContext('2d'); g.scale(k, k);
+  const F = (x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(x, y, ww, hh); };
+  const L = (x1, y1, x2, y2, col, lw = 1) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const fy = h - 9, wall = sp.wall;
+  F(0, 0, w, h, wall);
+  // textura de suciedad compartida
+  g.save(); g.globalAlpha = 0.85; g.fillStyle = g.createPattern(BK.grungeTexture(), 'repeat'); g.fillRect(0, 0, w, h); g.restore();
+  if (mat === 'concrete') {
+    for (let x = 0; x < w; x += 40) { L(x + 0.5, 10, x + 0.5, fy, 'rgba(0,0,0,.35)', 1); L(x + 1.5, 10, x + 1.5, fy, 'rgba(255,255,255,.05)', 1); }
+    L(0, h * 0.36, w, h * 0.36, 'rgba(0,0,0,.25)', 1);
+    g.fillStyle = 'rgba(0,0,0,.4)'; for (let x = 20; x < w; x += 40) for (let y = 26; y < fy - 20; y += 34) { g.beginPath(); g.arc(x, y, 1.2, 0, 7); g.fill(); }
+  } else if (mat === 'tile') {
+    const tc = BK.tone(wall, 0.12);
+    F(0, 10, w, h * 0.62 - 10, tc);
+    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 0.8; g.beginPath();
+    for (let x = 0; x < w; x += 11) { g.moveTo(x + 0.5, 10); g.lineTo(x + 0.5, h * 0.62); }
+    for (let y = 10; y < h * 0.62; y += 11) { g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5); }
+    g.stroke();
+    for (let i = 0; i < w / 40; i++) { const x = Math.floor(g0() * w / 11) * 11, y = 10 + Math.floor(g0() * 6) * 11; F(x + 1, y + 1, 10, 10, g0() < 0.5 ? 'rgba(0,0,0,.25)' : 'rgba(40,30,20,.5)'); }
+  } else {
+    for (let x = 0; x < w; x += 58) for (let y = 10; y < fy; y += 44) {
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, 58, 44);
+      L(x + 1.5, y + 1.5, x + 57, y + 1.5, 'rgba(255,255,255,.07)', 1);
+      g.fillStyle = 'rgba(20,16,12,.7)'; for (const [a, b] of [[4, 4], [54, 4], [4, 40], [54, 40]]) { g.beginPath(); g.arc(x + a, y + b, 1.3, 0, 7); g.fill(); }
+      if (g0() < 0.5) { const gr = g.createLinearGradient(0, y + 4, 0, y + 44); gr.addColorStop(0, 'rgba(120,60,25,.35)'); gr.addColorStop(1, 'rgba(120,60,25,0)'); F(x + 4 + g0() * 50, y + 5, 2, 36, gr); }
+    }
+  }
+  // zócalo inferior con franja de color propia de la sala
+  const zy = h * 0.62;
+  F(0, zy, w, fy - zy, 'rgba(0,0,0,.22)');
+  F(0, zy, w, 3, STRIPE[t] || '#888'); F(0, zy + 3, w, 1, 'rgba(0,0,0,.5)');
+  g.globalAlpha = 0.5; F(0, zy - 1, w, 1, 'rgba(255,255,255,.25)'); g.globalAlpha = 1;
+  // manchas, óxido y grietas
+  for (const [x, y, sz, a] of r.stains) { g.fillStyle = `rgba(0,0,0,${0.08 + a * 0.12})`; g.beginPath(); g.ellipse(x, y, sz, sz * 0.6, 0, 0, 7); g.fill(); }
+  for (const [x, y, l] of r.rust) { const gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(120,62,28,.4)'); gr.addColorStop(1, 'rgba(120,62,28,0)'); F(x, y, 3, l, gr); }
+  g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 0.8;
+  for (let i = 0; i < 2 + w / 120; i++) { let x = g0() * w, y = 14 + g0() * 30; g.beginPath(); g.moveTo(x, y); for (let s2 = 0; s2 < 5; s2++) g.lineTo(x += (g0() - 0.5) * 12, y += 4 + g0() * 7); g.stroke(); }
+  const dirt = g.createLinearGradient(0, fy - 30, 0, fy); dirt.addColorStop(0, 'rgba(30,22,14,0)'); dirt.addColorStop(1, 'rgba(30,22,14,.45)'); F(0, fy - 30, w, 30, dirt);
+  // pilastras de hormigón en los extremos (profundidad)
+  for (const [x, dir] of [[0, 1], [w - 7, -1]]) {
+    F(x, 0, 7, h, BK.tone(wall, -0.25)); F(dir > 0 ? x + 6 : x, 0, 1, h, 'rgba(255,255,255,.06)');
+    const sg = g.createLinearGradient(dir > 0 ? 7 : w - 7, 0, dir > 0 ? 22 : w - 22, 0); sg.addColorStop(0, 'rgba(0,0,0,.35)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); F(dir > 0 ? 7 : w - 22, 0, 15, h, sg);
+  }
+  // forjado del techo, viga y sombra
+  F(0, 0, w, 9, '#15130f'); F(0, 9, w, 2, BK.tone(wall, -0.4));
+  const cs = g.createLinearGradient(0, 11, 0, 40); cs.addColorStop(0, 'rgba(0,0,0,.45)'); cs.addColorStop(1, 'rgba(0,0,0,0)'); F(0, 11, w, 29, cs);
+  // instalaciones: tuberías con bridas y abrazaderas, bandeja de cables, conducto de ventilación
+  const pipe = (y, d, col) => {
+    const pg = g.createLinearGradient(0, y - d / 2, 0, y + d / 2); pg.addColorStop(0, BK.tone(col, 0.25)); pg.addColorStop(0.5, col); pg.addColorStop(1, BK.tone(col, -0.45));
+    F(0, y - d / 2, w, d, pg); L(0, y - d / 2, w, y - d / 2, 'rgba(14,10,7,.8)', 0.8); L(0, y + d / 2, w, y + d / 2, 'rgba(14,10,7,.8)', 0.8);
+    for (let x = 30 + g0() * 30; x < w; x += 70 + g0() * 30) { F(x, y - d / 2 - 1.5, 3, d + 3, BK.tone(col, -0.2)); g.strokeStyle = 'rgba(14,10,7,.8)'; g.lineWidth = 0.7; g.strokeRect(x, y - d / 2 - 1.5, 3, d + 3); }
+    for (let x = 50; x < w; x += 90) L(x, 9, x, y - d / 2, '#2a2722', 1.2);
+  };
+  const pipeCol = t === 'water' || t === 'well' ? '#3a6a80' : t === 'kitchen' || t === 'mess' ? '#6a6a60' : '#5c6062';
+  pipe(16, 5, pipeCol);
+  if (w > 100) pipe(23, 3.5, mat === 'steel' ? '#8a3a28' : '#6a4a2e');
+  // cables colgando
+  g.lineWidth = 1.1;
+  for (const col of ['#141414', '#2a2a2a', '#3a2a1a']) { g.strokeStyle = col; g.beginPath(); for (let x = 0; x < w; x += 60) { g.moveTo(x, 28); g.quadraticCurveTo(x + 30, 33 + g0() * 4, x + 60, 28); } g.stroke(); }
+  if (w >= 160 && !['greenhouse', 'stairs', 'elevator'].includes(t)) {
+    const dx = w * 0.42, dw = Math.min(120, w * 0.3);
+    F(dx, 10, dw, 11, '#4a4e4c'); F(dx, 10, dw, 2, '#6a6e6a'); g.strokeStyle = 'rgba(14,10,7,.85)'; g.lineWidth = 0.9; g.strokeRect(dx + 0.5, 10.5, dw - 1, 10.5);
+    for (let x = dx + 8; x < dx + dw - 4; x += 22) L(x, 10.5, x, 21, 'rgba(14,10,7,.6)', 0.8);
+    F(dx + dw / 2 - 9, 21, 18, 4, '#2a2c2a'); for (let i = 0; i < 4; i++) L(dx + dw / 2 - 7 + i * 4.5, 21.5, dx + dw / 2 - 7 + i * 4.5, 24.5, '#111', 0.8);
+  }
+  // suelo de chapa con relieve y bordes de peligro en salas técnicas
+  F(0, fy, w, 9, '#1d1b17'); F(0, fy, w, 1.5, '#5a564a'); F(0, fy + 1.5, w, 1, 'rgba(0,0,0,.5)');
+  g.fillStyle = 'rgba(255,255,255,.06)';
+  for (let x = 2; x < w; x += 6) for (let y = fy + 3; y < h - 1; y += 3) g.fillRect(x + ((y | 0) % 2 ? 3 : 0), y, 2.2, 0.8);
+  if (mat === 'steel' && t !== 'stairs' && t !== 'elevator') for (let x = 0; x < w; x += 14) { g.fillStyle = (x / 14) % 2 ? '#c9a43a' : '#1a1814'; g.beginPath(); g.moveTo(x, fy - 3); g.lineTo(x + 7, fy - 3); g.lineTo(x + 4, fy); g.lineTo(x - 3, fy); g.fill(); }
+  // código estarcido de la sala
+  g.font = '700 9px "Barlow Condensed", sans-serif'; g.fillStyle = 'rgba(230,220,190,.16)';
+  if (t !== 'stairs' && t !== 'elevator') g.fillText(`P${r.room.lvl + 1}-${String(r.room.col + 1).padStart(2, '0')}`, w - 36, zy - 6);
+  // oclusión ambiental en esquinas
+  const vg = g.createRadialGradient(w / 2, h * 0.55, Math.min(w, h) * 0.3, w / 2, h * 0.55, Math.max(w, h) * 0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.35)'); F(0, 0, w, h, vg);
+  return cv;
+}
 function shell(r) {
-  const sp = SPEC[r.type];
-  R(r.x, r.y, r.w, r.h, sp.wall);
-  for (let x = r.x + 46; x < r.x + r.w; x += 46) R(x, r.y, 1.5, r.h, 'rgba(0,0,0,.22)');
-  R(r.x, r.y + r.h * 0.58, r.w, 2, 'rgba(255,255,255,.05)'); R(r.x, r.y + r.h * 0.58 + 2, r.w, r.h * 0.42, 'rgba(0,0,0,.12)');
-  for (const [x, y, s, a] of r.stains) { c.fillStyle = `rgba(0,0,0,${0.06 + a * 0.1})`; ell(r.x + x, r.y + y, s, s * 0.6); c.fill(); }
-  for (const [x, y, l] of r.rust) { const g = c.createLinearGradient(0, r.y + y, 0, r.y + y + l); g.addColorStop(0, 'rgba(110,60,30,.28)'); g.addColorStop(1, 'rgba(110,60,30,0)'); R(r.x + x, r.y + y, 3, l, g); }
-  R(r.x, r.y, r.w, 8, '#1a1916'); R(r.x, r.y + 8, r.w, 3, 'rgba(0,0,0,.3)');
-  line(r.x, r.y + 14, r.x + r.w, r.y + 14, '#4a463c', 3);
-  R(r.x, r.fy, r.w, 9, '#1c1a16'); R(r.x, r.fy, r.w, 1.5, '#4a463c');
+  if (!r.shell) r.shell = bakeShell(r);
+  c.imageSmoothingEnabled = false; c.drawImage(r.shell, r.x, r.y, r.w, r.h); c.imageSmoothingEnabled = true;
 }
 const lampsOf = (r) => (r.w > 300 ? [r.x + r.w * 0.27, r.x + r.w * 0.73] : [r.x + r.w / 2]);
 function lighting(r, t) {
@@ -706,13 +817,14 @@ function drawPeople(t, dt) {
   for (const p of S.people) {
     if (p.away && !p.leaving && !p.returning) { p._sx = null; continue; }
     const d = BK.PERSON[p.id];
-    let pose = { walk: 'walk', climb: 'walk', work: 'work', sleep: 'lie', patient: 'lie', idle: 'stand' }[p.state] || 'stand';
+    let pose = { walk: 'walk', climb: 'climb', work: 'work', sleep: 'lie', patient: 'lie', idle: 'stand' }[p.state] || 'stand';
     let x = p.x, y = p.y;
     const rm = BK.grid.roomAt(p.lvl, BK.colOf(p.x));
+    if (pose === 'climb' && rm && CAT[rm.type].connector === 'elevator') pose = 'stand';
     if (pose === 'lie') { y = p.y - (rm && CAT[rm.type].beds ? 32 : p.state === 'patient' ? 26 : 3); }
     if (pose === 'stand' && rm && rm.type === 'comedor') pose = 'sit';
     p._sx = x; p._sy = y; p._pose = pose;
-    BK.drawPerson(c, x, y, d.look, { dir: p.dir, ph: p.ph, pose, sleep: true, s: BK.isChild(p.id) ? 0.75 : PS });
+    BK.drawPerson(c, x, y, d.look, { id: p.id, dir: p.dir, ph: p.ph, pose, sleep: true, s: BK.isChild(p.id) ? 0.85 : PS });
     if (p.state === 'sleep') { c.fillStyle = 'rgba(220,220,240,.6)'; c.font = '600 10px Barlow'; for (let i = 0; i < 3; i++) { const ph = (t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - ph; c.fillText('z', x - 30 + ph * 10 + i * 3, y - 12 - ph * 22); } c.globalAlpha = 1; }
   }
   const m = BK.person('mateo');
@@ -724,7 +836,7 @@ function drawPeople(t, dt) {
     BK.drawDog(c, dog.x, dog.y, dog.dir, dog.ph, Math.abs(dx) < 1 && m.state === 'sleep');
   }
 }
-function headTop(p) { return p._pose === 'lie' ? p._sy - 24 : p._sy - 58; }
+function headTop(p) { return p._pose === 'lie' ? p._sy - 24 : p._sy - 66; }
 function drawOverheads(t) {
   const S = BK.S, present = new Set(S.people.filter((p) => !p.away).map((p) => p.id)), v = BK.view;
   for (const p of S.people) {
@@ -861,11 +973,14 @@ function render(dt) {
   }
   drawConduits(t);
   const vis = S.rooms.map(rect).filter((r) => r.x < vx1 && r.x + r.w > vx0 && r.y < vy1 && r.y + r.h > vy0);
-  for (const r of vis) { c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); shell(r); (PROPS[r.type] || (() => {}))(r, t); c.restore(); }
+  for (const r of vis) { c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); shell(r); INK = true; try { (PROPS[r.type] || (() => {}))(r, t); } finally { INK = false; } c.restore(); }
+
   drawElevatorCars(t);
   drawPeople(t, dt * mult);
   for (const r of vis) lighting(r, t);
-  for (const r of vis) { c.save(); c.beginPath(); c.rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); c.clip(); construction(r, r.room, t); c.restore(); frame(r, r.room); plate(r, r.room); }
+  for (const r of vis) frame(r, r.room);
+  drawLadderGaps(vis);
+  for (const r of vis) { c.save(); c.beginPath(); c.rect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); c.clip(); construction(r, r.room, t); c.restore(); plate(r, r.room); }
   c.fillStyle = 'rgba(220,210,180,.22)';
   for (const d of dust) { d[0] = (d[0] + d[2] * dt * mult * 6) % W; c.fillRect(d[0], d[1] + Math.sin(t + d[0]) * 3, 1.2, 1.2); }
   overlays(t);

@@ -4,7 +4,7 @@
 {
 const BK = window.BK, CAT = BK.CATALOG, P = BK.PERSON;
 const { $, $$, esc, fmt, hrs, RES_N, toast, openSheet, closeSheet, SHEETS, openModal, closeModal, queueModal, bar, NEEDS, SK, stateTxt } = BK.UI;
-const S = () => BK.S, ST = () => BK.S.story;
+const S = () => BK.S, ST = () => BK.S.story, V = () => BK.view;
 const nm = (id) => (P[id] ? P[id].name : id);
 const day = (t) => Math.floor(t / 1440) + 1;
 const when = (t) => `Día ${day(t)} · ${BK.fmtTime ? BK.fmtTime(t).replace(/^Día \d+,?\s*/, '') : ''}`;
@@ -303,9 +303,9 @@ SHEETS.people = () => {
     html: `<p class="lead">${BK.pop()} habitantes · ${BK.totalBeds()} camas${free ? ` · <b class="warnTxt">${free} sin puesto</b>` : ''}. Toca a alguien para ver su estado; su historia se descubre con el tiempo y la confianza.</p><div class="plist">${rows}</div>
       ${s.fallen.length ? `<h3>Caídos</h3><div class="plist">${s.fallen.map((f) => `<button class="prow dead" data-arch="${f.id}">${pt(f.id)}<span><b>${esc(P[f.id].name)} †</b>Día ${f.day} · ${esc(f.cause)}</span></button>`).join('')}</div>` : ''}
       ${(s.gone || []).length ? `<h3>Se marcharon</h3><div class="plist">${s.gone.map((f) => `<button class="prow dead" data-arch="${f.id}">${pt(f.id)}<span><b>${esc(P[f.id].name)}</b>Día ${f.day} · ${esc(f.why || '')}</span></button>`).join('')}</div>` : ''}
-      <button class="btn wide" id="archBtn">Abrir el archivo de historias</button>`,
+      <button class="btn wide" id="archBtn">Abrir las fichas de personaje</button>`,
     after(b) {
-      $$('.prow[data-id]', b).forEach((x) => (x.onclick = () => { const p = BK.person(x.dataset.id); if (!p.away) BK.world.focusPerson(p); openSheet('person', x.dataset.id); }));
+      $$('.prow[data-id]', b).forEach((x) => (x.onclick = () => openCard(x.dataset.id, 'info')));
       $$('.prow[data-arch]', b).forEach((x) => (x.onclick = () => openArchive(x.dataset.arch)));
       $('#archBtn', b).onclick = () => openArchive(s.people[0] && s.people[0].id);
     }
@@ -317,44 +317,82 @@ const fieldHTML = (v) => {
   return esc(v);
 };
 const FIELD_N = { appearance: 'Apariencia', clothes: 'Vestimenta', voice: 'Voz', traits: 'Rasgos', strengths: 'Fortalezas', weaknesses: 'Debilidades', values: 'Valores', beliefs: 'Creencias', before: 'Su vida antes', timeline: 'Lo que vivió', fears: 'Miedos', phobia: 'Fobia', aspiration: 'Lo que busca', conflict: 'Conflicto', extreme: 'Bajo presión extrema', secret: 'Secreto' };
-function openArchive(id, tab = 'perfil') {
+/* ================= ficha de personaje (v0.4) =================
+   Lista de supervivientes · retrato ilustrado animado · información y pestañas.
+   Todos los datos vienen del estado del juego y de data.js; no se muestra nada que no exista. */
+const NEED_IC = { hambre: 'food', sed: 'water', sueno: 'bell', salud: 'med', estres: 'power', moral: 'flag' };
+const pips = (v) => `<span class="pips">${Array.from({ length: 10 }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span>`;
+function needRow([k, l, inv], v) {
+  const val = Math.round(v), good = inv ? 100 - val : val;
+  const cls = good >= 60 ? 'g' : good >= 35 ? 'y' : 'r';
+  return `<div class="nrow"><span class="ni">${BK.icon(NEED_IC[k] || 'bell')}</span><span class="nl">${l}${inv ? ' <small>(menos es mejor)</small>' : ''}</span><span class="nb ${cls}"><i style="width:${Math.max(2, val)}%"></i><b>${val} / 100</b></span></div>`;
+}
+function openCard(id, tab = 'info') {
   const s = S(), ids = [...s.people.map((p) => p.id), ...s.fallen.map((f) => f.id), ...(s.gone || []).map((g) => g.id)];
   if (!ids.length) return;
   if (!ids.includes(id)) id = ids[0];
   BK.emit('archive-open', id);
+  V().selPerson = BK.person(id) ? id : null;
   const d = P[id], p = BK.person(id), fall = s.fallen.find((f) => f.id === id), gone = (s.gone || []).find((g) => g.id === id);
-  const list = ids.map((i) => `<button class="pp ${i === id ? 'on' : ''}" data-id="${i}">${pt(i)}<span><b>${esc(P[i].name)}${s.fallen.some((f) => f.id === i) ? ' †' : ''}</b><small>${esc(P[i].job)}</small></span></button>`).join('');
-  const known = Object.keys(ST().know[id] || {}).length;
-  const html = `<div class="wh">${BK.icon('file', 'currentColor')}<h2>Historias del refugio</h2><button class="x" aria-label="Cerrar">×</button></div>
-  <div class="wb arch">
-    <div class="list">${list}</div>
-    <div class="prof">
-      <div class="ph"><canvas data-portrait="${id}" class="big"></canvas><div><div class="nm">${esc(d.name)} ${esc(d.surname)}</div>
-        <div class="meta"><b>${d.age}</b> años · ${esc(d.gender)} · ${esc(d.nat)}<br>${esc(d.origin)}<br>Dice ser: <b>${esc(d.job)}</b><br>${fall ? `<span class="bad">Murió el día ${fall.day} ${esc(fall.cause)}</span>` : gone ? `Se marchó el día ${gone.day}` : `En el refugio desde el día ${day(p.joined || 0)}`}</div>
-        ${p ? `<div class="trust"><span>Confianza en ti</span><div><i style="width:${Math.max(0, BK.trust(id))}%"></i></div><b>${Math.round(BK.trust(id))}</b></div>` : ''}</div></div>
-      <div class="blk"><h3>Capacidades</h3><div class="skills">${SK.map(([k, l]) => `<div class="sk">${l}<b>${d.skills[k]}</b></div>`).join('')}</div></div>
-      ${p ? `<div class="blk"><h3>Estado actual</h3><div class="needs">${NEEDS.map(([k, l, inv]) => bar(l, p.needs[k], inv)).join('')}</div></div>` : ''}
+  const list = ids.map((i) => {
+    const dd = P[i], dead = s.fallen.some((f) => f.id === i), left = (s.gone || []).some((g) => g.id === i);
+    return `<button class="pp ${i === id ? 'on' : ''} ${dead || left ? 'off' : ''}" data-id="${i}">${pt(i)}<span><b>${esc(dd.name)}${dead ? ' †' : ''}</b><small>${esc(dd.role || dd.job)}</small></span></button>`;
+  }).join('');
+  const status = fall ? `<span class="tag red">Murió el día ${fall.day}</span>` : gone ? `<span class="tag">Se marchó el día ${gone.day}</span>`
+    : `${stateTxt(p)}${p.grief > s.time ? ' <span class="tag violet">De duelo</span>' : ''}${p.sick ? ' <span class="tag red">Enfermo</span>' : ''}${p.quarantine > s.time ? ' <span class="tag amber">Cuarentena</span>' : ''}`;
+  const sex = d.gender === 'Mujer' ? '♀' : d.gender === 'Hombre' ? '♂' : '';
+  const tabs = [['info', 'Información', 'file'], ['perfil', 'Quién es', 'people'], ['hist', 'Capítulos', 'flag'], ['rel', 'Relaciones', 'link'], ['evo', 'Evolución', 'globe'], ['mem', 'Recuerdos', 'box']];
+  const html = `<div class="fcard">
+    <div class="fl">
+      <div class="flh">${BK.icon('people')}<div><b>Supervivientes</b><small>${BK.pop()} en el refugio${s.fallen.length ? ` · ${s.fallen.length} caídos` : ''}</small></div></div>
+      <div class="list">${list}</div>
     </div>
-    <div class="story">
-      <div class="tabs">${[['perfil', 'Quién es'], ['hist', 'Capítulos'], ['evo', 'Evolución'], ['rel', 'Relaciones'], ['mem', 'Recuerdos']].map(([k, l]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="fp ${fall ? 'dead' : ''}"><canvas data-portrait="${id}" data-anim="1" class="hero"></canvas><div class="fpn">${esc(d.nat || '')}${d.origin ? ' · ' + esc(d.origin) : ''}</div></div>
+    <div class="fi">
+      <button class="x" aria-label="Cerrar">×</button>
+      <div class="fhd"><h2>${esc(d.name)} ${esc(d.surname)}</h2>
+        <div class="frow"><span class="role">${esc(d.role || d.job)}</span><span class="age">${sex} ${d.age} años</span>${d.importance ? `<span class="imp">${esc(d.importance)}</span>` : ''}</div>
+        <div class="fst">${status}</div></div>
       <div class="tb" id="tb"></div>
     </div>
+    <div class="ftabs">${tabs.map(([k, l, ic]) => `<button data-t="${k}" class="${k === tab ? 'on' : ''}">${BK.icon(ic)}<span>${l}</span></button>`).join('')}</div>
   </div>`;
-  openModal(html, 'big');
-  $$('#win .pp').forEach((b) => (b.onclick = () => openArchive(b.dataset.id, tab)));
-  const tabs = $$('#win .tabs button');
+  openModal(html, 'big cardwin');
+  $$('#win .pp').forEach((b) => (b.onclick = () => openCard(b.dataset.id, tab)));
+  const on = $('#win .pp.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  const known = (k) => BK.isKnown(id, k);
+  const lockTxt = (k) => esc(BK.condText(BK.sectionRule(id, BK.PROFILE.find((x) => x.k === k))));
+  const infoHTML = () => {
+    const tr = p ? BK.trust(id) : null, job = p && p.room && BK.room(p.room), bed = p && p.bed && BK.room(p.bed);
+    return `<div class="fgrid">
+      ${p ? `<section class="fbox wide"><h3>Estado general</h3><div class="needs2" data-live="needs">${NEEDS.map((n) => needRow(n, p.needs[n[0]])).join('')}</div></section>` : ''}
+      <section class="fbox"><h3>Rasgos</h3>${known('personality') ? `<div class="traits">${(d.traits || []).map((t) => `<span>${esc(t)}</span>`).join('') || '<span class="pend">Pendiente de redacción</span>'}</div>` : `<p class="lk">Por descubrir · ${lockTxt('personality')}</p>`}
+        ${p ? `<h3>Confianza en ti</h3><div class="trust2"><div><i style="width:${Math.max(0, tr)}%"></i></div><b>${Math.round(tr)}</b></div>` : ''}</section>
+      <section class="fbox"><h3>Capacidades</h3><div class="skl">${SK.map(([k, l]) => `<div><span>${l}</span>${pips(d.skills[k])}<b>${d.skills[k]}</b></div>`).join('')}</div></section>
+      ${p ? `<section class="fbox wide"><h3>En el refugio</h3><dl class="kv"><dt>Puesto</dt><dd>${job ? esc(CAT[job.type].n) : BK.isChild(id) ? 'Menor, no trabaja' : '<span class="warnTxt">Ninguno</span>'}</dd><dt>Cama</dt><dd>${bed ? esc(CAT[bed.type].n) : 'Duerme en el suelo'}</dd><dt>Desde</dt><dd>Día ${day(p.joined || 0)}</dd></dl>
+        <div class="row fact">${BK.isChild(id) || p.away ? '' : '<button class="btn pri" data-a="assign">Asignar a una instalación</button>'}${job ? '<button class="btn" data-a="unassign">Quitar del puesto</button>' : ''}${p.away ? '' : '<button class="btn" data-a="focus">Ver en el refugio</button>'}</div></section>` : ''}
+    </div>`;
+  };
   const fill = (k) => {
-    const tb = $('#tb');
-    if (k === 'perfil') {
-      tb.innerHTML = `<p class="hint">Lo que sabes de ${esc(d.name)} depende del tiempo que lleva aquí, de su confianza en ti y de lo que pase. ${known ? '' : ''}</p>` + BK.PROFILE.map((sec) => {
-        const ok = BK.isKnown(id, sec.k);
-        if (!ok) return `<div class="sec lk"><h4>${esc(sec.n)}</h4><small>Por descubrir · ${esc(BK.condText(BK.sectionRule(id, sec)))}</small></div>`;
+    const tb = $('#tb'); if (!tb) return;
+    tb.scrollTop = 0;
+    if (k === 'info') {
+      tb.innerHTML = infoHTML();
+      $$('[data-a]', tb).forEach((x) => (x.onclick = () => {
+        const a = x.dataset.a;
+        if (a === 'assign') { closeModal(); BK.UI.enterAssign(id); }
+        if (a === 'unassign') { BK.unassign(id); fill('info'); }
+        if (a === 'focus') { closeModal(); BK.world.focusPerson(p); }
+      }));
+    } else if (k === 'perfil') {
+      tb.innerHTML = `<p class="hint">Lo que sabes de ${esc(d.name)} depende del tiempo que lleva aquí, de su confianza en ti y de lo que pase.</p>` + BK.PROFILE.map((sec) => {
+        if (!known(sec.k)) return `<div class="sec lk"><h4>${esc(sec.n)}</h4><small>Por descubrir · ${esc(BK.condText(BK.sectionRule(id, sec)))}</small></div>`;
         return `<div class="sec"><h4>${esc(sec.n)}</h4><dl class="kv">${sec.f.map((f) => `<dt>${FIELD_N[f] || f}</dt><dd>${fieldHTML(d[f])}</dd>`).join('')}</dl></div>`;
       }).join('');
     } else if (k === 'hist') {
       const chs = d.chapters || [];
       tb.innerHTML = chs.length ? chs.map((ch, i) => {
-        if (BK.isKnown(id, 'cap' + i)) return `<div class="ch"><h4>${esc(ch.t)}</h4><p>${esc(ch.text || '')}</p></div>`;
+        if (known('cap' + i)) return `<div class="ch"><h4>${esc(ch.t)}</h4><p>${esc(ch.text || '')}</p></div>`;
         const rule = BK.chapterRule(id, i);
         return `<div class="ch lk"><h4>${esc(ch.t.split('·')[0])}· ???</h4><small>${esc(BK.condText(rule))}</small>${ch.hint ? `<small class="note">Nota de diseño de v0.1, sin aprobar: ${esc(ch.hint)}</small>` : ''}</div>`;
       }).join('') + (fall || gone ? '<p class="hint">Su historia ha quedado inconclusa.</p>' : '') : '<p class="empty">Su arco personal está pendiente de redacción.</p>';
@@ -364,15 +402,26 @@ function openArchive(id, tab = 'perfil') {
     } else if (k === 'rel') {
       const others = [...s.people.map((x) => x.id), ...s.fallen.map((f) => f.id)].filter((o) => o !== id);
       const rows = others.map((o) => ({ o, v: BK.rel(id, o), note: ((d.relations || []).find((r) => r.id === o) || {}).note })).filter((r) => Math.abs(r.v) >= 1 || r.note).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
-      tb.innerHTML = rows.length ? rows.map(({ o, v, note }) => `<div class="rel">${pt(o)}<div><b>${esc(nm(o))}${s.fallen.some((f) => f.id === o) ? ' †' : ''}</b> · <span class="${v < 0 ? 'bad' : 'good'}">${BK.relLabel(v)} (${Math.round(v)})</span>${note && BK.isKnown(id, 'personality') ? `<div class="rn">${esc(note)}</div>` : ''}</div></div>`).join('') : '<p class="empty">Aún no tiene vínculos con nadie del refugio.</p>';
+      tb.innerHTML = rows.length ? rows.map(({ o, v, note }) => `<div class="rel">${pt(o)}<div><b>${esc(nm(o))}${s.fallen.some((f) => f.id === o) ? ' †' : ''}</b> · <span class="${v < 0 ? 'bad' : 'good'}">${BK.relLabel(v)} (${Math.round(v)})</span>${note && known('personality') ? `<div class="rn">${esc(note)}</div>` : ''}</div></div>`).join('') : '<p class="empty">Aún no tiene vínculos con nadie del refugio.</p>';
       BK.UI.paintPortraits(tb);
     } else {
       tb.innerHTML = (d.memories || []).length ? `<div class="mem">${d.memories.map((m) => `<div class="${m.found ? '' : 'no'}"><h5>${m.found ? esc(m.n) : 'Objeto sin descubrir'}</h5>${m.found ? esc(m.d) : ''}</div>`).join('')}</div>` : '<p class="empty">Ningún recuerdo descubierto.</p>';
     }
   };
-  tabs.forEach((b) => (b.onclick = () => { tabs.forEach((x) => x.classList.toggle('on', x === b)); tab = b.dataset.t; fill(tab); }));
+  const tbs = $$('#win .ftabs button');
+  tbs.forEach((b) => (b.onclick = () => { tbs.forEach((x) => x.classList.toggle('on', x === b)); tab = b.dataset.t; fill(tab); }));
   fill(tab);
+  // barras de estado en vivo mientras la ficha está abierta
+  if (p) {
+    const iv = setInterval(() => {
+      const e = $('#win [data-live="needs"]');
+      if (!$('#win .fcard') || $('#modal').hidden) return clearInterval(iv);
+      if (e) e.innerHTML = NEEDS.map((n) => needRow(n, p.needs[n[0]])).join('');
+    }, 1000);
+  }
 }
+function openArchive(id, tab = 'perfil') { openCard(id, tab); }
+BK.UI.openCard = openCard;
 BK.UI.openArchive = openArchive;
 
 /* ================= relaciones ================= */

@@ -5,17 +5,18 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 
 > El refugio existe para proteger a los personajes, no al revés.
 
-![Prólogo del prototipo v0.3: la misión guiada sobre el refugio](screenshots/v03-tutorial.png)
+![Refugio del prototipo v0.4 en estilo cómic](screenshots/v04-refugio.png)
 
 ## Contenido
 
 | Ruta | Qué es |
 |---|---|
-| [`docs/GDD.md`](docs/GDD.md) | Documento de diseño. La sección 12 describe el prototipo v0.3 |
+| [`docs/GDD.md`](docs/GDD.md) | Documento de diseño. La sección 12 describe el prototipo (v0.3; el arte de v0.4 está en ARTE.md) |
+| [`docs/ARTE.md`](docs/ARTE.md) | Sistema gráfico v0.4: cómo se dibujan retratos, figuras y salas, y de dónde sale el aspecto de cada personaje |
 | [`docs/CAMPANA.md`](docs/CAMPANA.md) | Sistema de campaña: cómo se añaden bloques, condiciones y consecuencias disponibles |
 | [`docs/BLOQUE-0-BORRADOR.md`](docs/BLOQUE-0-BORRADOR.md) | **Bloque 0 (prólogo), pendiente de aprobación del director creativo** |
 | [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas de v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
+| [`screenshots/`](screenshots) | Capturas de v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
 
 ## Jugar
 
@@ -32,7 +33,19 @@ La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco s
 
 > **Contenido narrativo en borrador.** Solo existe el Bloque 0, pendiente de aprobación. El Bloque 1 y los siguientes los diseña el director creativo, uno por uno.
 
-Las partidas guardadas de v0.2 no se cargan en v0.3: el formato de guardado ha cambiado.
+Las partidas guardadas de v0.2 no se cargan en v0.3 ni en v0.4. Las de v0.3 sí cargan en v0.4: el formato de guardado no ha cambiado.
+
+## Capturas v0.4 (estilo cómic)
+
+| Ficha de personaje | Capítulos |
+|---|---|
+| ![](screenshots/v04-ficha.png) | ![](screenshots/v04-ficha-capitulos.png) |
+| **Escalera vertical entre niveles** | **Interiores** |
+| ![](screenshots/v04-escalera.png) | ![](screenshots/v04-salas.png) |
+
+![Galería de retratos](screenshots/v04-retratos.png)
+
+La captura de interiores es una demostración: las salas se colocaron por script para enseñarlas todas a la vez, no salen de una partida real. Todo el arte está generado por código: no hay ilustraciones pintadas a mano.
 
 ## Capturas v0.3 (móvil, 863 × 360)
 

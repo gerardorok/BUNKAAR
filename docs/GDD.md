@@ -420,6 +420,8 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 | **Efectos ambientales** | Lluvia ácida, niebla, polvo en suspensión, vapor de cocina, chispas, burbujas, lámparas que parpadean |
 | **Tipografía** | Barlow Condensed (rótulos, cifras), Barlow (texto), Special Elite (documentos y capítulos mecanografiados) |
 
+**v0.4:** el prototipo adopta un estilo de cómic realista dibujado por código (tinta, sombreado en dos tonos, tramas y grano), interiores con materiales propios por sala y escaleras de mano verticales entre niveles. Detalles y límites en [`ARTE.md`](ARTE.md).
+
 ---
 
 ## 11. Interfaz
@@ -488,7 +490,8 @@ Bloque 1 y siguientes (los diseña el director creativo) · revisión de las lle
 |---|---|
 | **Prototipo 0.1** | Pantalla principal, archivo, llegada, preparación de expedición |
 | **0.2 · Construcción y móvil** | Construcción progresiva por cuadrícula, excavación, investigación, expediciones, necesidades y energía en tiempo real, guardado, controles táctiles |
-| **0.3 · Campaña** (este) | Progresión por bloques narrativos, decisiones persistentes, descubrimiento de personajes, relaciones dinámicas, muerte permanente con consecuencias, prólogo como tutorial, interfaz renovada |
+| **0.3 · Campaña** | Progresión por bloques narrativos, decisiones persistentes, descubrimiento de personajes, relaciones dinámicas, muerte permanente con consecuencias, prólogo como tutorial, interfaz renovada |
+| **0.4 · Rediseño visual** (este) | Retratos y figuras en estilo cómic, salas con materiales e iluminación propios, escaleras verticales, nueva ficha de personaje. Sin cambios de historia, datos ni mecánicas |
 | **Bloques 1…n** | Uno por uno, diseñados y aprobados por el director creativo |
 | *Ideas de v0.1, sin aprobar:* **Expediciones** | Mapa de Aragón jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
 | **Vertical slice** | 15 habitantes con historia, 3 llegadas escritas, 2 facciones, primer funeral, primera asamblea |

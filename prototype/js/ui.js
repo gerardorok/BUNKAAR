@@ -102,7 +102,13 @@ let pend = false;
 function refresh() { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; if (sheet.kind && !$('#sheet').hidden) renderSheet(true); renderBuildBar(); }); }
 BK.on('change', refresh);
 function paintPortraits(root) {
-  $$('canvas[data-portrait]', root).forEach((cv) => { const d = P[cv.dataset.portrait]; if (d) BK.portrait(cv, d.look, { dog: d.id === 'tizon', dead: S().fallen.some((f) => f.id === d.id) }); });
+  $$('canvas[data-portrait]', root).forEach((cv) => {
+    const d = P[cv.dataset.portrait]; if (!d) return;
+    const p = BK.person(d.id), o = { id: d.id, dog: d.id === 'tizon', dead: S().fallen.some((f) => f.id === d.id), mood: BK.moodOf ? BK.moodOf(p) : 'neutral' };
+    o.hurt = o.mood === 'hurt';
+    BK.portrait(cv, d.look, o);
+    if (cv.dataset.anim && !o.dead && BK.animatePortrait) BK.animatePortrait(cv, d.look, o);
+  });
 }
 function renderSheet(keep) {
   const body = $('#sheetB'), st = keep ? body.scrollTop : 0;
@@ -237,9 +243,9 @@ const SHEETS = {
       <button class="act danger" data-a="new"><b>Nueva partida</b><span>Borra la partida guardada</span></button>
     </div>
     <h3>Controles</h3><dl class="kv"><dt>Mover</dt><dd>Arrastra con un dedo (o el ratón / flechas)</dd><dt>Zoom</dt><dd>Pellizca con dos dedos (o rueda)</dd><dt>Seleccionar</dt><dd>Toca una sala o a una persona</dd><dt>Tiempo</dt><dd>❚❚ pausa · ▶ normal · ▶▶ rápido (×3)</dd></dl>
-    <h3>Estado del prototipo v0.3</h3>
+    <h3>Estado del prototipo v0.4</h3>
     <ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
-    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li>No implementado: nacimientos, facciones jugables, combate táctico.</li></ul>`;
+    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: retratos y figuras en estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`;
     return {
       title: 'Menú', html,
       after(b) {
@@ -408,7 +414,7 @@ BK.on('tap', ({ cell, person, room }) => {
     else toast('Toca una instalación con puestos de trabajo.', 'bad');
     return;
   }
-  if (person) { V().selRoom = null; openSheet('person', person.id); return; }
+  if (person) { V().selRoom = null; closeSheet(); BK.UI.openCard(person.id, 'info'); return; }
   if (room && !CAT[room.type].connector) { V().selPerson = null; openSheet('room', room.id); return; }
   if (cell && S().cells[cell.l][cell.c] === 'rock') toast('Roca. Abre <b>Construir → Excavar</b> para abrir espacio.');
   if (cell && S().cells[cell.l][cell.c] === 'sealed') toast('Sección sellada. Abrirla depende de la campaña.');
@@ -441,7 +447,7 @@ $('#cNo').onclick = () => { V().preview = null; V().dig = []; setConfirm(null); 
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('#modal').hidden) { if (!modalSticky) closeModal(); } else if (V().mode) exitMode(); else closeSheet(); } if (e.key === ' ' && !e.target.closest('input')) { e.preventDefault(); BK.setSpeed(S().speed ? 0 : 1); } });
 
 /* ---------- API compartida con ui-story.js ---------- */
-BK.UI = { $, $$, esc, fmt, hrs, RES_N, costHTML, toast, openSheet, closeSheet, renderSheet, SHEETS, openModal, closeModal, queueModal, ask, bar, NEEDS, SK, SKN, stateTxt, live: (f) => live.push(f), hud: (f) => hudHooks.push(f), enterBuild, exitMode, paintPortraits, sheetKind: () => sheet.kind };
+BK.UI = { $, $$, esc, fmt, hrs, RES_N, costHTML, toast, openSheet, closeSheet, renderSheet, SHEETS, openModal, closeModal, queueModal, ask, bar, NEEDS, SK, SKN, stateTxt, enterAssign, live: (f) => live.push(f), hud: (f) => hudHooks.push(f), enterBuild, exitMode, paintPortraits, sheetKind: () => sheet.kind };
 
 /* ---------- arranque ---------- */
 BK.on('load', () => {
