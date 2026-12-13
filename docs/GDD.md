@@ -448,23 +448,35 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 
 ---
 
-## 12. El primer prototipo
+## 12. El prototipo jugable (v0.2)
 
-`prototype/index.html` es una pantalla de juego real en funcionamiento (HTML5 Canvas + DOM, sin dependencias), a 1920 × 1080 (16:9) escalada a la ventana.
+`prototype/index.html` es un juego de gestión jugable (HTML5 Canvas + DOM, sin dependencias ni compilación) que funciona en el navegador de un móvil Android (horizontal) y en escritorio. La v0.1 era una pantalla fija de 1920 × 1080; la v0.2 la convierte en un juego con construcción progresiva, progresión, guardado y controles táctiles.
 
-| Requisito | Implementación |
+### Arquitectura
+
+| Archivo | Responsabilidad |
 |---|---|
-| Refugio amplio con múltiples niveles | 5 niveles, 24 espacios, pozo central con ascensor en movimiento, superficie con torre, puerta norte y castillete |
-| Habitaciones especializadas y distintas | 22 tipos de sala dibujados con utilería, luz y animación propia (ventilador, generadores, ECG, vapor, cultivos, celda de K-7, Sección C) |
-| Supervivientes realizando actividades | 23 habitantes + perro; trabajan, caminan, duermen, se sientan, montan en el ascensor, vigilan |
-| Interacciones entre personajes | Conversaciones en burbujas (discusión en la armería, romance en el comedor, madre e hijo en la biblioteca…) |
-| Interfaz de gestión e indicadores | Barra superior de recursos, control de tiempo, navegación inferior con 9 paneles |
-| Panel de acontecimientos recientes | Registro con categorías de color; las decisiones añaden entradas nuevas |
-| Acceso al archivo | Tarjeta rápida, doble clic sobre cualquier habitante, tecla `A` o panel «Supervivientes» |
-| Notificación de llegada | Tarjeta con cuenta atrás, retratos del grupo, modal con información parcial y cinco decisiones con consecuencias visibles (la cuarentena los mete en la celda de la esclusa) |
-| Misión disponible | Tarjeta con mapa; modal de preparación con mapa de la península, jefe, participantes, equipo, aproximación y probabilidad estimada con riesgos humanos |
+| `js/data.js` | Supervivientes: datos narrativos, aspecto, capacidades, capítulos y relaciones |
+| `js/config.js` | Equilibrio: cuadrícula, catálogo de 28 instalaciones, niveles, XP, investigación, misiones, llegadas |
+| `js/art.js` | Arte procedural: personajes, retratos, iconos y mapas |
+| `js/sim.js` | Simulación: estado, cuadrícula y conectividad, obras, economía, energía, necesidades, rutas, misiones, llegadas, guardado |
+| `js/world.js` | Cámara táctil (arrastrar y pellizcar), render del refugio, capas de construcción |
+| `js/ui.js` | HUD, modo construcción, fichas, archivo, misiones, investigación, progresión, tutorial y arranque |
 
-**Controles:** clic en un habitante para seleccionarlo · doble clic para abrir su archivo · `Espacio` pausa · `1` `2` `3` velocidad · `A` archivo · `Esc` cerrar. Vistas directas: `index.html#archivo`, `#llegada`, `#expedicion`.
+### Reglas principales
+
+- **Cuadrícula:** 18 columnas × 6 niveles. Celdas de roca, excavadas o selladas (Sección C). Cada sala ocupa 1–4 celdas de ancho (ampliable según tipo) y un nivel de alto.
+- **Excavar:** solo celdas que tocan una zona accesible o están justo encima o debajo de una escalera o un ascensor. Cuesta 6 materiales por celda (12 por debajo del nivel 3, que además requiere «Perforación profunda»).
+- **Construir:** sobre celdas excavadas, libres y conectadas con la entrada. Sin solapamientos. Hay una vista previa (verde = válida, rojo = motivo) y hay que confirmar. Las obras consumen recursos, tardan horas de juego y hay un límite de obras simultáneas (1 en el nivel 1, 2 en los niveles 2–3 y 3 en los niveles 4–5, más una con el Centro de mando III).
+- **Gestionar:** las salas se pueden mejorar (niveles II y III), ampliar, trasladar y desmontar. Se recupera el 50 % de los materiales. No se puede desmontar una sala si eso deja aisladas a otras.
+- **Economía en tiempo real:** el ritmo base es de 4 minutos de juego por segundo real. Hay pausa, ×1 y ×3. La producción depende de quién trabaja y de su capacidad. Cada habitante consume comida y agua. La red eléctrica apaga las salas menos prioritarias cuando hay déficit.
+- **Niveles 1–5:** cada nivel exige XP **y** condiciones (habitantes, misiones, investigaciones, kW). La XP solo sale de actividades reales: construir, excavar, mejorar, ampliar, acoger supervivientes, misiones, investigación y días sin escasez. Además, cada instalación tiene sus propios requisitos: investigaciones, otras instalaciones u objetos que solo se consiguen en misiones (componentes, equipo científico, motor, antena).
+- **Tutorial:** se inicia en la primera partida y tiene 7 pasos que se completan con acciones reales. Se puede pausar, omitir y repetir desde el menú.
+- **Guardado:** automático cada 20 s y al cerrar o salir de la pestaña (localStorage), y también manual desde el menú.
+
+### Pendiente (marcado así también dentro del juego)
+
+Desbloqueo jugable de capítulos de historia · relaciones dinámicas · nacimientos · combate táctico · facciones · historia de la Sección C.
 
 ---
 
@@ -472,8 +484,8 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 
 | Hito | Contenido |
 |---|---|
-| **Prototipo 0.1** (este) | Pantalla principal, archivo, llegada, preparación de expedición |
-| **0.2 · Simulación** | Necesidades en tiempo real, rutinas horarias, red eléctrica con apagones, construcción y excavación |
+| **Prototipo 0.1** | Pantalla principal, archivo, llegada, preparación de expedición |
+| **0.2 · Construcción y móvil** (este) | Construcción progresiva por cuadrícula, excavación, niveles 1–5 con XP, investigación, misiones, necesidades y energía en tiempo real, tutorial, guardado, controles táctiles |
 | **0.3 · Narrativa** | Motor de capítulos con requisitos y disparadores, diálogos privados, confianza con el director; arco completo de Irene |
 | **0.4 · Expediciones** | Mapa de Aragón jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
 | **Vertical slice** | 15 habitantes con historia, 3 llegadas escritas, 2 facciones, primer funeral, primera asamblea |

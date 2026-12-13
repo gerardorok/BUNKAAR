@@ -1,57 +1,6 @@
-/* BUNKAAR — datos del prototipo (día 412 del colapso).
+/* BUNKAAR — datos narrativos: supervivientes y diálogos.
    Todo el contenido narrativo es ficticio. */
 window.BK = window.BK || {};
-
-/* ---------- Geometría del refugio ---------- */
-BK.COLX = [16, 258, 514, 822, 1064, 1320];
-BK.COLW = [236, 250, 236, 236, 250, 236];
-BK.LVL_Y = [196, 348, 500, 652, 804];
-BK.LVL_H = 140;
-BK.SHAFT = { x: 756, w: 60 };
-
-/* type: clave visual · power: consumo · staff: puestos */
-BK.ROOMS = [
-  // Nivel 1 — Acceso y mando
-  { id: 'esclusa', type: 'airlock', name: 'Esclusa y descontaminación', lvl: 0, col: 0, power: 4, staff: 2, desc: 'Única entrada. Escáner térmico, ducha química y celda de observación de 48 h.' },
-  { id: 'mando', type: 'command', name: 'Centro de mando', lvl: 0, col: 1, power: 6, staff: 2, desc: 'Cámaras exteriores, control de puertas y decisiones del director.' },
-  { id: 'comms', type: 'radio', name: 'Comunicaciones', lvl: 0, col: 2, power: 5, staff: 1, desc: 'Escucha de frecuencias. Requiere la antena de superficie intacta.' },
-  { id: 'armeria', type: 'armory', name: 'Armería', lvl: 0, col: 3, power: 2, staff: 1, desc: 'Armas, munición y llaves. Quien tiene la llave tiene poder.' },
-  { id: 'taller', type: 'workshop', name: 'Taller mecánico', lvl: 0, col: 4, power: 7, staff: 2, desc: 'Reparación de vehículos y fabricación de piezas para la planta.' },
-  { id: 'almacen', type: 'storage', name: 'Almacén norte', lvl: 0, col: 5, power: 1, staff: 0, desc: 'Materiales, herramientas y reservas de emergencia.' },
-  // Nivel 2 — Vida común
-  { id: 'dorm1', type: 'dorm', name: 'Dormitorio A', lvl: 1, col: 0, power: 2, staff: 0, desc: '8 literas. Aquí sigue el casillero de Sergio Leal.' },
-  { id: 'dorm2', type: 'dorm', name: 'Dormitorio B · familias', lvl: 1, col: 1, power: 2, staff: 0, desc: 'Cortinas para la privacidad. Huele a café de achicoria.' },
-  { id: 'reuniones', type: 'meeting', name: 'Sala de reuniones', lvl: 1, col: 2, power: 2, staff: 0, desc: 'Asambleas, juicios y el Muro de los Ausentes. Suministro intermitente.' },
-  { id: 'cocina', type: 'kitchen', name: 'Cocina', lvl: 1, col: 3, power: 6, staff: 2, desc: 'Convierte cosechas y latas en raciones. Un buen guiso sube la moral.' },
-  { id: 'comedor', type: 'mess', name: 'Comedor', lvl: 1, col: 4, power: 2, staff: 0, desc: 'Donde nacen amistades, romances y rumores.' },
-  { id: 'biblio', type: 'library', name: 'Biblioteca y documentación', lvl: 1, col: 5, power: 2, staff: 1, desc: 'Libros, mapas y el archivo de los objetos personales recuperados.' },
-  // Nivel 3 — Cuerpo y ciencia
-  { id: 'enfermeria', type: 'infirmary', name: 'Enfermería', lvl: 2, col: 0, power: 5, staff: 2, desc: '3 camas. Sin medicamentos, los heridos empeoran.' },
-  { id: 'lab', type: 'lab', name: 'Laboratorio científico', lvl: 2, col: 1, power: 9, staff: 1, desc: 'Celda de contención con el espécimen K-7. Variantes del virus.' },
-  { id: 'investigacion', type: 'research', name: 'Centro de investigación', lvl: 2, col: 2, power: 6, staff: 1, desc: 'Proyectos tecnológicos, médicos y tácticos.' },
-  { id: 'gimnasio', type: 'gym', name: 'Gimnasio y entrenamiento', lvl: 2, col: 3, power: 1, staff: 1, desc: 'Entrena combate y descarga estrés.' },
-  { id: 'invernadero', type: 'greenhouse', name: 'Invernadero hidropónico', lvl: 2, col: 4, span: 2, power: 10, staff: 2, desc: 'Luz de cultivo 18 h al día. La comida fresca reduce la apatía.' },
-  // Nivel 4 — Sistemas vitales
-  { id: 'electrica', type: 'power', name: 'Planta eléctrica', lvl: 3, col: 0, span: 2, power: -60, staff: 2, desc: 'Dos generadores diésel y un banco de baterías. Todo depende de ella.' },
-  { id: 'ventilacion', type: 'vent', name: 'Ventilación y filtros', lvl: 3, col: 2, power: 6, staff: 1, desc: 'Sin aire filtrado, el CO₂ sube y aparecen pesadillas y discusiones.' },
-  { id: 'agua', type: 'water', name: 'Purificación de agua', lvl: 3, col: 3, power: 7, staff: 1, desc: 'Ósmosis inversa desde el acuífero. Filtros al 41 %.' },
-  { id: 'almacen2', type: 'storage', name: 'Almacén sur · víveres', lvl: 3, col: 4, power: 3, staff: 0, desc: 'Cámara fría y despensa.' },
-  { id: 'build1', type: 'build', name: 'Espacio excavado', lvl: 3, col: 5, power: 0, staff: 0, desc: 'Listo para construir.' },
-  // Nivel 5 — Profundidad
-  { id: 'excav', type: 'dig', name: 'Excavación en curso', lvl: 4, col: 0, power: 3, staff: 1, desc: 'Ampliación hacia el nivel 5. Progreso 63 %.' },
-  { id: 'sellada', type: 'sealed', name: 'Sección C — sellada', lvl: 4, col: 2, power: 0, staff: 0, desc: 'Ya estaba sellada cuando llegasteis. Algunas noches se oye algo al otro lado.' }
-];
-
-/* ---------- Recursos ---------- */
-BK.RES = [
-  { k: 'pob', label: 'Población', val: '23', sub: '2 fuera', icon: 'people' },
-  { k: 'food', label: 'Alimentos', val: '412', sub: '−6/h', icon: 'food', warn: false },
-  { k: 'water', label: 'Agua', val: '1 380 L', sub: '+12/h', icon: 'water' },
-  { k: 'power', label: 'Electricidad', val: '92 %', sub: '60/65 kW', icon: 'power', warn: true },
-  { k: 'mat', label: 'Materiales', val: '274', sub: '+3/h', icon: 'mat' },
-  { k: 'med', label: 'Medicamentos', val: '18', sub: 'crítico', icon: 'med', bad: true },
-  { k: 'ammo', label: 'Munición', val: '346', sub: '9 mm · 12 g', icon: 'ammo' }
-];
 
 /* ---------- Supervivientes ----------
    look: skin, hair, hs (estilo de pelo), shirt, pants, coat (bata/chaqueta), acc (accesorios)
@@ -254,12 +203,6 @@ BK.PEOPLE = [
     look: { skin: '#2a2420' }, psych: 'Feliz', status: 'Junto a Mateo', skills: { combate: 3, inteligencia: 3, liderazgo: 0, medicina: 0, ingenieria: 0, negociacion: 0, exploracion: 9, investigacion: 0 } }
 ];
 
-/* Fuera del refugio (expedición) */
-BK.AWAY = [
-  { name: 'Marco Bellini', job: 'Ex militar', where: 'Expedición · Caspe', eta: '6 h' },
-  { name: 'Leire Goñi', job: 'Topógrafa', where: 'Expedición · Caspe', eta: '6 h' }
-];
-
 /* Diálogos espontáneos (pares en la misma sala) */
 BK.CHATTER = {
   armeria: [['ramiro', 'La llave se queda conmigo. Fin.'], ['diego', '¿Y quién te ha nombrado sheriff?'], ['ramiro', 'El director.'], ['diego', 'El director no está aquí abajo con nosotros.']],
@@ -271,43 +214,3 @@ BK.CHATTER = {
   excav: [['raul', '…¿Habéis oído eso? Viene de la Sección C.']]
 };
 
-/* Acontecimientos recientes */
-BK.EVENTS = [
-  { h: '21:44', c: 'arrive', t: '<b>Cuatro personas</b> en la puerta norte. Uno sangra.' },
-  { h: '21:31', c: 'story', t: '<b>Irene</b> ha evitado responder cuando <b>Nadia</b> le preguntó por Zaragoza.', tag: 'Nuevo indicio' },
-  { h: '21:12', c: 'conflict', t: '<b>Diego</b> y <b>Ramiro</b> discuten en la armería por la llave del arsenal.' },
-  { h: '20:58', c: 'memory', t: '<b>Mateo</b> ha terminado el dibujo «El hombre del ascensor».', tag: 'Recuerdo de Sergio Leal' },
-  { h: '20:40', c: 'system', t: 'Planta eléctrica al 92 %. <b>Sala de reuniones</b> con suministro intermitente.' },
-  { h: '20:15', c: 'good', t: '<b>Hana</b>: primera cosecha de tomates del invernadero. Moral +4.' },
-  { h: '19:50', c: 'grief', t: 'Funeral de <b>Sergio Leal</b> mañana a las 08:00. 6 habitantes han pedido asistir.' },
-  { h: '19:20', c: 'love', t: '<b>Óscar</b> y <b>Valentina</b> pasan otra noche hablando en el comedor.' },
-  { h: '18:02', c: 'system', t: '<b>Raúl</b> informa de golpes rítmicos tras la Sección C.' }
-];
-
-/* Llegada pendiente */
-BK.ARRIVAL = {
-  title: 'Llegada en la puerta norte',
-  lead: 'Cuatro personas esperan bajo la lluvia ácida. Lars las tiene a tiro desde la torre.',
-  group: [
-    { n: 'Marta Ibáñez', d: '38 · dice ser maestra. Habla por todos.', look: { skin: '#dcae8e', hair: '#3a2418', hs: 'long', shirt: '#6a5048' } },
-    { n: 'Noa', d: '9 · su hija. No suelta una radio de juguete.', look: { skin: '#e5b998', hair: '#3a2418', hs: 'ponytail', shirt: '#b0703a' }, kid: true },
-    { n: 'Bilal', d: '¿45? · «su hermano». Herida en el costado. No se parecen.', look: { skin: '#a97a58', hair: '#1a1a1a', hs: 'buzz', shirt: '#3c4a52' }, hurt: true },
-    { n: 'Sin nombre', d: '¿17? · mochila militar de la Brigada. No habla.', look: { skin: '#d0a080', hair: '#111', hs: 'hood', shirt: '#2f3a2f' } }
-  ],
-  intel: ['Traen una radio de la Guardia Civil sintonizada en la banda 7.', 'Amara reconoce la voz de Marta: habló en esa banda hace 9 días.', 'La herida de Bilal es de bala, no de mordisco (escáner térmico).'],
-  timer: 134
-};
-
-/* Misión disponible */
-BK.MISSION = {
-  kind: 'Misión principal',
-  title: 'Lo que quedó en San Lázaro',
-  region: 'Zaragoza · Aragón, España',
-  dist: '2 días de viaje',
-  risk: 'Alto', riskN: 4,
-  desc: 'El Hospital Clínico San Lázaro conserva la planta 4 sellada. Allí se probó el antiviral VR-9 en los primeros meses. Nadia cree que sus registros pueden explicar a K-7. Irene no quiere que nadie vaya.',
-  threats: ['Horda en el sótano', 'La Cosecha patrulla la zona', 'Jefe: «La Madre»'],
-  rewards: ['Medicamentos', 'Archivos VR-9', 'Capítulo IV–V de Irene'],
-  recommended: ['irene', 'vale', 'ramiro', 'nadia'],
-  approaches: ['Sigilo nocturno', 'Asalto por el parking', 'Negociar con La Cosecha']
-};

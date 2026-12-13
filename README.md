@@ -5,28 +5,32 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 
 > El refugio existe para proteger a los personajes, no al revés.
 
-![Pantalla principal del prototipo](screenshots/01-refugio.png)
+![Modo construcción del prototipo v0.2](screenshots/v02-construccion.png)
 
 ## Contenido
 
 | Ruta | Qué es |
 |---|---|
-| [`docs/GDD.md`](docs/GDD.md) | Documento de diseño: identidad, sistema narrativo por capítulos, llegadas, 19 instalaciones y sus dependencias, simulación, expediciones, enemigos y jefes, dirección artística e interfaz |
-| [`prototype/`](prototype) | Prototipo visual jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas 16:9 del prototipo en funcionamiento |
+| [`docs/GDD.md`](docs/GDD.md) | Documento de diseño. La sección 12 describe el prototipo v0.2 y sus reglas |
+| [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
+| [`screenshots/`](screenshots) | Capturas de v0.2 (`v02-*`) y de v0.1 |
 
-## Ejecutar el prototipo
+## Jugar
 
-Abre `prototype/index.html` en un navegador moderno (o sirve la carpeta con `python3 -m http.server`).
+Abre `prototype/index.html` en un navegador moderno: en el móvil Android en horizontal o en el escritorio. También puedes servir la carpeta con `python3 -m http.server`. No hay que instalar nada.
 
-- Clic en un habitante: seleccionarlo · doble clic: abrir su archivo
-- `Espacio` pausa · `1` `2` `3` velocidad · `A` archivo · `Esc` cerrar
-- Vistas directas: `#archivo`, `#llegada`, `#expedicion`
+- **Mover:** arrastra con un dedo (o con el ratón o las flechas) · **Zoom:** pellizca (o usa la rueda)
+- **Seleccionar:** toca una sala o a una persona
+- **Construir:** pulsa *Construir*, elige una instalación o *Excavar*, toca el lugar y confirma
+- **Tiempo:** ❚❚ pausa · ▶ normal · ▶▶ ×3 (`Espacio` alterna la pausa)
+- **Menú ☰:** guardar, repetir el tutorial, pantalla completa, nueva partida y el estado del prototipo
 
-## Capturas
+La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco salas y muy pocos recursos. Desde ahí excavas, construyes, asignas puestos, investigas, envías expediciones y decides a quién abres la puerta. Hay cinco niveles de refugio, y cada uno exige experiencia y condiciones.
 
-| Archivo de supervivientes | Llegada en la puerta norte | Preparación de expedición |
+## Capturas v0.2 (móvil, 863 × 360)
+
+| Tutorial | Ficha de sala | Expedición |
 |---|---|---|
-| ![](screenshots/02-archivo.png) | ![](screenshots/03-llegada.png) | ![](screenshots/04-expedicion.png) |
+| ![](screenshots/v02-movil-tutorial.png) | ![](screenshots/v02-movil-sala.png) | ![](screenshots/v02-movil-mision.png) |
 
 Todo el contenido narrativo (personajes, lugares ficticios, facciones) es original.

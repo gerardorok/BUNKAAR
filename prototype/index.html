@@ -2,40 +2,52 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BUNKAAR — prototipo visual</title>
-<meta name="claude:search" content="Prototipo jugable de un videojuego 2D de gestión de refugio en un apocalipsis zombi, con vista lateral de un búnker subterráneo de varios niveles. Se pueden observar supervivientes animados, abrir su archivo con historia por capítulos, decidir sobre la llegada de un grupo y preparar una expedición. Estética oscura e industrial, parecida a un juego de gestión de colonias o refugios.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BUNKAAR — prototipo jugable v0.2</title>
+<meta name="claude:search" content="Prototipo jugable de un videojuego 2D de gestión de refugio en un apocalipsis zombi, con vista lateral de un búnker subterráneo. Se excava y se construye por cuadrícula, se asignan supervivientes, se sube de nivel, se investiga y se envían expediciones. Controles táctiles para móvil Android en horizontal, tutorial y guardado automático. Estética oscura e industrial.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Special+Elite&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="stage">
-  <header id="top">
-    <div class="brand"><span class="logo">BUNKAAR</span><span class="clock"><b id="day">Día 412</b><span id="time">21:47</span></span><span class="weather">Año 4 del colapso<br>Lluvia ácida · 4 °C</span></div>
-    <div id="res"></div>
-    <div class="state"><span class="lbl">Estado general</span><span class="val" id="mood">Tenso</span><div class="gauge"><i style="width:46%"></i></div></div>
-    <div id="speed" role="group" aria-label="Velocidad del tiempo"></div>
-  </header>
+<canvas id="world" aria-label="Vista lateral del refugio"></canvas>
 
-  <canvas id="world" aria-label="Vista transversal del refugio"></canvas>
+<header id="hud">
+  <button id="bMenu" class="ib" aria-label="Menú">☰<i id="saveDot"></i></button>
+  <button id="lvl" aria-label="Nivel del refugio"><span class="n">N<b id="lvlN">1</b></span><span class="x"><span class="xb"><i id="lvlBar"></i></span><small id="lvlX"></small></span></button>
+  <div id="res"></div>
+  <button id="jobs" class="ib wide" aria-label="Obras en curso"></button>
+  <div id="clock"></div>
+  <div id="speed" role="group" aria-label="Velocidad del tiempo"><button data-s="0" aria-label="Pausa">❚❚</button><button data-s="1" aria-label="Normal">▶</button><button data-s="2" aria-label="Rápido">▶▶</button></div>
+</header>
 
-  <aside id="side">
-    <section id="quick"></section>
-    <section id="feed"><h2>Acontecimientos recientes <span class="cnt">9</span></h2><ol id="events"></ol></section>
-    <section id="mission"></section>
-  </aside>
+<div id="alerts"><button id="arrAlert" class="alert arr" hidden></button><div id="misAlert" class="alert mis" hidden></div></div>
+<div id="modeTip" hidden></div>
+<div id="confirm" hidden><div id="cTxt"></div><div class="row"><button class="btn" id="cNo">Cancelar</button><button class="btn pri" id="cOk">Confirmar</button></div></div>
 
-  <nav id="nav"></nav>
-
-  <div id="arrival" class="toast"></div>
-  <div id="tip" hidden></div>
-  <div id="modal" hidden><div class="win" id="win"></div></div>
-  <div id="flash" hidden></div>
+<nav id="bar"></nav>
+<div id="buildbar" hidden>
+  <div class="bh"><b>Construcción</b><span id="bInfo"></span><button class="btn sm" id="bExit">Salir</button></div>
+  <div id="cat"></div>
 </div>
+
+<aside id="sheet" hidden><div class="sh-h"><h2 id="sheetT"></h2><button class="x" id="sheetX" aria-label="Cerrar">×</button></div><div class="sh-b" id="sheetB"></div></aside>
+
+<div id="tut" hidden></div>
+<button id="tutPill" hidden>Tutorial en pausa · <b>Reanudar</b></button>
+<div id="toasts"></div>
+<div id="modal" hidden><div id="win" class="win"></div></div>
+<div id="rotate" hidden><div><div class="ph">⟲</div><p><b>Gira el dispositivo</b><br>BUNKAAR se juega en horizontal.</p><div class="row"><button class="btn" id="rotOk">Seguir en vertical</button><button class="btn pri" id="rotFs">Pantalla completa</button></div></div></div>
+
 <script src="js/data.js"></script>
+<script src="js/config.js"></script>
 <script src="js/art.js"></script>
-<script src="js/game.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ui.js"></script>
 </body>
 </html>
