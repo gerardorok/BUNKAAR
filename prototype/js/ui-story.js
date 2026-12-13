@@ -13,7 +13,7 @@ const draftTag = (o) => (o && o.status === 'borrador') || (o && o.draft) ? '<i c
 const STATE_TAG = { locked: '<i class="tag">Bloqueada</i>', active: '<i class="tag amber">En curso</i>', done: '<i class="tag teal">Completada</i>', skipped: '<i class="tag">Omitida</i>', failed: '<i class="tag red">Fracasada</i>' };
 
 /* ================= seguimiento de la misión actual (sustituye al tutorial) ================= */
-let trackOpen = true, trackKey = '';
+let trackOpen = null, trackKey = '', trackMid = '';
 function currentMission() {
   const pend = BK.pendingDecisions()[0]; if (pend) return { ...pend, ms: BK.missionState(pend.m.id), pending: true };
   const act = BK.activeMissions(); return act[act.length - 1] || null;
@@ -33,6 +33,11 @@ function renderTrack(force) {
     $('#trH').onclick = () => openSheet('campaign');
     return;
   }
+  /* en móvil empieza plegada (una sola línea); se despliega sola cuando cambia la misión o hay que decidir */
+  const mid = cur.m.id + (cur.pending ? '!' : '');
+  if (trackOpen === null) trackOpen = !!(BK.layout && BK.layout.pc);
+  else if (mid !== trackMid) trackOpen = true;
+  trackMid = mid;
   const collapsed = !trackOpen || !!BK.UI.sheetKind() || !!BK.view.mode;
   box.hidden = false; box.className = (collapsed ? 'col ' : '') + (guide ? 'guide' : '') + (cur.pending ? ' dec' : '');
   const firstOpen = (cur.m.objectives || []).findIndex((o, i) => !objs[i]);
@@ -65,6 +70,7 @@ BK.UI.hud((s) => {
   $('#bar [data-p="campaign"]').classList.toggle('dot', BK.pendingDecisions().length > 0);
   $('#bar [data-p="missions"]').classList.toggle('dot', BK.eventQueue().length > 0 || BK.EXPEDITIONS.some((m) => BK.expStatus(m).state === 'available' && !s.expeditions.sent[m.id]));
   $('#bar [data-p="research"]').classList.toggle('dot', !s.research.active && Object.keys(BK.RESEARCH).some((k) => !s.research.done.includes(k) && BK.researchReq(k).every((q) => q.ok)));
+  $('#navT').classList.toggle('dot', $$('#bar .dd button.dot').length > 0);
 });
 $('#arrAlert').onclick = () => openArrival();
 $('#decAlert').onclick = () => { const p = BK.pendingDecisions()[0]; if (p) return openDecision(p.m.id); const e = BK.eventQueue()[0]; if (e) openEvent(e.id); };

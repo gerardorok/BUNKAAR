@@ -1,4 +1,4 @@
-# Sistema gráfico (v0.4)
+# Sistema gráfico (v0.4 y v0.5)
 
 La v0.4 es un rediseño solo visual. **No cambia la historia, los personajes, sus datos ni las mecánicas.** `data.js`, `sim.js`, `story.js` y el contenido de la campaña no se han tocado. Las partidas de v0.3 cargan igual.
 
@@ -11,7 +11,8 @@ La imagen de referencia se usó solo como guía de estilo. No se ha tomado de el
 | Archivo | Qué hace |
 |---|---|
 | `prototype/js/art-looks.js` | `BK.GARB`: el aspecto visual de cada superviviente (complexión, prenda, colores, marcas). Cada entrada lleva un campo `src` con la frase de `data.js` de la que se deriva |
-| `prototype/js/art-comic.js` | Sustituye `BK.portrait`, `BK.drawPerson` y `BK.drawZombie`: retratos de cómic, figuras del refugio y animación de parpadeo |
+| `prototype/js/art-comic.js` | Retratos de cómic (`BK.portrait`), parpadeo y, desde v0.5, `BK.ART.headSprite`: la cabeza del retrato a tamaño de figura |
+| `prototype/js/art-figure.js` | v0.5: figuras del refugio (`BK.drawPerson`, `BK.drawZombie`) articuladas y animadas, y `BK.WORKSTYLE` (cómo trabaja cada tipo de sala) |
 | `prototype/js/world.js` | Interiores: `bakeShell()` dibuja una vez por sala las paredes (hormigón, azulejo o chapa), tuberías, cables, conductos, suciedad y viñeta. Los objetos llevan contorno de tinta. Escaleras de mano verticales |
 | `prototype/js/ui-story.js` | Ficha de personaje a pantalla completa (`BK.UI.openCard`) |
 | `prototype/css/style.css` | Tema carbón y amarillo, textura de grano, ficha, pestañas |
@@ -83,3 +84,66 @@ Usa solo datos y funciones que ya existían.
 ## Corrección incluida
 
 En v0.3, construir un **almacén** hacía fallar el dibujado del refugio: la función `hash` no estaba definida. En v0.4 está corregido.
+
+
+---
+
+# v0.5: personajes e interfaz
+
+La v0.5 es, como la v0.4, una fase **solo gráfica y de distribución**. No cambia la historia, el universo, los personajes (nombres, edades, profesiones, rasgos), la gestión, la construcción, la supervivencia ni la progresión. **No se ha quitado ninguna función:** todo lo que había sigue a uno o dos toques, ahora mejor ordenado.
+
+## Retratos (`art-comic.js`, reescrito)
+
+- **Vista de tres cuartos** con la cara girada a la derecha. Cráneo, mandíbula, pómulos, nariz y orejas siguen esa proyección, así que el volumen es coherente.
+- **Luz de lámpara cálida desde la derecha** y un contraluz frío. Sombra de cómic con línea de terminador que sigue la forma de cara, cuello y ropa. Sombra bajo la mandíbula, tramas de puntos y grano.
+- **Rostro:**
+  - ojos con párpados, iris y brillo; los dos ojos se escorzan de forma distinta;
+  - cejas según el estado de ánimo; nariz en perfil de tres cuartos; boca con comisuras;
+  - arrugas según la edad, barba de varios días, bigote y barba donde los datos lo indican.
+- **Pelo:** se dibuja por mechones, con brillo y líneas de tinta que siguen el flujo, y canas donde corresponde.
+- **Ropa:** cada prenda de `BK.GARB` se dibuja con pliegues, costuras, texturas de tejido y desgaste. Tipos: punto, sarga, lona, algodón, bata, mono con chaleco reflectante, sudadera, chaqueta de cocinero, camisa con charreteras, chaqueta con correa de fusil, etc.
+- **Estado:** la salud y el ánimo cambian la expresión. Con heridas aparecen moratones, corte y vendaje. Los caídos se muestran en gris.
+
+## Figuras del refugio (`art-figure.js`, nuevo)
+
+- **Cuerpo articulado:** caderas, rodillas (cinemática inversa de dos huesos), hombros, codos, torso y cabeza. Las extremidades son cápsulas afiladas con banda de sombra, brillo y contorno de tinta. Las proporciones dependen de la complexión y la edad.
+- **La cabeza es el retrato.** `BK.ART.headSprite` dibuja la cabeza con el mismo código que la ficha, a varios tamaños de píxel. Así, el personaje de la ficha es el mismo que camina por el búnker: mismo pelo, gafas, barba, gorra o casco.
+- **Ropa de cuerpo entero** a partir de los mismos datos que el retrato:
+  - mangas cortas o largas, tatuajes, puños;
+  - batas y abrigos con faldón, chaleco reflectante, delantal, bufanda, capucha, botones de cocinero;
+  - cinturón y funda, fusil a la espalda, botas.
+- **Animaciones:**
+  - de pie, con varias posturas de reposo (relajado, brazos cruzados, manos en los bolsillos, en jarras);
+  - andar, y correr cuando el tiempo va a ▶▶;
+  - subir y bajar escaleras de mano, visto de espaldas;
+  - sentarse a comer, dormir (tumbado) y hablar (gesticula; quien escucha se gira hacia quien habla);
+  - trabajar según la sala (`BK.WORKSTYLE`): teclear en consolas, herramienta en salas técnicas, cocinar, cuidar plantas, cargar cajas, atender en la enfermería, entrenar, leer, hacer guardia con el fusil.
+- **Ramiro cojea:** sus datos dicen que «cojea de la pierna derecha», y la animación lo respeta.
+- **Rendimiento:** cada pose se dibuja en un número fijo de fotogramas y se guarda en caché por personaje, pose y escala, con un límite de memoria. Medido en el navegador sin interfaz (Pixel 7, zoom 2,2) unos 43 FPS, frente a 44 en v0.4, con figuras mucho más detalladas. Sin dispositivo real no se ha medido en un Android físico.
+
+## Interfaz: Android y PC
+
+La disposición se elige por el tamaño de la ventana (`BK.layout`): **PC** a partir de 1100 × 600; **Android compacto** por debajo. Las funciones son las mismas en las dos y la identidad visual (carbón, amarillo, grano, tipografía condensada) no cambia.
+
+**Siempre a la vista:**
+
+- personas y camas, comida, agua, energía y materiales;
+- obras en curso, reloj y velocidad;
+- avisos importantes (infectados en la puerta, decisiones pendientes, expediciones);
+- la misión en curso.
+
+| | Android compacto | PC |
+|---|---|---|
+| HUD | 40 px, indicadores compactos. Medicinas, munición e investigación en el desplegable **+3**, que se pone en rojo si alguno lo está | 48 px, los ocho indicadores con su variación por hora |
+| Secciones | Barra vertical de 58 px a la izquierda; deja libre la altura, que es lo que falta en horizontal. Misiones, Relaciones y Recursos en **Más**, con su aviso | Panel lateral de 236 px: las nueve secciones con etiqueta y número de atajo |
+| Supervivientes | Sección *Gente* y ficha | Además, lista fija con retrato, actividad y barras de salud y estrés. Un clic abre su estado y centra la cámara |
+| Misión en curso | Plegada en una línea; se despliega sola cuando cambia la misión o hay que decidir | Fija en la parte baja del panel lateral |
+| Paneles | Hoja lateral estrecha (≤ 46 % del ancho) con texto de 12–14 px. La información secundaria (detalles de sala, capacidades, controles, estado del prototipo) va en secciones plegables que empiezan cerradas | Hoja de 410 px; las mismas secciones empiezan abiertas |
+| Construcción | Barra inferior compacta; la barra lateral se oculta mientras dura el modo | La barra de construcción empieza a la derecha del panel lateral |
+| Teclado | — | `1`–`9`, `B`, `P`/`Espacio`, `F`, `M`, `+`/`−`, flechas, `Esc` |
+
+La cámara tiene en cuenta el ancho de la barra o del panel lateral (`BK.ui.insets().left`), así que el refugio nunca queda tapado al centrar o alejar. Cada sección plegable recuerda si la abriste.
+
+**Corrección de paso:** en v0.4 el estilo de las barras de la ficha también se aplicaba a las barras de *Estado* del panel de cada persona, y ocultaba sus etiquetas (Comida, Agua…). Ya está corregido.
+
+> **Límite honesto (igual que en v0.4):** retratos y figuras siguen siendo **arte procedural dibujado por código**, no ilustración pintada. La calidad sube mucho respecto a v0.4: volumen, luz, anatomía, ropa y animación. Aun así, no alcanza a un ilustrador profesional, y la imagen de referencia solo se ha usado como guía de estilo.

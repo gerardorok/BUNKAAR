@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#17181a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>BUNKAAR — prototipo jugable v0.4</title>
+<title>BUNKAAR — prototipo jugable v0.5</title>
 <meta name="claude:search" content="Prototipo jugable de un videojuego 2D de gestión de refugio en un apocalipsis zombi, con vista lateral de un búnker subterráneo. La progresión es una campaña narrativa por bloques de misiones con decisiones persistentes, supervivientes con historias que se descubren poco a poco, relaciones, muerte permanente y llegadas por acontecimientos. Construcción libre por cuadrícula, expediciones, investigación, mapa. Controles táctiles para móvil Android en horizontal y guardado automático.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
 <div id="modeTip" hidden></div>
 <div id="confirm" hidden><div id="cTxt"></div><div class="row"><button class="btn" id="cNo">Cancelar</button><button class="btn pri" id="cOk">Confirmar</button></div></div>
 
-<nav id="bar"></nav>
+<aside id="side"><nav id="bar" aria-label="Sistemas del refugio"></nav><section id="roster" aria-label="Supervivientes"></section></aside>
 <div id="buildbar" hidden>
   <div class="bh"><b>Construcción</b><span id="bInfo"></span><button class="btn sm" id="bExit">Salir</button></div>
   <div id="cat"></div>
@@ -46,6 +46,7 @@
 <script src="js/art.js"></script>
 <script src="js/art-looks.js"></script>
 <script src="js/art-comic.js"></script>
+<script src="js/art-figure.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/story.js"></script>
 <script src="js/content/bloque0.js"></script>

@@ -24,13 +24,13 @@ const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 /* ---------- cámara ---------- */
 const cam = { x: 0, y: 0, z: 1 };
 let vw = 800, vh = 450, dpr = 1;
-const insets = () => BK.ui ? BK.ui.insets() : { top: 0, bottom: 0 };
-function minZoom() { const ins = insets(); return Math.min(vw / W, (vh - ins.top - ins.bottom) / (H - 40)) * 0.98; }
+const insets = () => { const i = BK.ui ? BK.ui.insets() : {}; return { top: i.top || 0, bottom: i.bottom || 0, left: i.left || 0 }; };
+function minZoom() { const ins = insets(); return Math.min((vw - ins.left) / W, (vh - ins.top - ins.bottom) / (H - 40)) * 0.98; }
 function clampCam() {
   const ins = insets();
   cam.z = Math.max(minZoom(), Math.min(2.6, cam.z));
-  const vwW = vw / cam.z, top = ins.top / cam.z, bot = ins.bottom / cam.z, vhW = vh / cam.z;
-  if (vwW >= W) cam.x = -(vwW - W) / 2; else cam.x = Math.max(-30, Math.min(W - vwW + 30, cam.x));
+  const lf = ins.left / cam.z, vwW = vw / cam.z - lf, top = ins.top / cam.z, bot = ins.bottom / cam.z, vhW = vh / cam.z;
+  if (vwW >= W) cam.x = -(vwW - W) / 2 - lf; else cam.x = Math.max(-30 - lf, Math.min(W - vwW + 30 - lf, cam.x));
   const minY = -top - 20, maxY = H - vhW + bot + 20;
   cam.y = maxY < minY ? (minY + maxY) / 2 : Math.max(minY, Math.min(maxY, cam.y));
 }
@@ -42,7 +42,7 @@ function resize() {
 }
 const toWorld = (sx, sy) => [cam.x + sx / cam.z, cam.y + sy / cam.z];
 function zoomAt(sx, sy, nz) { const [wx, wy] = toWorld(sx, sy); cam.z = nz; clampCam(); cam.x = wx - sx / cam.z; cam.y = wy - sy / cam.z; clampCam(); }
-function centerOn(wx, wy, z) { if (z) cam.z = z; clampCam(); const ins = insets(); cam.x = wx - vw / 2 / cam.z; cam.y = wy - (ins.top + (vh - ins.top - ins.bottom) / 2) / cam.z; clampCam(); BK.S && (BK.S.cam = { ...cam }); }
+function centerOn(wx, wy, z) { if (z) cam.z = z; clampCam(); const ins = insets(); cam.x = wx - (ins.left + (vw - ins.left) / 2) / cam.z; cam.y = wy - (ins.top + (vh - ins.top - ins.bottom) / 2) / cam.z; clampCam(); BK.S && (BK.S.cam = { ...cam }); }
 
 /* ---------- entrada: arrastrar, pellizcar, tocar, rueda ---------- */
 const ptrs = new Map();
@@ -97,7 +97,7 @@ function personAt(wx, wy) {
   for (const p of BK.S.people) {
     if (p._sx == null || (p.away && !p.leaving && !p.returning)) continue;
     const lie = p._pose === 'lie';
-    const hit = lie ? Math.abs(wx - p._sx) < 26 && wy > p._sy - 18 && wy < p._sy + 8 : Math.abs(wx - p._sx) < 15 && wy > p._sy - 64 && wy < p._sy + 6;
+    const hit = lie ? Math.abs(wx - p._sx) < 26 && wy > p._sy - 18 && wy < p._sy + 8 : Math.abs(wx - p._sx) < 15 && wy > p._sy - 80 && wy < p._sy + 6;
     if (hit) { const d = Math.abs(wx - p._sx); if (d < bd) { bd = d; best = p; } }
   }
   return best;
@@ -818,13 +818,18 @@ function drawPeople(t, dt) {
     if (p.away && !p.leaving && !p.returning) { p._sx = null; continue; }
     const d = BK.PERSON[p.id];
     let pose = { walk: 'walk', climb: 'climb', work: 'work', sleep: 'lie', patient: 'lie', idle: 'stand' }[p.state] || 'stand';
-    let x = p.x, y = p.y;
+    let x = p.x, y = p.y, dir = p.dir;
     const rm = BK.grid.roomAt(p.lvl, BK.colOf(p.x));
     if (pose === 'climb' && rm && CAT[rm.type].connector === 'elevator') pose = 'stand';
     if (pose === 'lie') { y = p.y - (rm && CAT[rm.type].beds ? 32 : p.state === 'patient' ? 26 : 3); }
     if (pose === 'stand' && rm && rm.type === 'comedor') pose = 'sit';
+    // a velocidad ×3 se desplazan tres veces más rápido: la animación pasa a carrera
+    if (pose === 'walk' && S.speed === 2) pose = 'run';
+    // conversación en curso: quien habla gesticula y quien escucha se gira hacia él
+    const tk = talkInfo(p);
+    if (tk && (pose === 'stand' || pose === 'sit')) { if (tk.speaking && pose === 'stand') pose = 'talk'; if (tk.toward) dir = Math.sign(tk.toward - x) || dir; }
     p._sx = x; p._sy = y; p._pose = pose;
-    BK.drawPerson(c, x, y, d.look, { id: p.id, dir: p.dir, ph: p.ph, pose, sleep: true, s: BK.isChild(p.id) ? 0.85 : PS });
+    BK.drawPerson(c, x, y, d.look, { id: p.id, dir, ph: p.ph, pose, work: rm && BK.WORKSTYLE ? BK.WORKSTYLE[rm.type] : null, sleep: true, mood: BK.moodOf ? BK.moodOf(p) : null, child: BK.isChild(p.id), s: BK.isChild(p.id) ? PS * 0.95 : PS });
     if (p.state === 'sleep') { c.fillStyle = 'rgba(220,220,240,.6)'; c.font = '600 10px Barlow'; for (let i = 0; i < 3; i++) { const ph = (t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - ph; c.fillText('z', x - 30 + ph * 10 + i * 3, y - 12 - ph * 22); } c.globalAlpha = 1; }
   }
   const m = BK.person('mateo');
@@ -836,7 +841,7 @@ function drawPeople(t, dt) {
     BK.drawDog(c, dog.x, dog.y, dog.dir, dog.ph, Math.abs(dx) < 1 && m.state === 'sleep');
   }
 }
-function headTop(p) { return p._pose === 'lie' ? p._sy - 24 : p._sy - 66; }
+function headTop(p) { return p._pose === 'lie' ? p._sy - 24 : p._pose === 'sit' ? p._sy - 66 : p._sy - (BK.isChild(p.id) ? 74 : 92); }
 function drawOverheads(t) {
   const S = BK.S, present = new Set(S.people.filter((p) => !p.away).map((p) => p.id)), v = BK.view;
   for (const p of S.people) {
@@ -871,6 +876,13 @@ function drawBubbles(dt) {
     talkCool = 4;
   }
   if (talk) bubbleFor(talk);
+}
+function talkInfo(p) {
+  if (!talk) return null;
+  const ids = [...new Set(talk.lines.map((l) => l[0]))];
+  if (!ids.includes(p.id)) return null;
+  const speaker = talk.lines[Math.min(talk.i, talk.lines.length - 1)][0], other = ids.map((id) => BK.person(id)).find((q) => q && q.id !== p.id && q._sx != null && q.lvl === p.lvl);
+  return { speaking: speaker === p.id, toward: other ? other.x : (speaker !== p.id && BK.person(speaker) && BK.person(speaker).lvl === p.lvl ? BK.person(speaker).x : null) };
 }
 function bubbleFor(tk) {
   const [who, txt] = tk.lines[Math.min(tk.i, tk.lines.length - 1)], p = BK.person(who);

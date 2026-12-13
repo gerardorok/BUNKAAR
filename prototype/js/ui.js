@@ -18,10 +18,34 @@ const costHTML = (cost) => Object.entries(cost).map(([k, v]) => `<span class="co
 BK.ui = {
   insets() {
     const top = ($('#hud') || {}).offsetHeight || 0;
-    const bot = Math.max(($('#bar') && !$('#bar').hidden ? $('#bar').offsetHeight : 0), ($('#buildbar') && !$('#buildbar').hidden ? $('#buildbar').offsetHeight : 0));
-    return { top, bottom: bot };
+    const bb = $('#buildbar'), side = $('#side');
+    const bot = bb && !bb.hidden ? bb.offsetHeight : 0;
+    if (bot && bot !== BK.ui._bb) { BK.ui._bb = bot; document.body.style.setProperty('--bbH', bot + 'px'); }
+    const left = side && getComputedStyle(side).display !== 'none' ? side.offsetWidth : 0;
+    return { top, bottom: bot, left };
   }
 };
+
+/* ---------- disposición: Android compacto o PC con paneles laterales ----------
+   La misma interfaz y las mismas funciones; solo cambia cómo se reparten en pantalla. */
+const LAYOUT = { pc: false, short: false };
+BK.layout = LAYOUT;
+function applyLayout() {
+  const w = innerWidth, h = innerHeight;
+  const pc = w >= 1100 && h >= 600, short = h < 440;
+  const changed = pc !== LAYOUT.pc || short !== LAYOUT.short || !document.body.classList.contains(pc ? 'L-pc' : 'L-mob');
+  LAYOUT.pc = pc; LAYOUT.short = short;
+  document.body.classList.toggle('L-pc', pc); document.body.classList.toggle('L-mob', !pc); document.body.classList.toggle('L-short', short);
+  const tr = $('#track'), side = $('#side');
+  if (pc && tr.parentNode !== side) side.appendChild(tr);
+  if (!pc && tr.parentNode === side) document.body.insertBefore(tr, $('#toasts'));
+  if (changed) { closeDrops(); if (BK.world) BK.world.clampCam(); if (BK.S) renderRoster(true); }
+}
+addEventListener('resize', () => { applyLayout(); if (BK.world) BK.world.clampCam(); });
+/* desplegables pequeños (recursos secundarios, más secciones) */
+function closeDrops(except) { $$('.drop.open').forEach((d) => { if (d !== except) d.classList.remove('open'); }); }
+addEventListener('pointerdown', (e) => { if (!e.target.closest('.drop')) closeDrops(); }, true);
+function setNav(show) { $('#side').classList.toggle('mode', !show); BK.world && BK.world.clampCam(); }
 
 /* ---------- avisos ---------- */
 function toast(msg, kind = '', icon) {
@@ -39,8 +63,13 @@ BK.on('saved', (manual) => { if (manual) toast('Partida guardada en este disposi
 /* ---------- HUD superior ---------- */
 const RES_CHIPS = [['people', 'people'], ['food', 'food'], ['water', 'water'], ['power', 'power'], ['mat', 'mat'], ['med', 'med'], ['ammo', 'ammo'], ['research', 'flask']];
 function buildHUD() {
-  $('#res').innerHTML = RES_CHIPS.map(([k, ic]) => `<button class="chip c-${k}" data-k="${k}" aria-label="${RES_N[k] || k}">${BK.icon(ic, 'currentColor')}<b></b><i></i></button>`).join('');
-  $$('#res .chip').forEach((b) => (b.onclick = () => { BK.emit('res-open'); openSheet('res', b.dataset.k); }));
+  const chip = ([k, ic]) => `<button class="chip c-${k}" data-k="${k}" aria-label="${RES_N[k] || k}" title="${RES_N[k] || k}">${BK.icon(ic, 'currentColor')}<b></b><i></i></button>`;
+  /* personas, comida, agua, energía y materiales siempre a la vista; medicinas, munición e investigación
+     se pliegan en un desplegable cuando falta ancho (el botón se pone en rojo si alguno lo está) */
+  $('#res').innerHTML = RES_CHIPS.slice(0, 5).map(chip).join('') +
+    `<div class="drop rmore"><button class="chip moreT" id="resT" aria-label="Más recursos" title="Medicinas, munición e investigación">${BK.icon('box', 'currentColor')}<b>+3</b><i>más</i></button><div class="dd">${RES_CHIPS.slice(5).map(chip).join('')}</div></div>`;
+  $('#resT').onclick = (e) => { e.stopPropagation(); const d = $('#resT').parentNode; closeDrops(d); d.classList.toggle('open'); };
+  $$('#res .chip[data-k]').forEach((b) => (b.onclick = () => { BK.emit('res-open'); openSheet('res', b.dataset.k); }));
   $('#jobs').onclick = () => openSheet('jobs');
   $('#bMenu').onclick = () => openSheet('menu');
   $$('#speed button').forEach((b) => (b.onclick = () => BK.setSpeed(+b.dataset.s)));
@@ -48,7 +77,7 @@ function buildHUD() {
 const hudHooks = [];
 function updateHUD() {
   const s = S(), r = BK.rates(), cap = BK.cap(), pw = s._power || { prod: 0, need: 0 };
-  for (const b of $$('#res .chip')) {
+  for (const b of $$('#res .chip[data-k]')) {
     const k = b.dataset.k; let v, sub = '', warn = false;
     if (k === 'people') { v = `${BK.pop()}`; sub = `${BK.totalBeds()} camas`; warn = BK.pop() > BK.totalBeds(); }
     else if (k === 'power') { v = `${fmt(pw.prod)}`; sub = `usa ${fmt(pw.need)}`; warn = pw.need > pw.prod; }
@@ -62,23 +91,60 @@ function updateHUD() {
     b.querySelector('b').textContent = v; b.querySelector('i').textContent = sub;
     b.classList.toggle('warn', warn);
   }
+  $('#resT').classList.toggle('warn', $$('#res .dd .chip.warn').length > 0);
   $('#clock').innerHTML = `<b>Día ${BK.day()}</b> ${BK.clock()}${BK.isNight() ? ' <span class="night">noche</span>' : ''}`;
   $$('#speed button').forEach((b) => b.classList.toggle('on', +b.dataset.s === s.speed));
   const par = BK.PARALLEL(s);
   $('#jobs').innerHTML = `${BK.icon('hammer', 'currentColor')}<b>${s.jobs.length}/${par}</b>`;
   $('#jobs').classList.toggle('busy', s.jobs.length > 0);
   for (const f of hudHooks) f(s);
+  renderRoster();
   for (const f of live) f();
 }
 
 /* ---------- barra inferior: acceso directo a cada sistema ---------- */
+/* orden: las secciones de uso constante primero; en pantallas bajas las tres últimas
+   se pliegan en «Más» (siguen a un toque y con su atajo de teclado) */
 const NAV = [
-  ['shelter', 'Refugio', 'bunker'], ['build', 'Construir', 'hammer'], ['campaign', 'Campaña', 'file'], ['missions', 'Misiones', 'flag'],
-  ['people', 'Gente', 'people'], ['relations', 'Relaciones', 'link'], ['map', 'Mapa', 'globe'], ['research', 'Investigar', 'flask'], ['resources', 'Recursos', 'box']
+  ['shelter', 'Refugio', 'bunker'], ['build', 'Construir', 'hammer'], ['campaign', 'Campaña', 'file'], ['people', 'Gente', 'people'],
+  ['map', 'Mapa', 'globe'], ['research', 'Investigar', 'flask'], ['missions', 'Misiones', 'flag'], ['relations', 'Relaciones', 'link'], ['resources', 'Recursos', 'box']
 ];
+const NAV_MAIN = 6;
 function buildBar() {
-  $('#bar').innerHTML = NAV.map(([k, l, ic]) => `<button data-p="${k}" class="n-${k}">${BK.icon(ic, 'currentColor')}<span>${l}</span></button>`).join('');
-  $$('#bar button').forEach((b) => (b.onclick = () => { if (b.dataset.p === 'build') enterBuild(); else openSheet(b.dataset.p); }));
+  const btn = ([k, l, ic], i) => `<button data-p="${k}" class="n-${k}" title="${l} (${i + 1})">${BK.icon(ic, 'currentColor')}<span>${l}</span><kbd>${i + 1}</kbd></button>`;
+  $('#bar').innerHTML = NAV.slice(0, NAV_MAIN).map(btn).join('') +
+    `<div class="drop nmore"><button class="moreN" id="navT" aria-label="Más secciones" title="Misiones, relaciones y recursos"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg><span>Más</span></button><div class="dd">${NAV.slice(NAV_MAIN).map((n, i) => btn(n, i + NAV_MAIN)).join('')}</div></div>`;
+  $$('#bar button[data-p]').forEach((b) => (b.onclick = () => { closeDrops(); navGo(b.dataset.p); }));
+  $('#navT').onclick = (e) => { e.stopPropagation(); const d = $('#navT').parentNode; closeDrops(d); d.classList.toggle('open'); };
+}
+function navGo(k) {
+  if (k === 'build') { if (V().mode) exitMode(); else enterBuild(); }
+  else if (sheet.kind === k && !$('#sheet').hidden) closeSheet();
+  else { if (V().mode) exitMode(); openSheet(k); }
+}
+
+/* ---------- lista de supervivientes (panel lateral en PC) ---------- */
+let rosterKey = '';
+function renderRoster(force) {
+  const box = $('#roster'); if (!box || !LAYOUT.pc || !BK.S) return;
+  const s = S(), ps = s.people;
+  const key = ps.map((p) => p.id).join() + '|' + (V().selPerson || '') + '|' + s.fallen.length;
+  if (key !== rosterKey || force) {
+    rosterKey = key;
+    box.innerHTML = `<h4>Supervivientes <em>${ps.length}</em></h4><div class="rl">${ps.map((p) => `<button class="rp${V().selPerson === p.id ? ' on' : ''}" data-rp="${p.id}" title="Estado de ${esc(P[p.id].name)}"><canvas data-portrait="${p.id}"></canvas><span><b>${esc(P[p.id].name)}</b><small data-rs></small></span><i class="mb" title="Salud"><i data-h></i></i><i class="mb st" title="Estrés"><i data-e></i></i></button>`).join('')}</div>`;
+    $$('.rp', box).forEach((b) => (b.onclick = () => { const p = BK.person(b.dataset.rp); if (!p) return; if (V().mode) exitMode(); openSheet('person', p.id); if (!p.away) BK.world.focusPerson(p); }));
+    paintPortraits(box);
+  }
+  for (const b of $$('.rp', box)) {
+    const p = BK.person(b.dataset.rp); if (!p) continue;
+    const r = p.room && BK.room(p.room);
+    b.querySelector('[data-rs]').textContent = stateTxt(p) + (r && p.state === 'work' ? ' · ' + CAT[r.type].n : '');
+    const h = p.needs.salud, e = p.needs.estres;
+    const hi = b.querySelector('[data-h]'), ei = b.querySelector('[data-e]');
+    hi.style.width = h + '%'; hi.className = h < 35 ? 'r' : h < 55 ? 'y' : '';
+    ei.style.width = e + '%'; ei.className = e > 65 ? 'r' : e > 45 ? 'y' : '';
+    b.classList.toggle('away', !!p.away);
+  }
 }
 
 /* ---------- hoja lateral ---------- */
@@ -89,12 +155,14 @@ function openSheet(kind, arg) {
   renderSheet();
   $('#sheet').hidden = false;
   if (!same) { $('#sheet').classList.remove('in'); void $('#sheet').offsetWidth; $('#sheet').classList.add('in'); }
-  $$('#bar button').forEach((b) => b.classList.toggle('on', b.dataset.p === kind));
+  $$('#bar button[data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === kind));
+  $('#navT').classList.toggle('on', NAV.slice(NAV_MAIN).some(([k]) => k === kind));
   BK.emit('sheet', kind);
 }
 function closeSheet() {
   $('#sheet').hidden = true; sheet = { kind: null }; live = [];
   $$('#bar button').forEach((b) => b.classList.remove('on'));
+  if (V().mode === 'build') $$('#bar button[data-p="build"]').forEach((b) => b.classList.add('on'));
   if (!V().mode) { V().selRoom = null; V().selPerson = null; }
   BK.emit('sheet', null);
 }
@@ -123,6 +191,11 @@ function renderSheet(keep) {
   paintPortraits(body);
   body.scrollTop = st;
 }
+/* secciones plegables: en móvil la información secundaria empieza plegada; en PC, desplegada.
+   El estado elegido se recuerda aunque el panel se vuelva a pintar. */
+const folds = {};
+const fold = (key, title, html, openPc = true, openMob = false) => `<details class="fold" data-f="${key}" ${(key in folds ? folds[key] : LAYOUT.pc ? openPc : openMob) ? 'open' : ''}><summary>${title}</summary>${html}</details>`;
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.fold')) folds[d.dataset.f] = d.open; }, true);
 const bar = (label, v, invert) => { const bad = invert ? v > 65 : v < 35, mid = invert ? v > 45 : v < 55; return `<div class="nb"><span>${label}</span><div><i style="width:${Math.round(v)}%;background:${bad ? 'var(--red)' : mid ? 'var(--amber)' : 'var(--teal)'}"></i></div><b>${Math.round(v)}</b></div>`; };
 const NEEDS = [['hambre', 'Comida'], ['sed', 'Agua'], ['sueno', 'Descanso'], ['salud', 'Salud'], ['estres', 'Estrés', 1], ['moral', 'Moral']];
 const SK = [['combate', 'Combate'], ['inteligencia', 'Inteligencia'], ['liderazgo', 'Liderazgo'], ['medicina', 'Medicina'], ['ingenieria', 'Ingeniería'], ['negociacion', 'Negociación'], ['exploracion', 'Exploración'], ['investigacion', 'Investigación']];
@@ -150,7 +223,7 @@ const SHEETS = {
       html += `<div class="prog"><div class="pl">${{ build: 'Construyendo', upgrade: 'Mejorando', expand: 'Ampliando', move: 'Trasladando' }[r.state]} · <span data-live="job"></span></div><div class="pb"><i data-live="jobbar"></i></div></div>`;
       live.push(() => { const j = s.jobs.find((x) => x.room === r.id); if (!j) return; const e = $('[data-live="job"]'), b = $('[data-live="jobbar"]'); if (e) e.textContent = `quedan ${hrs(j.total - j.t)} de juego`; if (b) b.style.width = (j.t / j.total) * 100 + '%'; });
     }
-    const details = `<h3>Detalles</h3><p class="lead">${esc(d.desc)} ${esc(d.fn)}</p><dl class="kv">${stats.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+    const details = fold('room-det', 'Detalles y rendimiento', `<p class="lead">${esc(d.desc)} ${esc(d.fn)}</p><dl class="kv">${stats.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`);
     let staff = '';
     if (n) {
       staff += `<h3>Personal</h3><div class="plist">${ws.map((p) => `<div class="prow"><canvas data-portrait="${p.id}"></canvas><span><b>${esc(P[p.id].name)}</b>${d.skill ? `${SKN[d.skill]} ${P[p.id].skills[d.skill]}` : ''} · ${stateTxt(p)}</span><button class="btn sm" data-un="${p.id}">Quitar</button></div>`).join('') || '<p class="empty">Nadie trabaja aquí. Sin personal no produce.</p>'}</div>`;
@@ -205,7 +278,7 @@ const SHEETS = {
         <button class="act" data-a="focus"><b>Centrar cámara</b><span>Ir a donde está</span></button>
       </div>
       <h3>Estado</h3><div class="needs" data-live="needs">${NEEDS.map(([k, l, inv]) => bar(l, p.needs[k], inv)).join('')}</div>
-      <h3>Capacidades</h3><div class="skills">${SK.map(([k, l]) => `<div class="sk">${l}<b>${d.skills[k]}</b></div>`).join('')}</div>`;
+      ${fold('person-sk', 'Capacidades', `<div class="skills">${SK.map(([k, l]) => `<div class="sk">${l}<b>${d.skills[k]}</b></div>`).join('')}</div>`)}`;
     live.push(() => { const e = $('[data-live="needs"]'); if (e) e.innerHTML = NEEDS.map(([k, l, inv]) => bar(l, p.needs[k], inv)).join(''); });
     return {
       title: `${esc(d.name)} ${esc(d.surname)}`, html,
@@ -242,10 +315,9 @@ const SHEETS = {
       <button class="act" data-a="zoomout"><b>Ver todo el refugio</b><span>También pellizcando con dos dedos</span></button>
       <button class="act danger" data-a="new"><b>Nueva partida</b><span>Borra la partida guardada</span></button>
     </div>
-    <h3>Controles</h3><dl class="kv"><dt>Mover</dt><dd>Arrastra con un dedo (o el ratón / flechas)</dd><dt>Zoom</dt><dd>Pellizca con dos dedos (o rueda)</dd><dt>Seleccionar</dt><dd>Toca una sala o a una persona</dd><dt>Tiempo</dt><dd>❚❚ pausa · ▶ normal · ▶▶ rápido (×3)</dd></dl>
-    <h3>Estado del prototipo v0.4</h3>
-    <ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
-    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: retratos y figuras en estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`;
+    ${fold('menu-keys', 'Controles y atajos', `<dl class="kv"><dt>Mover</dt><dd>Arrastra con un dedo (o el ratón / flechas)</dd><dt>Zoom</dt><dd>Pellizca con dos dedos (o rueda)</dd><dt>Seleccionar</dt><dd>Toca una sala o a una persona</dd><dt>Tiempo</dt><dd>❚❚ pausa · ▶ normal · ▶▶ rápido (×3)</dd><dt>Teclado</dt><dd>1–9 secciones · B construir · P o Espacio pausa · F rápido · M menú · +/− zoom · Esc cerrar</dd></dl>`, true, true)}
+    ${fold('menu-state', 'Estado del prototipo v0.5', `<ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
+    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li class="ok">Interfaz v0.5: distribución compacta para Android (barra lateral, recursos secundarios y secciones en desplegables, paneles plegables) y distribución propia para PC (panel lateral con supervivientes, misión fija y atajos de teclado)</li><li class="ok">Personajes v0.5: retratos en tres cuartos con luz y sombra de cómic; figuras articuladas con la misma cara que el retrato, ropa por personaje y animaciones de andar, correr, trabajar según la sala, descansar, sentarse, hablar y subir escaleras</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`, false, false)}`;
     return {
       title: 'Menú', html,
       after(b) {
@@ -303,13 +375,15 @@ function closeModal() {
 function enterBuild() {
   closeSheet();
   Object.assign(V(), { mode: 'build', type: null, preview: null, dig: [] });
-  $('#bar').hidden = true; $('#buildbar').hidden = false;
+  setNav(false); $('#buildbar').hidden = false;
+  $$('#bar button[data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === 'build'));
   renderBuildBar(); setConfirm(null); BK.world.clampCam();
   BK.emit('build-open');
 }
 function exitMode() {
   Object.assign(V(), { mode: null, type: null, preview: null, dig: [], moveRoom: null });
-  $('#bar').hidden = false; $('#buildbar').hidden = true; $('#modeTip').hidden = true;
+  $('#buildbar').hidden = true; setNav(true); $('#modeTip').hidden = true;
+  $$('#bar button[data-p="build"]').forEach((b) => b.classList.remove('on'));
   setConfirm(null); BK.world.clampCam();
   BK.emit('build-close');
 }
@@ -358,14 +432,14 @@ function placeAt(type, cell, ignore) {
 function enterMove(r) {
   closeSheet();
   Object.assign(V(), { mode: 'move', type: r.type, moveRoom: r.id, preview: null, selRoom: r.id });
-  $('#bar').hidden = true; $('#buildbar').hidden = true;
+  setNav(false); $('#buildbar').hidden = true;
   modeTip(`Toca el nuevo sitio para «${CAT[r.type].n}». <button class="btn sm" id="mvCancel">Cancelar</button>`);
   $('#mvCancel').onclick = exitMode;
 }
 function enterAssign(pid) {
   closeSheet();
   Object.assign(V(), { mode: 'assign', selPerson: pid });
-  $('#bar').hidden = true;
+  setNav(false);
   modeTip(`Toca una instalación con puesto libre para <b>${esc(P[pid].name)}</b>. <button class="btn sm" id="asCancel">Cancelar</button>`);
   $('#asCancel').onclick = exitMode;
 }
@@ -444,10 +518,24 @@ $('#modal').addEventListener('click', (e) => { if (e.target === $('#modal') && !
 $('#bExit').onclick = exitMode;
 $('#cOk').onclick = () => confirmFn && confirmFn();
 $('#cNo').onclick = () => { V().preview = null; V().dig = []; setConfirm(null); };
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!$('#modal').hidden) { if (!modalSticky) closeModal(); } else if (V().mode) exitMode(); else closeSheet(); } if (e.key === ' ' && !e.target.closest('input')) { e.preventDefault(); BK.setSpeed(S().speed ? 0 : 1); } });
+/* atajos de teclado (PC): 1–9 secciones, B construir, P o Espacio pausa, F rápido, M menú, +/− zoom, flechas mover */
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('#modal').hidden) return;
+  const n = +e.key;
+  if (n >= 1 && n <= NAV.length) { navGo(NAV[n - 1][0]); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'b') navGo('build');
+  else if (k === 'p') BK.setSpeed(S().speed ? 0 : 1);
+  else if (k === 'f') BK.setSpeed(2);
+  else if (k === 'm') { if (V().mode) exitMode(); openSheet('menu'); }
+  else if (e.key === '+' || e.key === '=') BK.world.zoom(1.2);
+  else if (e.key === '-') BK.world.zoom(1 / 1.2);
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeDrops(); if (!$('#modal').hidden) { if (!modalSticky) closeModal(); } else if (V().mode) exitMode(); else closeSheet(); } if (e.key === ' ' && !e.target.closest('input')) { e.preventDefault(); BK.setSpeed(S().speed ? 0 : 1); } });
 
 /* ---------- API compartida con ui-story.js ---------- */
-BK.UI = { $, $$, esc, fmt, hrs, RES_N, costHTML, toast, openSheet, closeSheet, renderSheet, SHEETS, openModal, closeModal, queueModal, ask, bar, NEEDS, SK, SKN, stateTxt, enterAssign, live: (f) => live.push(f), hud: (f) => hudHooks.push(f), enterBuild, exitMode, paintPortraits, sheetKind: () => sheet.kind };
+BK.UI = { renderRoster, applyLayout, $, $$, esc, fmt, hrs, RES_N, costHTML, toast, openSheet, closeSheet, renderSheet, SHEETS, openModal, closeModal, queueModal, ask, bar, NEEDS, SK, SKN, stateTxt, enterAssign, live: (f) => live.push(f), hud: (f) => hudHooks.push(f), enterBuild, exitMode, paintPortraits, sheetKind: () => sheet.kind };
 
 /* ---------- arranque ---------- */
 BK.on('load', () => {
@@ -457,7 +545,7 @@ BK.on('load', () => {
   updateHUD();
 });
 function boot() {
-  buildHUD(); buildBar();
+  buildHUD(); buildBar(); applyLayout();
   if (!BK.load()) BK.newGame();
   checkRotate();
   let last = performance.now(), acc = 0;
