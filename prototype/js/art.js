@@ -291,7 +291,8 @@ BK.PLACES = [
   { n: 'Lisboa', p: [-9.14, 38.72], k: 'lock' }
 ];
 
-BK.drawMap = function (cv, view, detail) {
+BK.drawMap = function (cv, view, detail, opts) {
+  opts = opts || {};
   const r = 2;
   const W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * r; cv.height = H * r;
@@ -324,16 +325,17 @@ BK.drawMap = function (cv, view, detail) {
     c.fillStyle = fog; c.fillRect(0, 0, W, H);
   }
   // Ruta
-  const route = [[-.2, 41.0], [-.45, 41.22], [-.62, 41.45], [-.88, 41.65]].map(P);
+  const routes = opts.routes || (opts.places ? [] : [[[-.2, 41.0], [-.45, 41.22], [-.62, 41.45], [-.88, 41.65]]]);
   c.strokeStyle = '#e2a654'; c.lineWidth = 2; c.setLineDash([5, 4]);
-  c.beginPath(); route.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); c.setLineDash([]);
+  for (const rt of routes) { c.beginPath(); rt.map(P).forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
+  c.setLineDash([]);
   // Lugares
   c.font = `600 ${detail ? 12 : 10.5}px "Barlow Condensed", sans-serif`;
-  for (const pl of BK.PLACES) {
+  for (const pl of opts.places || BK.PLACES) {
     const [x, y] = P(pl.p);
     if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
     if (!detail && !['home', 'target', 'team'].includes(pl.k)) continue;
-    const col = { home: '#6fb3a6', target: '#d0503f', team: '#e2a654', done: '#8f8a7a', seen: '#8f8a7a', faction: '#c98a5a', lock: '#55524a' }[pl.k];
+    const col = pl.col || { home: '#6fb3a6', target: '#d0503f', team: '#e2a654', done: '#8f8a7a', seen: '#8f8a7a', faction: '#c98a5a', lock: '#55524a' }[pl.k];
     c.fillStyle = col; c.strokeStyle = '#0c0c0b'; c.lineWidth = 2;
     if (pl.k === 'home') { c.beginPath(); c.rect(x - 4, y - 4, 8, 8); c.fill(); c.stroke(); }
     else if (pl.k === 'target') { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.stroke(); c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 9, 0, 7); c.stroke(); }

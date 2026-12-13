@@ -448,35 +448,37 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 
 ---
 
-## 12. El prototipo jugable (v0.2)
+## 12. El prototipo jugable (v0.3)
 
-`prototype/index.html` es un juego de gestión jugable (HTML5 Canvas + DOM, sin dependencias ni compilación) que funciona en el navegador de un móvil Android (horizontal) y en escritorio. La v0.1 era una pantalla fija de 1920 × 1080; la v0.2 la convierte en un juego con construcción progresiva, progresión, guardado y controles táctiles.
+`prototype/index.html` es un juego jugable (HTML5 Canvas + DOM, sin dependencias ni compilación) para el navegador de un móvil Android en horizontal y para escritorio. La v0.2 añadió la construcción progresiva y los controles táctiles. **La v0.3 sustituye la progresión por niveles y experiencia por una campaña narrativa por bloques.** Guía técnica completa: [`CAMPANA.md`](CAMPANA.md). Bloque 0 pendiente de aprobación: [`BLOQUE-0-BORRADOR.md`](BLOQUE-0-BORRADOR.md).
 
 ### Arquitectura
 
 | Archivo | Responsabilidad |
 |---|---|
-| `js/data.js` | Supervivientes: datos narrativos, aspecto, capacidades, capítulos y relaciones |
-| `js/config.js` | Equilibrio: cuadrícula, catálogo de 28 instalaciones, niveles, XP, investigación, misiones, llegadas |
+| `js/data.js` | Supervivientes: datos narrativos, aspecto, capacidades, capítulos y relaciones de partida |
+| `js/config.js` | Equilibrio: cuadrícula, catálogo de instalaciones con requisitos, investigación, expediciones, lugares del mapa, amenaza |
 | `js/art.js` | Arte procedural: personajes, retratos, iconos y mapas |
-| `js/sim.js` | Simulación: estado, cuadrícula y conectividad, obras, economía, energía, necesidades, rutas, misiones, llegadas, guardado |
-| `js/world.js` | Cámara táctil (arrastrar y pellizcar), render del refugio, capas de construcción |
-| `js/ui.js` | HUD, modo construcción, fichas, archivo, misiones, investigación, progresión, tutorial y arranque |
+| `js/sim.js` | Simulación: cuadrícula, obras, economía, energía, necesidades, rutas, expediciones, muerte, guardado |
+| `js/story.js` | Motor narrativo: condiciones, consecuencias, registro de decisiones y crónica, campaña por bloques, acontecimientos, llegadas, confianza, relaciones, descubrimiento, duelo, asaltos, accidentes, peleas, enfermedad, abandono |
+| `js/content/*.js` | Contenido: bloques de campaña y acontecimientos. Añadir un bloque es añadir un archivo |
+| `js/world.js` | Cámara táctil y render del refugio |
+| `js/ui.js`, `js/ui-story.js` | Interfaz: HUD, construcción, salas, seguimiento de misión, campaña, misiones, decisiones, supervivientes, relaciones, mapa, investigación, recursos y refugio |
 
 ### Reglas principales
 
-- **Cuadrícula:** 18 columnas × 6 niveles. Celdas de roca, excavadas o selladas (Sección C). Cada sala ocupa 1–4 celdas de ancho (ampliable según tipo) y un nivel de alto.
-- **Excavar:** solo celdas que tocan una zona accesible o están justo encima o debajo de una escalera o un ascensor. Cuesta 6 materiales por celda (12 por debajo del nivel 3, que además requiere «Perforación profunda»).
-- **Construir:** sobre celdas excavadas, libres y conectadas con la entrada. Sin solapamientos. Hay una vista previa (verde = válida, rojo = motivo) y hay que confirmar. Las obras consumen recursos, tardan horas de juego y hay un límite de obras simultáneas (1 en el nivel 1, 2 en los niveles 2–3 y 3 en los niveles 4–5, más una con el Centro de mando III).
-- **Gestionar:** las salas se pueden mejorar (niveles II y III), ampliar, trasladar y desmontar. Se recupera el 50 % de los materiales. No se puede desmontar una sala si eso deja aisladas a otras.
-- **Economía en tiempo real:** el ritmo base es de 4 minutos de juego por segundo real. Hay pausa, ×1 y ×3. La producción depende de quién trabaja y de su capacidad. Cada habitante consume comida y agua. La red eléctrica apaga las salas menos prioritarias cuando hay déficit.
-- **Niveles 1–5:** cada nivel exige XP **y** condiciones (habitantes, misiones, investigaciones, kW). La XP solo sale de actividades reales: construir, excavar, mejorar, ampliar, acoger supervivientes, misiones, investigación y días sin escasez. Además, cada instalación tiene sus propios requisitos: investigaciones, otras instalaciones u objetos que solo se consiguen en misiones (componentes, equipo científico, motor, antena).
-- **Tutorial:** se inicia en la primera partida y tiene 7 pasos que se completan con acciones reales. Se puede pausar, omitir y repetir desde el menú.
-- **Guardado:** automático cada 20 s y al cerrar o salir de la pestaña (localStorage), y también manual desde el menú.
+- **Sin niveles ni XP.** Los indicadores del refugio (población, aire, infraestructura, energía, moral, amenaza) se muestran en *Refugio* y no se confunden con el progreso de la historia.
+- **Campaña:** bloques → misiones → objetivos → decisión → consecuencias permanentes. Cada decisión queda en un registro que las misiones y los acontecimientos posteriores pueden consultar.
+- **Construcción libre condicionada:** cada instalación pide requisitos coherentes (investigación, otras salas, objetos de expediciones, alguien con la capacidad necesaria o hitos de campaña). Nada se bloquea por nivel. Las cuadrillas de obra simultáneas dependen de los talleres y del Centro de mando III.
+- **Supervivientes:** el perfil se descubre por secciones con el tiempo y la confianza. Los capítulos personales se abren por confianza o por la campaña. Las relaciones son dinámicas. El registro psicológico guarda su evolución.
+- **Muerte permanente** por expediciones, asaltos nocturnos, accidentes, peleas, enfermedad, hambre o sed, o consecuencias de la historia. Provoca duelo, culpa y cambios de relaciones, y deja historias inconclusas.
+- **Llegadas:** acontecimientos con decisión (aceptar, investigar, cuarentena, dividir el grupo, rechazar) y con cuenta atrás.
+- **Tutorial = prólogo:** las primeras misiones del Bloque 0 enseñan con acciones reales. Se pueden omitir sin romper la historia.
+- **Guardado:** automático cada 20 s y al salir, y manual desde el menú. La clave es `bunkaar.save.v3`, así que las partidas de v0.2 no se cargan.
 
 ### Pendiente (marcado así también dentro del juego)
 
-Desbloqueo jugable de capítulos de historia · relaciones dinámicas · nacimientos · combate táctico · facciones · historia de la Sección C.
+Bloque 1 y siguientes (los diseña el director creativo) · revisión de las llegadas y los episodios heredados · nacimientos · combate táctico · facciones jugables.
 
 ---
 
@@ -485,8 +487,9 @@ Desbloqueo jugable de capítulos de historia · relaciones dinámicas · nacimie
 | Hito | Contenido |
 |---|---|
 | **Prototipo 0.1** | Pantalla principal, archivo, llegada, preparación de expedición |
-| **0.2 · Construcción y móvil** (este) | Construcción progresiva por cuadrícula, excavación, niveles 1–5 con XP, investigación, misiones, necesidades y energía en tiempo real, tutorial, guardado, controles táctiles |
-| **0.3 · Narrativa** | Motor de capítulos con requisitos y disparadores, diálogos privados, confianza con el director; arco completo de Irene |
-| **0.4 · Expediciones** | Mapa de Aragón jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
+| **0.2 · Construcción y móvil** | Construcción progresiva por cuadrícula, excavación, investigación, expediciones, necesidades y energía en tiempo real, guardado, controles táctiles |
+| **0.3 · Campaña** (este) | Progresión por bloques narrativos, decisiones persistentes, descubrimiento de personajes, relaciones dinámicas, muerte permanente con consecuencias, prólogo como tutorial, interfaz renovada |
+| **Bloques 1…n** | Uno por uno, diseñados y aprobados por el director creativo |
+| *Ideas de v0.1, sin aprobar:* **Expediciones** | Mapa de Aragón jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
 | **Vertical slice** | 15 habitantes con historia, 3 llegadas escritas, 2 facciones, primer funeral, primera asamblea |
 | **Producción** | Arte final, animación por huesos, voces (frases cortas en el idioma de origen de cada personaje), música adaptativa |

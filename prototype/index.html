@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0a">
+<meta name="theme-color" content="#1b2433">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>BUNKAAR — prototipo jugable v0.2</title>
-<meta name="claude:search" content="Prototipo jugable de un videojuego 2D de gestión de refugio en un apocalipsis zombi, con vista lateral de un búnker subterráneo. Se excava y se construye por cuadrícula, se asignan supervivientes, se sube de nivel, se investiga y se envían expediciones. Controles táctiles para móvil Android en horizontal, tutorial y guardado automático. Estética oscura e industrial.">
+<title>BUNKAAR — prototipo jugable v0.3</title>
+<meta name="claude:search" content="Prototipo jugable de un videojuego 2D de gestión de refugio en un apocalipsis zombi, con vista lateral de un búnker subterráneo. La progresión es una campaña narrativa por bloques de misiones con decisiones persistentes, supervivientes con historias que se descubren poco a poco, relaciones, muerte permanente y llegadas por acontecimientos. Construcción libre por cuadrícula, expediciones, investigación, mapa. Controles táctiles para móvil Android en horizontal y guardado automático.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Special+Elite&display=swap" rel="stylesheet">
@@ -18,14 +18,13 @@
 
 <header id="hud">
   <button id="bMenu" class="ib" aria-label="Menú">☰<i id="saveDot"></i></button>
-  <button id="lvl" aria-label="Nivel del refugio"><span class="n">N<b id="lvlN">1</b></span><span class="x"><span class="xb"><i id="lvlBar"></i></span><small id="lvlX"></small></span></button>
   <div id="res"></div>
   <button id="jobs" class="ib wide" aria-label="Obras en curso"></button>
   <div id="clock"></div>
   <div id="speed" role="group" aria-label="Velocidad del tiempo"><button data-s="0" aria-label="Pausa">❚❚</button><button data-s="1" aria-label="Normal">▶</button><button data-s="2" aria-label="Rápido">▶▶</button></div>
 </header>
 
-<div id="alerts"><button id="arrAlert" class="alert arr" hidden></button><div id="misAlert" class="alert mis" hidden></div></div>
+<div id="alerts"><button id="arrAlert" class="alert door" hidden></button><button id="decAlert" class="alert dec" hidden></button><button id="misAlert" class="alert mis" hidden></button></div>
 <div id="modeTip" hidden></div>
 <div id="confirm" hidden><div id="cTxt"></div><div class="row"><button class="btn" id="cNo">Cancelar</button><button class="btn pri" id="cOk">Confirmar</button></div></div>
 
@@ -37,8 +36,7 @@
 
 <aside id="sheet" hidden><div class="sh-h"><h2 id="sheetT"></h2><button class="x" id="sheetX" aria-label="Cerrar">×</button></div><div class="sh-b" id="sheetB"></div></aside>
 
-<div id="tut" hidden></div>
-<button id="tutPill" hidden>Tutorial en pausa · <b>Reanudar</b></button>
+<section id="track" hidden aria-live="polite"></section>
 <div id="toasts"></div>
 <div id="modal" hidden><div id="win" class="win"></div></div>
 <div id="rotate" hidden><div><div class="ph">⟲</div><p><b>Gira el dispositivo</b><br>BUNKAAR se juega en horizontal.</p><div class="row"><button class="btn" id="rotOk">Seguir en vertical</button><button class="btn pri" id="rotFs">Pantalla completa</button></div></div></div>
@@ -47,7 +45,11 @@
 <script src="js/config.js"></script>
 <script src="js/art.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/story.js"></script>
+<script src="js/content/bloque0.js"></script>
+<script src="js/content/acontecimientos.js"></script>
 <script src="js/world.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/ui-story.js"></script>
 </body>
 </html>

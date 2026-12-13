@@ -127,7 +127,7 @@ function buildRock() {
   for (let i = 0; i < 40; i++) { g.lineWidth = 0.6 + r() * 1.4; let x = r() * W, y = GROUND + 2; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 6; s++) g.lineTo(x += (r() - 0.5) * 16, y += 3 + r() * 6); g.stroke(); }
   // marcas de nivel en la roca
   g.font = '700 12px "Barlow Condensed", sans-serif'; g.fillStyle = 'rgba(201,164,58,.45)';
-  for (let l = 0; l < G.LEVELS; l++) g.fillText('N' + (l + 1), 8, BK.LY(l) + 16);
+  for (let l = 0; l < G.LEVELS; l++) g.fillText('P' + (l + 1), 8, BK.LY(l) + 16);
 }
 
 /* ---------- superficie ---------- */
@@ -209,7 +209,7 @@ function drawSurface(t, dt) {
     glow(gx + 8, gy - 26, 26, 'rgba(255,230,170,.35)', 0.8 + Math.random() * 0.2);
     arr.people.forEach((id, i) => { const d = BK.PERSON[id]; BK.drawPerson(c, gx + i * 17, gy, d.look, { dir: -1, ph: t * 0.7 + i, pose: d.id === 'bilal' || d.id === 'aitor' ? 'sit' : i ? 'stand' : 'talk', s: BK.isChild(id) ? 0.7 : 1 }); });
     BK.marker && BK.marker(c, gx + arr.people.length * 8, gy - 62, 'arrive', t);
-    const left = Math.max(0, arr.st.deadline - S.time) / BK.ARRIVAL_WINDOW;
+    const left = Math.max(0, arr.st.deadline - S.time) / (arr.window || 150);
     front = gx + 60 + left * 380;
   }
   for (const z of zombies) {
@@ -286,7 +286,7 @@ const PROPS = {
     }
     R(x + 30, fy - 30, 190, 30, '#24231f'); R(x + 30, fy - 30, 190, 3, '#3a3830');
     for (let i = 0; i < 14; i++) R(x + 40 + i * 12, fy - 24, 4, 3, ['#6fb3a6', '#e2a654', '#d0503f'][(i + Math.floor(t * 2)) % 3]);
-    if (BK.S.arrivals.active) { glow(x + w - 22, y + 24, 40, 'rgba(255,60,40,.6)', 0.5 + 0.5 * Math.sin(t * 6)); R(x + w - 26, y + 18, 8, 8, '#a02a20'); }
+    if (BK.arrival()) { glow(x + w - 22, y + 24, 40, 'rgba(255,60,40,.6)', 0.5 + 0.5 * Math.sin(t * 6)); R(x + w - 26, y + 18, 8, 8, '#a02a20'); }
   },
   radio(r, t) {
     const { x, y, w, fy } = r;
@@ -582,7 +582,7 @@ function lighting(r, t) {
   const off = rm._powered === false || rm.state === 'build';
   const f = off ? 0.08 : 0.96 + Math.sin(t * 9 + r.x) * 0.04;
   c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
-  const dark = off ? 0.62 : 0.4;
+  const dark = off ? 0.55 : 0.24;
   const g = c.createRadialGradient(r.x + r.w / 2, r.y + 20, 10, r.x + r.w / 2, r.y + r.h / 2, Math.max(80, r.w * 0.8));
   g.addColorStop(0, `rgba(0,0,0,${off ? 0.35 : 0})`); g.addColorStop(0.55, `rgba(0,0,0,${dark * 0.35 + (off ? 0.2 : 0)})`); g.addColorStop(1, `rgba(0,0,0,${dark})`);
   R(r.x, r.y, r.w, r.h, g);

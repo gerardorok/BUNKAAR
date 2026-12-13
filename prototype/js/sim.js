@@ -3,7 +3,7 @@
    No dibuja nada: el render (world.js) y la interfaz (ui.js) leen BK.S y escuchan eventos. */
 {
 const BK = window.BK, G = BK.G, CAT = BK.CATALOG;
-const SAVE_KEY = 'bunkaar.save.v2';
+const SAVE_KEY = 'bunkaar.save.v3';
 
 /* ---------- bus de eventos ---------- */
 const subs = {};
@@ -28,14 +28,13 @@ const key = (l, c) => l * 100 + c;
 function newGame() {
   const st = BK.START;
   S = BK.S = {
-    v: 2, time: st.time, speed: 1, xp: 0, level: 1,
+    v: 3, time: st.time, speed: 1,
     res: { ...st.res, research: 0 }, items: {}, flags: {},
     cells: Array.from({ length: G.LEVELS }, () => Array(G.COLS).fill('rock')),
     rooms: [], people: [], jobs: [], log: [], fallen: [],
-    arrivals: { done: {}, active: null }, missions: { done: {}, active: [] },
+    expeditions: { done: {}, active: [], sent: {} },
     research: { done: [], active: null, prog: {} },
-    tutorial: { step: 0, active: true, paused: false, done: false, skipped: false },
-    stats: { missions: 0, research: 0, built: 0, deaths: 0, short: false },
+    stats: { expeditions: 0, research: 0, built: 0, deaths: 0, short: false },
     nextId: 1, cam: null, lastDay: 1
   };
   for (const c of G.SEALED.cols) S.cells[G.SEALED.lvl][c] = 'sealed';
@@ -45,9 +44,9 @@ function newGame() {
     S.rooms.push({ id: S.nextId++, type, lvl: l, col: c, w: CAT[type].w, tier: 1, state: 'ok' });
   }
   rebuild();
-  for (const id of st.people) addPerson(id, null, false);
+  for (const id of st.people) addPerson(id, null, false, true);
   for (const [pid, type] of Object.entries(st.jobs)) { const r = S.rooms.find((x) => x.type === type); if (r) person(pid).room = r.id; }
-  log('story', 'Día 1. Tomasz ha encendido la luz del búnker abandonado. Cinco personas, un perro y muy poco más.');
+  BK.emit('new-game', S);
 }
 BK.newGame = () => { newGame(); BK.emit('load'); save(); };
 
@@ -85,20 +84,18 @@ BK.costTxt = costTxt;
 
 function reqList(type) {
   const d = CAT[type], out = [];
-  out.push({ ok: S.level >= d.lvl, t: `Nivel ${d.lvl} del refugio`, lvl: true });
   for (const q of d.req || []) {
-    if (q.built) out.push({ ok: q.built.some(built), t: 'Construido: ' + q.built.map((b) => CAT[b].n).join(' o ') });
-    if (q.research) out.push({ ok: S.research.done.includes(q.research), t: 'Investigación: ' + BK.RESEARCH[q.research].n });
     if (q.item) { const have = S.items[q.item] || 0, free = q.once && S.flags['unlock_' + type]; out.push({ ok: free || have >= q.qty, t: `${BK.ITEMS[q.item].n} ×${q.qty} (tienes ${have})${q.once ? ' · solo la primera vez' : ''}`, item: true }); }
+    else out.push({ ok: BK.cond(q), t: BK.condText(q) });
   }
   if (d.unique) out.push({ ok: countType(type) === 0, t: 'Solo se puede construir una' });
-  if (d.onlyLvl != null) out.push({ ok: true, t: `Solo en el nivel ${d.onlyLvl + 1}`, info: true });
   return out;
 }
 BK.typeStatus = (type) => {
   const reqs = reqList(type), unlocked = reqs.every((r) => r.ok);
-  return { reqs, unlocked, visible: S.level >= CAT[type].lvl, afford: hasRes(CAT[type].cost) };
+  return { reqs, unlocked, visible: true, afford: hasRes(CAT[type].cost) };
 };
+BK.built = built;
 
 /* ---------- validación de ubicaciones ---------- */
 BK.canPlace = (type, l, c, ignore) => {
@@ -122,7 +119,7 @@ BK.canDig = (l, c, extra) => {
   if (l < 0 || l >= G.LEVELS || c < 0 || c >= G.COLS) return { ok: false, why: 'Fuera del refugio' };
   const st = S.cells[l][c];
   if (st === 'dug' || st === 'digging') return { ok: false, why: 'Ya excavado' };
-  if (st === 'sealed' && S.level < 5) return { ok: false, why: 'Sección C sellada: requiere nivel 5' };
+  if (st === 'sealed' && !S.flags.seccionC) return { ok: false, why: 'Sección C sellada: su apertura depende de la campaña' };
   if (l >= G.DEEP && !S.research.done.includes('perforacion')) return { ok: false, why: 'Requiere «Perforación profunda»' };
   const near = (a, b) => reach.has(key(a, b)) || (extra && extra.has(key(a, b)));
   const side = near(l, c - 1) || near(l, c + 1);
@@ -134,9 +131,9 @@ const digCost = (l, c) => (S.cells[l][c] === 'sealed' ? 60 : l >= G.DEEP ? BK.EX
 BK.digCost = (cells) => cells.reduce((a, [l, c]) => a + digCost(l, c), 0);
 
 /* ---------- obras ---------- */
-const parallel = () => BK.PARALLEL(S.level, S);
+const parallel = () => BK.PARALLEL(S);
 BK.jobsFree = () => parallel() - S.jobs.length;
-function jobGuard() { if (S.jobs.length >= parallel()) return `Máximo ${parallel()} obra(s) a la vez en el nivel ${S.level}. Espera a que termine una.`; return null; }
+function jobGuard() { if (S.jobs.length >= parallel()) return `Máximo ${parallel()} obra(s) a la vez. Cada Taller mecánico operativo añade una cuadrilla (máx. +2).`; return null; }
 function addJob(kind, total, data) { S.jobs.push({ id: S.nextId++, kind, t: 0, total, ...data }); }
 
 BK.build = (type, l, c) => {
@@ -173,13 +170,14 @@ BK.dig = (cells) => {
 BK.upgradeInfo = (r) => {
   const d = CAT[r.type];
   if (d.connector || r.tier >= 3 || !d.cost.mat) return null;
-  return { cost: { mat: Math.max(20, Math.round(d.cost.mat * BK.TIER.costMult[r.tier])) }, hours: Math.max(1, d.time * BK.TIER.timeMult[r.tier]), lvl: BK.TIER.level[r.tier], next: r.tier + 1 };
+  const req = BK.TIER_REQ[r.tier] || [];
+  return { cost: { mat: Math.max(20, Math.round(d.cost.mat * BK.TIER.costMult[r.tier])) }, hours: Math.max(1, d.time * BK.TIER.timeMult[r.tier]), req, reqOk: req.every((q) => BK.cond(q)), reqTxt: req.map((q) => BK.condText(q)).join(' · '), next: r.tier + 1 };
 };
 BK.upgrade = (id) => {
   const r = room(id), u = BK.upgradeInfo(r);
   if (!u) return fail('Esta instalación no se puede mejorar más.');
   if (r.state !== 'ok') return fail('La instalación está ocupada con otra obra.');
-  if (S.level < u.lvl) return fail(`Mejora a nivel ${u.next} requiere refugio de nivel ${u.lvl}.`);
+  if (!u.reqOk) return fail(`Para el nivel ${u.next} hace falta: ${u.reqTxt}.`);
   if (!hasRes(u.cost)) return fail('Recursos insuficientes: ' + costTxt(u.cost));
   const g = jobGuard(); if (g) return fail(g);
   pay(u.cost); r.state = 'upgrade';
@@ -252,16 +250,16 @@ function finishJob(j) {
     for (const [l, c] of j.cells) {
       const wasSealed = l === G.SEALED.lvl && G.SEALED.cols.includes(c) && !S.flags.sealedOpen;
       S.cells[l][c] = 'dug';
-      if (wasSealed) { S.flags.sealedOpen = true; S.items.planos = (S.items.planos || 0) + 1; addXP(BK.XP.sealed, 'Sección C abierta'); log('mystery', 'Habéis abierto la <b>Sección C</b>. Dentro: catres oxidados, una mesa de planos y una frase en la pared: «No abráis el nivel 7». <i>(La historia de la Sección C llegará en la versión 0.4.)</i>'); }
+      if (wasSealed) { S.flags.sealedOpen = true; BK.emit('sealed-open'); }
     }
-    rebuild(); addXP(BK.XP.dig * j.cells.length, 'Excavación');
+    rebuild(); BK.emit('dug', j.cells);
     log('build', `Excavación terminada (${j.cells.length} celda(s)).`);
   } else {
     const r = room(j.room); if (!r) return;
     const d = CAT[r.type];
-    if (j.kind === 'build') { r.state = 'ok'; rebuild(); S.stats.built++; addXP(BK.XP.build + BK.XP.perCell * r.w, d.n); log('good', `<b>${d.n}</b> está lista.`); BK.emit('built', r); }
-    if (j.kind === 'upgrade') { r.tier++; r.state = 'ok'; addXP(BK.XP.upgrade * r.tier, 'Mejora'); log('good', `<b>${d.n}</b> mejorada a nivel ${r.tier}.`); BK.emit('upgraded', r); }
-    if (j.kind === 'expand') { r.state = 'ok'; addXP(BK.XP.expand, 'Ampliación'); log('good', `<b>${d.n}</b> ampliada.`); }
+    if (j.kind === 'build') { r.state = 'ok'; rebuild(); S.stats.built++; log('good', `<b>${d.n}</b> está lista.`); BK.emit('built', r); }
+    if (j.kind === 'upgrade') { r.tier++; r.state = 'ok'; log('good', `<b>${d.n}</b> mejorada a nivel ${r.tier}.`); BK.emit('upgraded', r); }
+    if (j.kind === 'expand') { r.state = 'ok'; log('good', `<b>${d.n}</b> ampliada.`); }
     if (j.kind === 'move') { r.state = 'ok'; log('good', `<b>${d.n}</b> trasladada.`); }
   }
   changed();
@@ -284,14 +282,23 @@ BK.totalBeds = () => S.rooms.filter(active).reduce((a, r) => a + BK.beds(r), 0);
 /* ---------- habitantes ---------- */
 function person(id) { return S.people.find((p) => p.id === id); }
 BK.person = person;
-function addPerson(id, spawn, walkIn) {
+function addPerson(id, spawn, walkIn, founder) {
   const p = { id, room: null, bed: null, lvl: 0, x: BK.CX(ENTRY_COL + 2) + 20 + Math.random() * 120, path: [], state: 'idle', dir: 1, ph: Math.random() * 6,
-    needs: { hambre: 75, sed: 75, sueno: 70, salud: id === 'aitor' || id === 'bilal' ? 40 : 90, estres: 30, moral: 60 }, away: null, joined: S.time, quarantine: 0 };
+    needs: { hambre: 75, sed: 75, sueno: 70, salud: id === 'aitor' || id === 'bilal' ? 40 : 90, estres: 30, moral: 60 }, away: null, joined: S.time, quarantine: 0, founder: !!founder };
   if (walkIn) { p.lvl = -1; p.x = GATE_X; }
   p.y = BK.FLOOR(p.lvl);
   S.people.push(p);
+  BK.emit('person-added', p);
   return p;
 }
+BK.addPerson = (id, quarantine) => {
+  if (person(id) || S.fallen.some((f) => f.id === id)) return null;
+  const p = addPerson(id, null, true);
+  p.path = makePath(p, 0, BK.CX(ENTRY_COL + 2) + 20 + Math.random() * 100) || []; p.returning = true;
+  if (quarantine) p.quarantine = S.time + 12 * 60;
+  changed();
+  return p;
+};
 BK.residents = () => S.people.filter((p) => !p.dead);
 BK.present = () => S.people.filter((p) => !p.away);
 const pop = () => S.people.length;
@@ -440,7 +447,7 @@ function economy(dtMin) {
     if (!active(r) || !d.prod || r._powered === false) continue;
     const ws = BK.atWork(r);
     if (!ws.length) continue;
-    const f = ws.reduce((a, p) => a + (0.5 + PEOPLE[p.id].skills[d.skill || 'inteligencia'] / 10) * (0.6 + p.needs.moral / 250), 0) * tierMult(r);
+    const f = ws.reduce((a, p) => a + (0.5 + PEOPLE[p.id].skills[d.skill || 'inteligencia'] / 10) * (0.6 + p.needs.moral / 250) * (p.grief > S.time ? 0.7 : 1), 0) * tierMult(r);
     if (d.cons) { const short = Object.entries(d.cons).some(([k, v]) => S.res[k] < v * f * h); if (short) { r._short = true; continue; } for (const [k, v] of Object.entries(d.cons)) add(k, -v * f); }
     r._short = false;
     for (const [k, v] of Object.entries(d.prod)) add(k, v * f);
@@ -465,7 +472,7 @@ function economy(dtMin) {
     if (S.research.prog[ra] >= BK.RESEARCH[ra].pts - 1e-6) {
       S.research.done.push(ra); S.research.active = null; S.stats.research++;
       log('good', `Investigación completada: <b>${BK.RESEARCH[ra].n}</b>. ${BK.RESEARCH[ra].d}`);
-      addXP(BK.XP.research, 'Investigación'); BK.emit('research-done', ra); changed();
+      BK.emit('research-done', ra); changed();
     }
   }
   needs(h, inf);
@@ -486,59 +493,60 @@ function needs(h, inf) {
     if (n.salud < 100) dh += 0.8 + (inf && S.res.med > 0 && p.state === 'patient' ? CAT.enfermeria.heal * (inf.tier === 1 ? 1 : 1.4) : 0);
     n.salud = clamp(n.salud + dh * h, 0, 100);
     n.estres = clamp(n.estres + (0.4 + (crowded ? 2 : 0) + (p.room && room(p.room) && room(p.room)._powered === false ? 1 : 0) - (gym ? CAT.gimnasio.calm : 0) - (asleep ? 1 : 0)) * h, 0, 100);
-    const target = 58 + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
+    const target = 58 + (p.grief > S.time ? -18 : 0) + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
     n.moral = clamp(n.moral + Math.sign(target - n.moral) * Math.min(Math.abs(target - n.moral), 3 * h), 0, 100);
-    if (n.salud <= 0) die(p, n.hambre < 15 ? 'de hambre' : n.sed < 15 ? 'de sed' : 'por sus heridas');
+    if (n.salud <= 0) die(p, n.hambre < 15 ? 'de hambre' : n.sed < 15 ? 'de sed' : p.sick ? 'por la enfermedad' : 'por sus heridas', { kind: n.hambre < 15 || n.sed < 15 ? 'escasez' : p.sick ? 'enfermedad' : 'heridas' });
   }
   S._moraleHit = Math.min(0, (S._moraleHit || 0) + 0.5 * h);
 }
 
-function die(p, cause) {
+function die(p, cause, ctx = {}) {
   const d = PEOPLE[p.id];
   S.people = S.people.filter((x) => x !== p);
-  S.fallen.push({ id: p.id, day: day(), cause });
+  S.fallen.push({ id: p.id, day: day(), t: S.time, cause, kind: ctx.kind || 'otra' });
   S.stats.deaths++;
-  S._moraleHit = (S._moraleHit || 0) - 20 + (S.rooms.some((r) => r.type === 'reuniones') ? 8 : 0);
-  log('grief', `<b>${d.name} ${d.surname}</b> ha muerto ${cause}. Su litera sigue con sus cosas. La comunidad está de luto.`);
-  BK.emit('death', p); changed();
+  S._moraleHit = (S._moraleHit || 0) - 12 + (S.rooms.some((r) => r.type === 'reuniones' && r.state === 'ok') ? 6 : 0);
+  log('grief', `<b>${d.name} ${d.surname}</b> ha muerto ${cause}.`);
+  BK.emit('death', { p, id: p.id, cause, ...ctx }); changed();
 }
-
-/* ---------- experiencia y niveles ---------- */
-function addXP(n, why) { S.xp += Math.round(n); BK.emit('xp', { n: Math.round(n), why }); checkLevel(); }
-BK.addXP = addXP;
-BK.condMet = (c) => (c.pop ? pop() >= c.pop : c.missions ? S.stats.missions >= c.missions : c.research ? S.stats.research >= c.research : c.power ? (S._power ? S._power.prod : 0) >= c.power : true);
-function checkLevel() {
-  const next = BK.LEVELS[S.level];
-  if (!next) return;
-  if (S.xp >= next.xp && next.cond.every(BK.condMet)) {
-    S.level++;
-    const unlocked = BK.ORDER.filter((k) => CAT[k].lvl === S.level).map((k) => CAT[k].n);
-    log('level', `El refugio alcanza el <b>nivel ${S.level}: ${next.name}</b>. Nuevas instalaciones posibles: ${unlocked.join(', ')}.`);
-    BK.emit('levelup', S.level); changed();
-  }
-}
-BK.checkLevel = checkLevel;
+BK.die = (id, cause, ctx) => { const p = person(id); if (p) die(p, cause, ctx); };
+BK.leave = (id, why) => {
+  const p = person(id); if (!p) return;
+  S.people = S.people.filter((x) => x !== p);
+  S.gone = S.gone || []; S.gone.push({ id, day: day(), t: S.time, why });
+  log('grief', `<b>${PEOPLE[id].name}</b> se ha marchado del refugio. ${why || ''}`);
+  BK.emit('left', { id, why }); changed();
+};
+BK.destroyRoom = (id, why) => {
+  const r = room(id); if (!r) return;
+  S.jobs = S.jobs.filter((j) => j.room !== r.id);
+  for (const p of S.people) { if (p.room === r.id) p.room = null; if (p.bed === r.id) p.bed = null; }
+  S.rooms = S.rooms.filter((x) => x !== r); rebuild();
+  log('grief', `<b>${CAT[r.type].n}</b> ha quedado destruida. ${why || ''}`);
+  BK.emit('destroyed', r); changed();
+};
 
 /* ---------- investigación ---------- */
+BK.researchReq = (id) => (BK.RESEARCH[id].req || []).map((q) => ({ ok: BK.cond(q), t: BK.condText(q) }));
 BK.researchStart = (id) => {
   const r = BK.RESEARCH[id];
   if (S.research.done.includes(id)) return fail('Ya investigado.');
-  if (S.level < r.lvl) return fail(`Requiere nivel ${r.lvl} del refugio.`);
+  const miss = BK.researchReq(id).filter((q) => !q.ok); if (miss.length) return fail('Requiere: ' + miss.map((q) => q.t).join(' · '));
   S.research.active = id; log('system', `Investigación en curso: <b>${r.n}</b>.`); changed();
   return { ok: true };
 };
 
-/* ---------- misiones ---------- */
-BK.missionStatus = (m) => {
-  if (S.missions.active.some((a) => a.id === m.id)) return { state: 'active' };
-  if (S.missions.done[m.id] && !m.repeat) return { state: 'done' };
-  const why = [];
-  if (S.level < m.lvl) why.push(`Nivel ${m.lvl} del refugio`);
-  if (m.needs && !built(m.needs)) why.push('Construido: ' + CAT[m.needs].n);
-  return { state: why.length ? 'locked' : 'available', why };
+/* ---------- expediciones ---------- */
+const EXP = (id) => BK.EXPEDITIONS.find((x) => x.id === id);
+BK.expStatus = (m) => {
+  if (S.expeditions.active.some((a) => a.id === m.id)) return { state: 'active' };
+  if (S.expeditions.done[m.id] && !m.repeat) return { state: 'done' };
+  const reqs = (m.req || []).map((q) => ({ ok: BK.cond(q), t: BK.condText(q) }));
+  const why = reqs.filter((q) => !q.ok).map((q) => q.t);
+  return { state: why.length ? 'locked' : 'available', why, reqs };
 };
 BK.canGo = (id) => { const p = person(id); if (!p) return 'No está'; if (p.away) return 'Fuera'; if (BK.isChild(id)) return 'Menor'; if (p.quarantine > S.time) return 'Cuarentena'; if (p.needs.salud < 50) return 'Herido'; return null; };
-BK.missionOdds = (m, team, sup, ap) => {
+BK.expOdds = (m, team, sup, ap) => {
   if (!team.length) return { odds: 0, notes: ['Elige al menos una persona.'] };
   const notes = [];
   const sk = team.map((id) => { const s = PEOPLE[id].skills; return s.combate + s.exploracion + s.medicina * 0.5; });
@@ -548,29 +556,30 @@ BK.missionOdds = (m, team, sup, ap) => {
   o += Math.min(sup.med, 6) * 1.5;
   if (BK.APPROACHES[ap].ammo && sup.ammo < BK.APPROACHES[ap].ammo) { o -= 12; notes.push(`El asalto requiere ${BK.APPROACHES[ap].ammo} de munición.`); }
   if (!team.some((id) => PEOPLE[id].skills.medicina >= 6)) notes.push('Nadie puede tratar heridas graves.');
-  if (team.includes('ramiro') && team.includes('diego')) { o -= 6; notes.push('Ramiro y Diego no se cubrirán las espaldas (−6 %).'); }
-  if (m.id === 'sanlazaro' && !team.includes('irene')) { o -= 12; notes.push('Sin Irene nadie conoce el acceso a la planta 4 (−12 %).'); }
+  for (let i = 0; i < team.length; i++) for (let j = i + 1; j < team.length; j++) { const v = BK.rel ? BK.rel(team[i], team[j]) : 0; if (v <= -40) { o -= 6; notes.push(`${PEOPLE[team[i]].name} y ${PEOPLE[team[j]].name} no se cubrirán las espaldas (−6 %).`); } }
+  const grief = team.filter((id) => person(id).grief > S.time); if (grief.length) { o -= 5 * grief.length; notes.push(`De luto: ${grief.map((id) => PEOPLE[id].name).join(', ')} (−5 % cada uno).`); }
   if (m.flag && m.flag.k7 && !team.includes(m.flag.k7)) notes.push('Sin Nadia no se intentará capturar un espécimen.');
   if (S.rooms.some((r) => r.type === 'defensa' && active(r))) o += 5;
-  notes.push('Sus puestos quedarán vacíos mientras estén fuera.');
+  notes.push('Sus puestos quedarán vacíos mientras estén fuera. Pueden morir: no hay vuelta atrás.');
   return { odds: Math.round(clamp(o, 5, 95)), notes, foodNeed };
 };
-BK.sendMission = (id, team, sup, ap) => {
-  const m = BK.MISSIONS.find((x) => x.id === id), st = BK.missionStatus(m);
-  if (st.state !== 'available') return fail('Misión no disponible.');
+BK.sendExpedition = (id, team, sup, ap) => {
+  const m = EXP(id), st = BK.expStatus(m);
+  if (st.state !== 'available') return fail('Expedición no disponible.');
   if (team.length < m.team[0] || team.length > m.team[1]) return fail(`Equipo de ${m.team[0]} a ${m.team[1]} personas.`);
   const bad = team.find((t) => BK.canGo(t)); if (bad) return fail(`${PEOPLE[bad].name} no puede ir: ${BK.canGo(bad)}.`);
   for (const k of ['food', 'med', 'ammo']) if ((S.res[k] || 0) < sup[k]) return fail('No tienes esos suministros.');
-  const { odds } = BK.missionOdds(m, team, sup, ap);
+  const { odds } = BK.expOdds(m, team, sup, ap);
   for (const k of ['food', 'med', 'ammo']) S.res[k] -= sup[k];
   for (const t of team) { const p = person(t); p.away = m.id; p.leaving = true; p._goal = null; p.path = makePath(p, -1, GATE_X + 60) || []; }
-  S.missions.active.push({ id, team, sup, ap, odds, ends: S.time + m.hours * 60 });
+  S.expeditions.active.push({ id, team, sup, ap, odds, ends: S.time + m.hours * 60 });
+  S.expeditions.sent[id] = (S.expeditions.sent[id] || 0) + 1;
   log('story', `Expedición a <b>${m.n}</b>: ${team.map((t) => PEOPLE[t].name).join(', ')}. Regreso previsto en ${m.hours} h. Probabilidad estimada ${odds} %.`);
-  BK.emit('mission-sent', m); changed();
+  BK.emit('expedition-sent', { m, team }); changed();
   return { ok: true };
 };
-function resolveMission(a) {
-  const m = BK.MISSIONS.find((x) => x.id === a.id), roll = Math.random() * 100;
+function resolveExpedition(a) {
+  const m = EXP(a.id), roll = Math.random() * 100;
   const out = roll < a.odds ? 'ok' : roll < a.odds + 25 ? 'partial' : 'fail';
   const f = out === 'ok' ? 1 : out === 'partial' ? 0.5 : 0, got = [], hurt = [], dead = [];
   for (const [k, v] of Object.entries(m.rew)) {
@@ -580,78 +589,22 @@ function resolveMission(a) {
   const team = a.team.map(person).filter(Boolean);
   const injuries = out === 'ok' ? (Math.random() < 0.2 ? 1 : 0) : out === 'partial' ? 1 : Math.min(2, team.length);
   for (let i = 0; i < injuries; i++) { const p = team[Math.floor(Math.random() * team.length)]; if (!hurt.includes(p)) { p.needs.salud = Math.max(20, p.needs.salud - 45 - Math.random() * 20); p.needs.estres = Math.min(100, p.needs.estres + 25); hurt.push(p); } }
-  if (out === 'fail' && m.risk >= 3 && Math.random() < 0.35) { const p = team[Math.floor(Math.random() * team.length)]; dead.push(p); }
+  if (out === 'fail' && Math.random() < 0.12 + m.risk * 0.08) { const p = team[Math.floor(Math.random() * team.length)]; dead.push(p); }
   if (m.flag && m.flag.k7 && f > 0 && a.team.includes(m.flag.k7)) { S.flags.k7 = true; got.push('Espécimen vivo «K-7»'); }
   for (const p of team) {
     if (dead.includes(p)) continue;
     p.away = null; p.returning = true; p.lvl = -1; p.x = GATE_X + 60; p.y = BK.FLOOR(-1); p._goal = null;
     p.path = makePath(p, 0, BK.CX(ENTRY_COL + 2) + 30) || [];
   }
-  for (const p of dead) { p.away = null; die(p, `en la expedición a ${m.n}`); }
-  S.missions.active = S.missions.active.filter((x) => x !== a);
-  if (f > 0) { S.missions.done[m.id] = (S.missions.done[m.id] || 0) + 1; S.stats.missions++; addXP(Math.round(m.xp * (f === 1 ? 1 : 0.5)), 'Misión'); }
+  S.expeditions.active = S.expeditions.active.filter((x) => x !== a);
+  if (f > 0) { S.expeditions.done[m.id] = (S.expeditions.done[m.id] || 0) + 1; S.stats.expeditions++; }
+  for (const p of dead) { p.away = null; die(p, `en la expedición a ${m.n}`, { kind: 'expedicion', exp: m.id, team: a.team, byDecision: true }); }
   const names = a.team.map((t) => PEOPLE[t].name).join(', ');
   const title = { ok: 'Éxito', partial: 'Éxito parcial', fail: 'Fracaso' }[out];
   log(out === 'fail' ? 'conflict' : 'good', `Regreso de <b>${m.n}</b> (${title}). ${got.length ? 'Traen: ' + got.join(', ') + '.' : 'Vuelven con las manos vacías.'}${hurt.length ? ' Heridos: ' + hurt.map((p) => PEOPLE[p.id].name).join(', ') + '.' : ''}`);
-  BK.emit('mission-result', { m, out, title, got, hurt: hurt.map((p) => p.id), dead: dead.map((p) => p.id), names });
+  BK.emit('expedition-result', { m, out, title, got, hurt: hurt.map((p) => p.id), dead: dead.map((p) => p.id), names, team: a.team });
   changed();
 }
-
-/* ---------- llegadas ---------- */
-function checkArrivals() {
-  const A = S.arrivals;
-  if (A.active) {
-    if (S.time > A.active.deadline) {
-      const arr = BK.ARRIVALS.find((x) => x.id === A.active.id);
-      A.done[arr.id] = 'lost'; A.active = null;
-      log('grief', `Los infectados alcanzaron la puerta antes de que decidieras. <b>${arr.title}</b>: huyeron o murieron. Nadie lo sabrá.`);
-      S._moraleHit = (S._moraleHit || 0) - 8;
-      BK.emit('arrival-end'); changed();
-    }
-    return;
-  }
-  if (S.tutorial.active && !S.tutorial.paused) return;
-  const comms = built('comunicaciones') ? 2 : 0;
-  const arr = BK.ARRIVALS.find((x) => !A.done[x.id] && S.level >= x.lvl && (x.day - comms - 1) * 1440 + x.hour * 60 <= S.time && S.time - (S._lastArrival || 0) > 240);
-  if (!arr) return;
-  const def = S.rooms.some((r) => r.type === 'defensa' && active(r)) ? 90 : 0;
-  A.active = { id: arr.id, deadline: S.time + BK.ARRIVAL_WINDOW + def, investigated: false };
-  log('arrive', `<b>${arr.title}</b>. Tienes poco tiempo antes de que lleguen los infectados.`);
-  BK.emit('arrival', arr); changed();
-}
-BK.arrival = () => S.arrivals.active && { ...BK.ARRIVALS.find((x) => x.id === S.arrivals.active.id), st: S.arrivals.active };
-BK.decideArrival = (choice) => {
-  const A = S.arrivals, a = A.active; if (!a) return fail('No hay ninguna llegada pendiente.');
-  const arr = BK.ARRIVALS.find((x) => x.id === a.id);
-  if (choice === 'investigate') {
-    if (a.investigated) return fail('Ya has investigado.');
-    a.investigated = true; a.deadline -= 45;
-    log('story', `Ramiro interroga a través de la reja: ${arr.hidden.join(' ')}`); changed();
-    return { ok: true };
-  }
-  let ids = arr.people;
-  if (choice === 'quarantine' && !built('esclusa')) return fail('Necesitas una Esclusa de descontaminación.');
-  if (choice === 'split') ids = arr.split || ids.slice(0, 1);
-  if (choice === 'reject') {
-    A.done[arr.id] = 'rejected'; S._moraleHit = (S._moraleHit || 0) - 6;
-    log('grief', `Has cerrado la puerta a: ${arr.people.map((i) => PEOPLE[i].name).join(', ')}. La comunidad lo recordará.`);
-  } else {
-    for (const id of ids) {
-      const p = addPerson(id, null, true);
-      p.path = makePath(p, 0, BK.CX(ENTRY_COL + 2) + 20 + Math.random() * 100) || []; p.returning = true;
-      if (choice === 'quarantine') p.quarantine = S.time + 12 * 60;
-    }
-    A.done[arr.id] = choice;
-    addXP(BK.XP.survivor * ids.length, 'Nuevos habitantes');
-    if (choice === 'split') { S._moraleHit = (S._moraleHit || 0) - 5; log('grief', `Has separado al grupo: entran ${ids.map((i) => PEOPLE[i].name).join(' y ')}. Los demás se quedan fuera.`); }
-    else log('arrive', `Entran en el refugio: <b>${ids.map((i) => PEOPLE[i].name).join(', ')}</b>${choice === 'quarantine' ? ' (12 h de cuarentena en la esclusa)' : ''}.`);
-    if (pop() > BK.totalBeds()) log('system', `Hay ${pop()} habitantes y solo ${BK.totalBeds()} camas: algunos dormirán en el suelo (moral −).`);
-  }
-  addXP(BK.XP.arrival, 'Llegada resuelta');
-  S._lastArrival = S.time; A.active = null;
-  BK.emit('arrival-end'); changed();
-  return { ok: true };
-};
 
 /* ---------- tiempo ---------- */
 const day = () => Math.floor(S.time / 1440) + 1;
@@ -670,21 +623,23 @@ BK.step = (dtReal) => {
   S.time += dtMin;
   for (const j of [...S.jobs]) { j.t += dtMin; if (j.t >= j.total) { S.jobs = S.jobs.filter((x) => x !== j); finishJob(j); } }
   economy(dtMin);
-  bedT -= dtMin; if (bedT <= 0) { allocateBeds(); bedT = 30; checkLevel(); }
-  for (const a of [...S.missions.active]) if (S.time >= a.ends) resolveMission(a);
-  checkArrivals();
+  bedT -= dtMin; if (bedT <= 0) { allocateBeds(); bedT = 30; }
+  for (const a of [...S.expeditions.active]) if (S.time >= a.ends) resolveExpedition(a);
   if (day() !== S.lastDay) {
     S.lastDay = day();
-    if (!S.stats.short) addXP(BK.XP.day, 'Día sin escasez');
-    log('system', `Amanece el <b>día ${S.lastDay}</b>.${S.stats.short ? ' Ayer faltó comida o agua.' : ' Ayer no faltó de nada (+XP).'}`);
+    log('system', `Amanece el <b>día ${S.lastDay}</b>.${S.stats.short ? ' Ayer faltó comida o agua.' : ''}`);
+    BK.emit('new-day', { day: S.lastDay, short: S.stats.short });
     S.stats.short = false;
   }
+  BK.emit('step', dtMin);
   const now = performance.now(); if (now - lastChange > 400) { lastChange = now; BK.emit('tick'); }
 };
 
 /* ---------- registro ---------- */
 function log(c, msg) { S.log.unshift({ t: S.time, c, msg }); S.log.length = Math.min(S.log.length, 80); BK.emit('log', S.log[0]); }
 BK.log = log;
+BK.fail = fail;
+BK.changed = changed;
 function fail(why) { BK.emit('fail', why); return { ok: false, why }; }
 function changed() { BK.emit('change'); }
 BK.fmtTime = (t) => { const m = t % 1440; return `D${Math.floor(t / 1440) + 1} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`; };
@@ -705,7 +660,7 @@ BK.load = () => {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
     const d = JSON.parse(raw);
-    if (d.v !== 2) return false;
+    if (d.v !== 3) return false;
     S = BK.S = d;
     for (const p of S.people) { p.path = []; p.leaving = p.returning = false; if (p.away) { p.state = 'out'; } else { p.lvl = Math.max(0, p.lvl); p.y = BK.FLOOR(p.lvl); } }
     rebuild(); allocateBeds(); powerBalance();
