@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BUNKAAR — prototipo visual</title>
+<meta name="claude:search" content="Prototipo jugable de un videojuego 2D de gestión de refugio en un apocalipsis zombi, con vista lateral de un búnker subterráneo de varios niveles. Se pueden observar supervivientes animados, abrir su archivo con historia por capítulos, decidir sobre la llegada de un grupo y preparar una expedición. Estética oscura e industrial, parecida a un juego de gestión de colonias o refugios.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Special+Elite&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <header id="top">
+    <div class="brand"><span class="logo">BUNKAAR</span><span class="clock"><b id="day">Día 412</b><span id="time">21:47</span></span><span class="weather">Año 4 del colapso<br>Lluvia ácida · 4 °C</span></div>
+    <div id="res"></div>
+    <div class="state"><span class="lbl">Estado general</span><span class="val" id="mood">Tenso</span><div class="gauge"><i style="width:46%"></i></div></div>
+    <div id="speed" role="group" aria-label="Velocidad del tiempo"></div>
+  </header>
+
+  <canvas id="world" aria-label="Vista transversal del refugio"></canvas>
+
+  <aside id="side">
+    <section id="quick"></section>
+    <section id="feed"><h2>Acontecimientos recientes <span class="cnt">9</span></h2><ol id="events"></ol></section>
+    <section id="mission"></section>
+  </aside>
+
+  <nav id="nav"></nav>
+
+  <div id="arrival" class="toast"></div>
+  <div id="tip" hidden></div>
+  <div id="modal" hidden><div class="win" id="win"></div></div>
+  <div id="flash" hidden></div>
+</div>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
