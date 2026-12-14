@@ -532,7 +532,7 @@ function needs(h, inf) {
     if (n.salud < 100) dh += 0.8 + (inf && S.res.med > 0 && p.state === 'patient' ? CAT.enfermeria.heal * (inf.tier === 1 ? 1 : 1.4) + (BK.mod ? BK.mod('heal') : 0) : 0);
     n.salud = clamp(n.salud + dh * h, 0, 100);
     n.estres = clamp(n.estres + (0.4 * (1 - (BK.mod ? BK.mod('stress') : 0)) + (crowded ? 2 : 0) + (p.room && room(p.room) && room(p.room)._powered === false ? 1 : 0) - (gym ? CAT.gimnasio.calm : 0) - (asleep ? 1 : 0)) * h, 0, 100);
-    const target = 58 + (BK.mod ? BK.mod('moral') : 0) + (p.grief > S.time ? -18 : 0) + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
+    const target = 58 + (BK.mod ? BK.mod('moral') : 0) + (p.grief > S.time ? -18 : 0) + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (BK.decorMoral ? BK.decorMoral(p) : 0) + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
     n.moral = clamp(n.moral + Math.sign(target - n.moral) * Math.min(Math.abs(target - n.moral), 3 * h), 0, 100);
     if (n.salud <= 0 && p.inf) die(p, 'por la infección', { kind: 'infeccion' });
     else if (n.salud <= 0) die(p, n.hambre < 15 ? 'de hambre' : n.sed < 15 ? 'de sed' : p.sick ? 'por la enfermedad' : 'por sus heridas', { kind: n.hambre < 15 || n.sed < 15 ? 'escasez' : p.sick ? 'enfermedad' : 'heridas' });
@@ -626,18 +626,19 @@ BK.sendExpedition = (id, team, sup, ap, opt = {}) => {
   return { ok: true };
 };
 function resolveExpedition(a) {
-  const m = EXP(a.id), roll = Math.random() * 100;
-  const out = roll < a.odds ? 'ok' : roll < a.odds + 25 ? 'partial' : 'fail';
-  const f = out === 'ok' ? 1 : out === 'partial' ? 0.5 : 0, got = [], hurt = [], dead = [];
+  const m = EXP(a.id), roll = Math.random() * 100, LV = a.live; // v0.11: a.live = resultado de la exploración en directo
+  const out = LV ? LV.out : roll < a.odds ? 'ok' : roll < a.odds + 25 ? 'partial' : 'fail';
+  const f = LV ? LV.f : out === 'ok' ? 1 : out === 'partial' ? 0.5 : 0, got = [], hurt = [], dead = [];
   const REW = BK.expRew ? BK.expRew(m, a) : m.rew, lootF = (BK.D ? BK.D('loot') : 1) * (1 + (BK.mod ? BK.mod('expLoot') : 0));
   for (const [k, v] of Object.entries(REW)) {
     if (k === 'items') { if (f > 0) for (const [it, q] of Object.entries(v)) { S.items[it] = (S.items[it] || 0) + q; got.push(`${BK.ITEMS[it].n} ×${q}`); } }
     else if (f > 0) { const q = Math.round(v * f * lootF * (k === 'research' ? 1 + (BK.mod ? BK.mod('loot.research') : 0) : 1)); S.res[k] = (S.res[k] || 0) + q; got.push(`${q} ${({ mat: 'materiales', food: 'raciones', med: 'medicamentos', ammo: 'munición', research: 'investigación' })[k]}`); }
   }
   const team = a.team.map(person).filter(Boolean);
-  const injuries = out === 'ok' ? (Math.random() < 0.2 ? 1 : 0) : out === 'partial' ? 1 : Math.min(2, team.length);
+  const injuries = LV ? 0 : out === 'ok' ? (Math.random() < 0.2 ? 1 : 0) : out === 'partial' ? 1 : Math.min(2, team.length);
+  if (LV) for (const p of team) { if (LV.dead.includes(p.id)) { dead.push(p); continue; } p.needs.salud = Math.min(p.needs.salud, Math.max(20, LV.hp[p.id] ?? p.needs.salud)); if (LV.hurt.includes(p.id)) { p.needs.estres = Math.min(100, p.needs.estres + 25); hurt.push(p); } }
   for (let i = 0; i < injuries; i++) { const p = team[Math.floor(Math.random() * team.length)]; if (!hurt.includes(p)) { p.needs.salud = Math.max(20, p.needs.salud - 45 - Math.random() * 20); p.needs.estres = Math.min(100, p.needs.estres + 25); hurt.push(p); } }
-  if (out === 'fail' && Math.random() < (0.12 + m.risk * 0.08) * (1 - (BK.mod ? BK.mod('expDeath') : 0))) { const p = team[Math.floor(Math.random() * team.length)]; dead.push(p); }
+  if (!LV && out === 'fail' && Math.random() < (0.12 + m.risk * 0.08) * (1 - (BK.mod ? BK.mod('expDeath') : 0)) * (BK.expDeathMul ? BK.expDeathMul(a) : 1)) { const p = team[Math.floor(Math.random() * team.length)]; dead.push(p); }
   if (m.flag && m.flag.k7 && f > 0 && a.team.includes(m.flag.k7)) { S.flags.k7 = true; got.push('Espécimen vivo «K-7»'); }
   for (const p of team) {
     if (dead.includes(p)) continue;

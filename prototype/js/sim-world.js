@@ -206,7 +206,7 @@ BK.on('expedition-result', (r) => {
   }
   if (m.dyn === 'explore') {
     const rid = m.zone.slice(4), hid = hiddenIn(rid).sort((x, y) => dist(locP(x)) - dist(locP(y)));
-    const n = out === 'ok' ? 2 : out === 'partial' ? 1 : 0;
+    const n = (out === 'ok' ? 2 : out === 'partial' ? 1 : 0) + (out !== 'fail' && BK.expExploreBonus ? BK.expExploreBonus(a) : 0);
     for (const id of hid.slice(0, n)) { reveal(id, 'explorando'); lines.push(`Descubren: ${locName(id)} (${BK.LOC_TYPES[L(id).type].n.toLowerCase()}).`); }
     if (!n) lines.push('No encuentran nada nuevo.');
     // a veces se cruzan con un refugio independiente de la región

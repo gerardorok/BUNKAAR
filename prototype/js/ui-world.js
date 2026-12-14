@@ -97,7 +97,7 @@ SHEETS.map = () => {
       <h3>Comunidades</h3><div class="mlist">${commRows || '<p class="empty">Ninguna comunidad conocida. Explorando, por la radio o porque te encuentren, irán apareciendo.</p>'}</div>
       <h3>Transporte</h3><div class="mlist"><div class="mrow"><span><b>Camioneta</b><br><small>${v ? `Estado ${Math.round(v.cond)} % · combustible ${have('combustible')} · ${v.trips || 0} viajes` : 'No tienes. Puede aparecer entre vehículos abandonados (hace falta alguien con Ingeniería 5).'}</small></span>${v ? '<button class="btn sm" id="vRep">Reparar (25 mat.)</button>' : ''}</div>
         <div class="mrow"><span><b>Barcazas de la Cooperativa</b><br><small>Por el río Talamí, si tienes contacto con la Cooperativa del Talamí y su relación es 15 o más.</small></span></div>
-        <div class="mrow"><span><b>Tren</b><br><small>No disponible: la vía no funciona (no implementado en esta versión).</small></span></div></div>
+        ${Object.entries(BK.FLEET).map(([k, d]) => { const fv = BK.fleet()[k], where = BK.LOCATIONS[d.where].n; return `<div class="mrow"><span><b>${esc(d.n)}</b><br><small>${fv ? `Estado ${Math.round(fv.cond)} % · ${fv.trips || 0} viajes · ${k === 'rail' ? 'llega a: ' + BK.RAIL_LINE.map((x) => (BK.LOCATIONS[x] && BK.LOCATIONS[x].n) || BK.MAP_PLACES[x].n).join(', ') : 'llega a la costa: ' + BK.COAST.map((x) => BK.LOCATIONS[x].n).join(', ')}` : `No tienes. ${esc(d.d)} Se consigue saqueando ${esc(where)} con alguien de Ingeniería ${d.skill[1]} y ${Object.entries(d.need.items).map(([i, q]) => `${q} ${BK.ITEMS[i].n.toLowerCase()}`).join(' y ')} en el refugio.`}</small></span>${fv ? `<button class="btn sm" data-frep="${k}">Reparar (25 mat.)</button>` : ''}</div>`; }).join('')}</div>
       <h3>Tipos de infectados</h3><div class="mlist">${Object.values(BK.VARIANTS).map((x) => `<div class="mrow"><span><b>${esc(x.pl)}</b><br><small>${esc(x.d)}</small></span></div>`).join('')}</div>
       <h3>Amenaza exterior</h3><p>${'▮'.repeat(Math.min(10, Math.round(w.threat)))}${'▯'.repeat(Math.max(0, 10 - Math.round(w.threat)))} <b>${BK.UI.fmt(w.threat)}</b> · crece cada día; los asaltos nocturnos empiezan el día ${BK.THREAT.firstDay}.</p>`,
     after(b) {
@@ -106,6 +106,7 @@ SHEETS.map = () => {
       $$('[data-loc]', b).forEach((x) => (x.onclick = () => openLoc(x.dataset.loc)));
       $$('[data-comm]', b).forEach((x) => (x.onclick = () => openComm(x.dataset.comm)));
       $('#mapBig', b).onclick = () => { openModal(`<div class="wh">${BK.icon('globe', 'currentColor')}<h2>Mapa de Valdoria</h2><span class="sub">Toca para ver detalles</span><button class="x" aria-label="Cerrar">×</button></div><div class="wb"><div class="bigmap fullmap"><canvas id="fmap"></canvas></div></div>`, 'big'); requestAnimationFrame(() => drawWorld($('#fmap'), true)); };
+      $$('[data-frep]', b).forEach((x) => (x.onclick = () => { if (BK.repairFleet(x.dataset.frep).ok) toast('Reparada.', 'good'); }));
       const vr = $('#vRep', b); if (vr) vr.onclick = () => { const r = BK.repairVehicle(); if (r.ok) toast('Camioneta reparada.', 'good'); };
     }
   };
@@ -118,7 +119,7 @@ function openRegion(id) {
   const cs = BK.comms().filter((c) => c.known && !c.gone && (BK.LOCATIONS[c.home] || {}).region === id);
   openModal(`<div class="wh">${BK.icon('globe', 'currentColor')}<h2>${esc(r.n)}</h2><span class="sub" style="color:${REGION_COL[st.st]}">${esc(st.txt)}</span><button class="x" aria-label="Cerrar">×</button></div>
   <div class="wb pad"><p class="lead">${esc(r.d)}</p><dl class="kv"><dt>Oportunidades</dt><dd>${esc(r.has)}</dd><dt>Peligros</dt><dd>${esc(r.risk)}</dd><dt>Infectados</dt><dd>Densidad base ${BK.DENS_TXT[r.base].toLowerCase()}${st.press >= 10 ? ` · presión ${st.press} por hordas` : ''}${st.storm ? ' · tormenta: viajes más lentos' : ''}</dd>
-  <dt>Conoces</dt><dd>${locs.length ? locs.map((x) => esc(BK.locName(x))).join(', ') : 'Nada todavía'}${cs.length ? ' · comunidades: ' + cs.map((c) => esc(c.n)).join(', ') : ''}</dd></dl>
+  ${st.order ? `<dt>Orden social</dt><dd>${esc(st.order.n)}${st.order.st < 2 ? ` (${st.order.p} % hacia la siguiente etapa)` : ''}. ${esc(st.order.d)}</dd>` : ''}<dt>Conoces</dt><dd>${locs.length ? locs.map((x) => esc(BK.locName(x))).join(', ') : 'Nada todavía'}${cs.length ? ' · comunidades: ' + cs.map((c) => esc(c.n)).join(', ') : ''}</dd></dl>
   <div class="row">${expBtn('reg_' + id, 'Enviar a explorar')}<button class="btn" id="rgOk">Cerrar</button></div></div>`, 'small');
   $('#rgOk').onclick = closeModal;
   $$('#win [data-exp]').forEach((x) => (x.onclick = () => goExp(x.dataset.exp)));

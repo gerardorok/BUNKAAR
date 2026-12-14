@@ -15,6 +15,7 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 | [`docs/ARTE.md`](docs/ARTE.md) | Sistema gráfico (v0.4 y v0.5): retratos, figuras animadas, salas y la distribución de la interfaz en Android y PC |
 | [`docs/CAMPANA.md`](docs/CAMPANA.md) | Sistema de campaña: cómo se añaden bloques, condiciones y consecuencias disponibles |
 | [`docs/REFUGIO.md`](docs/REFUGIO.md) | Niveles del refugio (v0.7) y cómo cambia cada sala al mejorarse |
+| [`docs/V011.md`](docs/V011.md) | v0.11: equipamiento, tren y mar, exploración en directo, aprendizaje, decoración, llegadas por varios caminos, colapso por regiones y selva |
 | [`docs/TECNOLOGIA.md`](docs/TECNOLOGIA.md) | Árbol tecnológico y dificultad (v0.10): ramas, especializaciones, efectos, fabricación y niveles de dificultad |
 | [`docs/MUNDO.md`](docs/MUNDO.md) | Mundo abierto y comunidades (v0.9): regiones, lugares, saqueo, transporte, encuentros y diplomacia |
 | [`docs/INFECCION.md`](docs/INFECCION.md) | Infección y mordeduras (v0.8): etapas, cuidados, decisiones, variantes y zonas |
@@ -22,7 +23,7 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 | [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md) | Ambientación: Valdoria, el país ficticio del juego (aprobada y aplicada en v0.7), con la tabla de lugares |
 | [`docs/BLOQUE-0-BORRADOR.md`](docs/BLOQUE-0-BORRADOR.md) | **Bloque 0 (prólogo), pendiente de aprobación del director creativo** |
 | [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas de v0.10 (`v10-*`), v0.9 (`v09-*`), v0.8 (`v08-*`), v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
+| [`screenshots/`](screenshots) | Capturas de v0.11 (`v11-*`), v0.10 (`v10-*`), v0.9 (`v09-*`), v0.8 (`v08-*`), v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
 
 ## Jugar
 
@@ -42,7 +43,13 @@ La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco s
 
 > **Contenido narrativo en borrador.** Solo existe el Bloque 0, pendiente de aprobación. El Bloque 1 y los siguientes los diseña el director creativo, uno por uno.
 
-Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.9 cargan en v0.10: los datos nuevos (compañía, emociones, nivel del refugio, zonas, mundo exterior, dificultad) se crean al cargar; la dificultad queda en Normal.
+Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.10 cargan en v0.11 (en ellas el mundo empieza ya caído): los datos nuevos (compañía, emociones, nivel del refugio, zonas, mundo exterior, dificultad) se crean al cargar; la dificultad queda en Normal.
+
+## v0.11 · Expediciones en directo, vida y un mundo que se derrumba
+
+Las expediciones llevan **equipamiento** (armas, protección, herramientas, mochilas, linternas, radio) que se fabrica o se encuentra y se puede perder. Hay **draisina** por la vía del Talamí y **lancha** por la costa. Al llegar a un lugar de saqueo puedes **tomar el control**: una escena lateral donde mueves al grupo, registras contenedores, peleas o disparas (ruido) y sales cuando quieres; lo que pasa ahí decide el botín, las heridas, las mordidas y las muertes. Las **capacidades suben con la práctica**. Las salas se pueden **decorar** (se ve y sube la moral). Las llegadas pueden darse **en ruta, en la costa, por radio o por aviso de una comunidad** (borrador). Cada región **colapsa a su ritmo** (resiste → en colapso → caída) y aparece una **región selvática provisional** al sur. Detalles, pruebas y límites en [`docs/V011.md`](docs/V011.md).
+
+![Exploración en directo](screenshots/v11-directo.png)
 
 ## v0.10 · Árbol tecnológico y dificultad
 
@@ -52,7 +59,7 @@ La investigación pasa de 9 temas sueltos a un árbol de 49 en ocho ramas: medic
 
 ## v0.9 · Mundo abierto y comunidades
 
-Valdoria se divide en cinco regiones con su propio peligro, sus hordas migratorias y sus tormentas. Hay lugares por descubrir, explorando o escuchando la radio: ciudades, pueblos, supermercados, fábricas, una estación, un cuartel o un laboratorio. Cada lugar tiene existencias que se agotan al saquearlo. Las expediciones pueden ir a pie, en una camioneta que gasta combustible y se desgasta, o en las barcazas de la Cooperativa del Talamí, y en el camino surgen decisiones. Las cuatro comunidades del GDD viven por su cuenta: producen, pasan hambre, comercian entre ellas, se atacan, crecen o se dispersan. Con ellas se puede comerciar, regalar, pedir ayuda, pactar o asaltar, y ellas también llaman a la puerta. El tren y el mar no están implementados. Detalles y límites en [`docs/MUNDO.md`](docs/MUNDO.md).
+Valdoria se divide en cinco regiones con su propio peligro, sus hordas migratorias y sus tormentas. Hay lugares por descubrir, explorando o escuchando la radio: ciudades, pueblos, supermercados, fábricas, una estación, un cuartel o un laboratorio. Cada lugar tiene existencias que se agotan al saquearlo. Las expediciones pueden ir a pie, en una camioneta que gasta combustible y se desgasta, o en las barcazas de la Cooperativa del Talamí, y en el camino surgen decisiones. Las cuatro comunidades del GDD viven por su cuenta: producen, pasan hambre, comercian entre ellas, se atacan, crecen o se dispersan. Con ellas se puede comerciar, regalar, pedir ayuda, pactar o asaltar, y ellas también llaman a la puerta. El tren y el mar llegaron en v0.11. Detalles y límites en [`docs/MUNDO.md`](docs/MUNDO.md).
 
 ![Mapa de Valdoria y ficha de comunidad](screenshots/v09-mundo.png)
 

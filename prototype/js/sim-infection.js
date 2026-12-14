@@ -125,11 +125,12 @@ BK.infRiskF = () => (BK.D ? BK.D('inf') : 1) * (1 - (BK.mod ? BK.mod('infRisk') 
 BK.expose = (id, v = 'errante', src = 'prueba', kind = 'mordida', seen = true) => expose(BK.person(id), v, src, kind, seen);
 
 /* expediciones: los heridos pueden haber sido mordidos; los cercanos a un bilis, salpicados */
-BK.on('expedition-result', ({ m, out, hurt, team }) => {
-  const src = `en ${m.n}`;
-  for (const id of hurt) { const p = BK.person(id); if (!p) continue; const v = BK.pickVariant(m.place || m.zone); if (Math.random() < V[v].bite * BK.infRiskF()) expose(p, v, src, 'mordida'); }
+BK.on('expedition-result', ({ m, out, hurt, team, a }) => {
+  if (a && a.live) return; // la exploración en directo ya decidió quién fue mordido
+  const src = `en ${m.n}`, gr = BK.expRiskMul ? BK.expRiskMul(a) : 1;
+  for (const id of hurt) { const p = BK.person(id); if (!p) continue; const v = BK.pickVariant(m.place || m.zone); if (Math.random() < V[v].bite * BK.infRiskF() * gr) expose(p, v, src, 'mordida'); }
   const f = out === 'fail' ? 1.5 : out === 'partial' ? 1 : 0.5;
-  for (const id of team) { const p = BK.person(id); if (!p || p.inf) continue; const v = BK.pickVariant(m.place || m.zone); if (V[v].fluid && Math.random() < V[v].fluid * f * BK.infRiskF()) expose(p, v, src, 'fluidos'); }
+  for (const id of team) { const p = BK.person(id); if (!p || p.inf) continue; const v = BK.pickVariant(m.place || m.zone); if (V[v].fluid && Math.random() < V[v].fluid * f * BK.infRiskF() * gr) expose(p, v, src, 'fluidos'); }
 });
 /* asaltos nocturnos: cada herido puede haber sido mordido */
 BK.on('attack', (res) => {

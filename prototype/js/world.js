@@ -749,7 +749,7 @@ function communal(r, t) {
 
 const rcache = new Map();
 function rect(rm) {
-  const k = `${rm.id}:${rm.lvl}:${rm.col}:${rm.w}:${rm.tier}`;
+  const k = `${rm.id}:${rm.lvl}:${rm.col}:${rm.w}:${rm.tier}:${(rm.decor || []).join(',')}`;
   let r = rcache.get(rm.id);
   if (!r || r.k !== k) {
     const b = BK.roomRect(rm), g = rng(rm.id * 7919);
@@ -827,6 +827,7 @@ function bakeShell(r) {
     F(sx - 2, 29, 10, 3, 'rgba(190,170,110,.75)'); F(sx + 34, 30, 10, 3, 'rgba(190,170,110,.75)');
     g.fillStyle = 'rgba(60,80,90,.35)'; g.beginPath(); g.ellipse(w * (0.3 + g0() * 0.4), fy - 1, 22, 2.5, 0, 0, 7); g.fill();
   }
+  if (BK.bakeDecor && r.room) BK.bakeDecor(g, r.room, w, h, fy); // v0.11: decoración elegida por el jugador
   // pilastras de hormigón en los extremos (profundidad)
   for (const [x, dir] of [[0, 1], [w - 7, -1]]) {
     F(x, 0, 7, h, BK.tone(wall, -0.25)); F(dir > 0 ? x + 6 : x, 0, 1, h, 'rgba(255,255,255,.06)');

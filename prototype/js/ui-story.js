@@ -158,7 +158,7 @@ function openArrival() {
   ].filter(Boolean);
   openModal(`<div class="wh">${BK.icon('people', 'currentColor')}<h2>${esc(a.title)}</h2><span class="sub" data-live="arrT"></span>${draftTag(a)}<button class="x" aria-label="Cerrar">×</button></div>
   <div class="wb arr"><div class="grp">${a.people.map((id) => `<div class="pc">${pt(id)}<div><b>${esc(P[id].name)} ${esc(P[id].surname)}</b>${P[id].age} años · ${esc(P[id].job)}</div></div>`).join('')}</div>
-  <div><p class="lead">${esc(a.lead)}</p><h3>Lo que sabes</h3><ul class="intel">${(a.intel || []).map((x) => `<li>${esc(x)}</li>`).join('')}${a.st.investigated ? (a.hidden || []).map((x) => `<li class="new">${esc(x)}</li>`).join('') : (a.hidden || []).length ? `<li class="lk">Hay algo más que no te han contado. Investigar puede descubrirlo.</li>` : ''}</ul>
+  <div><p class="lead">${esc(a.lead)}</p>${BK.arrivalVia && BK.arrivalVia(a.id) ? `<p class="via">${esc(BK.arrivalVia(a.id))}</p>` : ''}<h3>Lo que sabes</h3><ul class="intel">${(a.intel || []).map((x) => `<li>${esc(x)}</li>`).join('')}${a.st.investigated ? (a.hidden || []).map((x) => `<li class="new">${esc(x)}</li>`).join('') : (a.hidden || []).length ? `<li class="lk">Hay algo más que no te han contado. Investigar puede descubrirlo.</li>` : ''}</ul>
   <h3>Decisión</h3><div class="opt">${opts.map(([k, t, d, off]) => `<button data-a="${k}" class="${k === 'reject' ? 'danger' : ''} ${off ? 'off' : ''}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div></div></div>`, 'mid');
   const upd = () => { const e = $('[data-live="arrT"]'); const b = BK.arrival(); if (e && b) e.textContent = `Esperan en la puerta desde hace ${hrs(Math.max(0, S().time - (b.st.since != null ? b.st.since : S().time)))}. No hay plazo: decide cuando quieras.`; };
   upd(); arrLive = upd;
@@ -236,7 +236,7 @@ function openExpedition(id) {
   const cands = s.people.filter((p) => !BK.isChild(p.id) && p.id !== 'tizon');
   const sel = new Set(), sup = { food: Math.min(s.res.food | 0, Math.ceil((m.team[0] * m.hours) / 8)), med: 0, ammo: 0 };
   let ap = m.dyn === 'visit' ? 2 : 0;
-  const opt = {}, trans = BK.transportFor ? BK.transportFor(m) : [];
+  const opt = { gear: [] }, trans = BK.transportFor ? BK.transportFor(m) : [], gearAll = BK.GEAR ? Object.keys(BK.GEAR) : [];
   const rew = Object.entries(m.rew).map(([k, v]) => k === 'items' ? Object.entries(v).map(([it, q]) => `${BK.ITEMS[it].n} ×${q}`).join(', ') : `${v} ${RES_N[k]}`);
   openModal(`<div class="wh">${BK.icon('flag', 'currentColor')}<h2>${esc(m.n)}</h2><span class="sub">${esc(m.region)} · ${m.hours} h · riesgo ${m.risk}/4</span><button class="x" aria-label="Cerrar">×</button></div>
   <div class="wb exp"><div>
@@ -246,8 +246,10 @@ function openExpedition(id) {
   </div><div>
     <h3>Equipo <span id="pc"></span></h3><div class="picks">${cands.map((p) => { const why = BK.canGo(p.id); return `<button class="pick ${why ? 'off' : ''}" data-id="${p.id}" ${why ? `data-why="${esc(why)}"` : ''}>${pt(p.id)}<span><b>${esc(P[p.id].name)}</b>${why ? esc(why) : `Com ${P[p.id].skills.combate} · Exp ${P[p.id].skills.exploracion}`}</span></button>`; }).join('')}</div>
     <h3>Suministros</h3><div class="steps">${[['food', 'Raciones', 2], ['med', 'Medicinas', 1], ['ammo', 'Munición', 10]].map(([k, l, st]) => `<div class="stp"><span>${l}<small>tienes ${fmt(s.res[k] || 0)}</small></span><button class="btn sm" data-k="${k}" data-d="-${st}">−</button><b id="sp_${k}"></b><button class="btn sm" data-k="${k}" data-d="${st}">+</button></div>`).join('')}</div>
+    ${gearAll.length ? `<h3>Equipamiento</h3><div class="picks trans gear">${gearAll.map((g) => { const n = BK.gearCount(g); return `<button class="pick ${n ? '' : 'off'}" data-gear="${g}" ${n ? '' : 'data-why="No tienes: se fabrica en el taller o se encuentra fuera"'}><span><b>${esc(BK.GEAR[g].n)} <small>×${n}</small></b>${esc(BK.GEAR[g].d)}</span></button>`; }).join('')}</div>` : ''}
     ${trans.length ? `<h3>Transporte</h3><div class="picks trans">${trans.map((t) => `<button class="pick ${t.why ? 'off' : ''}" data-tr="${t.k}" ${t.why ? `data-why="${esc(t.why)}"` : ''}><span><b>${esc(t.n)}</b>${esc(t.why || t.d)}</span></button>`).join('')}</div>` : ''}
-    <h3>Aproximación</h3><div class="seg">${BK.APPROACHES.map((x, i) => `<button data-i="${i}" class="${i === ap ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div>
+    ${BK.liveAllowed && BK.liveAllowed(m) ? `<h3>Al llegar</h3><div class="seg lvopt"><button data-lv="0" class="on">Que lo resuelvan solos</button><button data-lv="1">En directo (tomas el control)</button></div>` : ''}
+    <h3>Aproximación</h3><div class="seg ap">${BK.APPROACHES.map((x, i) => `<button data-i="${i}" class="${i === ap ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div>
     <div class="odds"><div><small>Probabilidad estimada de éxito</small><div class="big" id="od">—</div></div><button class="btn pri" id="go">Enviar</button></div><div class="meter2"><i id="odb"></i></div><ul id="notes" class="notes"></ul>
   </div></div>`, 'big');
   const pl = BK.MAP_PLACES[m.place], home = BK.MAP_PLACES.refugio;
@@ -270,10 +272,16 @@ function openExpedition(id) {
   $$('#win .stp button').forEach((b) => (b.onclick = () => { const k = b.dataset.k; sup[k] = Math.max(0, Math.min(Math.floor(s.res[k] || 0), sup[k] + +b.dataset.d)); calc(); }));
   $$('#win [data-tr]').forEach((b) => (b.onclick = () => {
     if (b.dataset.why) return toast(esc(b.dataset.why), 'bad');
-    const k = b.dataset.tr; const on = !opt[k]; delete opt.veh; delete opt.boat; if (on) opt[k] = true;
+    const k = b.dataset.tr; const on = !opt[k]; for (const t of trans) delete opt[t.k]; if (on) opt[k] = true;
     $$('#win [data-tr]').forEach((x) => x.classList.toggle('on', !!opt[x.dataset.tr])); calc();
   }));
-  $$('#win .seg button').forEach((b) => (b.onclick = () => { ap = +b.dataset.i; $$('#win .seg button').forEach((x) => x.classList.toggle('on', x === b)); calc(); }));
+  $$('#win [data-gear]').forEach((b) => (b.onclick = () => {
+    if (b.dataset.why) return toast(esc(b.dataset.why), 'bad');
+    const g = b.dataset.gear, i = opt.gear.indexOf(g); if (i >= 0) opt.gear.splice(i, 1); else opt.gear.push(g);
+    b.classList.toggle('on', i < 0); calc();
+  }));
+  $$('#win .seg.ap button').forEach((b) => (b.onclick = () => { ap = +b.dataset.i; $$('#win .seg.ap button').forEach((x) => x.classList.toggle('on', x === b)); calc(); }));
+  $$('#win .seg.lvopt button').forEach((b) => (b.onclick = () => { opt.live = b.dataset.lv === '1'; $$('#win .seg.lvopt button').forEach((x) => x.classList.toggle('on', x === b)); calc(); }));
   $('#go').onclick = () => { const r = BK.sendExpedition(m.id, [...sel], sup, ap, opt); if (r.ok) { closeModal(); closeSheet(); toast(`El equipo sale hacia <b>${esc(m.n)}</b>.`, 'good', 'flag'); } };
   calc();
 }

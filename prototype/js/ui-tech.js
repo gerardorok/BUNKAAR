@@ -40,12 +40,14 @@ function modsHTML() {
 }
 function craftHTML() {
   const s = S(), c = s.tech && s.tech.craft;
-  const rows = Object.entries(BK.RECIPES).filter(([id]) => BK.recipeUnlocked(id)).map(([id, rc]) => {
+  const lockTxt = (id, rc) => rc.research ? `Requiere investigar «${R()[rc.research].n}»` : `Requiere investigar «${R()[Object.keys(R()).find((k) => R()[k].recipe === id)].n}»`;
+  const rows = Object.entries(BK.RECIPES).map(([id, rc]) => {
+    if (!BK.recipeUnlocked(id)) return `<div class="mrow locked"><span><b>${esc(rc.n)}</b><br><small>${esc(rc.d)} · <span class="bad">${esc(lockTxt(id, rc))}</span></small></span></div>`;
     const why = BK.recipeStatus(id), running = c && c.id === id;
     return `<div class="mrow"><span><b>${esc(rc.n)}</b><br><small>${esc(rc.d)} · ${rc.hours} h · en ${esc(BK.CATALOG[rc.room].n)}</small>${running ? `<div class="pb"><i style="width:${Math.min(100, ((s.time - c.t0) / (c.end - c.t0)) * 100)}%"></i></div>` : ''}</span>
       ${running ? '<i class="tag amber">En marcha</i>' : `<button class="btn sm" data-craft="${id}" ${why ? 'disabled' : ''} title="${esc(why || '')}">${why ? esc(why) : 'Fabricar'}</button>`}</div>`;
   }).join('');
-  return rows || '<p class="empty">Ninguna receta todavía. Las abren «Recarga de munición», «Fabricación de componentes» y «Destilería de biodiésel».</p>';
+  return rows;
 }
 SHEETS.research = () => {
   const s = S(), rate = BK.rates().research || 0, act = s.research.active;
@@ -66,7 +68,7 @@ SHEETS.research = () => {
       <div class="tbranch">${branchHTML(branch)}</div>
       <h3>Especializaciones elegidas (${chosen.length}/${spec})</h3>${chosen.length ? `<div class="chips">${chosen.map((k) => `<span>${esc(BK.BRANCHES[R()[k].br].n)}: ${esc(R()[k].n)}</span>`).join('')}</div>` : '<p class="empty">Ninguna todavía. Cada rama tiene una bifurcación: lo que elijas define al refugio.</p>'}
       <h3>Mejoras activas</h3>${modsHTML()}
-      <h3>Fabricación</h3><div class="mlist">${craftHTML()}</div>`,
+      <h3>Fabricación</h3><p class="hint">Una cosa a la vez, en su sala. El equipamiento se elige al preparar una expedición. Inventario de equipamiento: ${Object.keys(BK.GEAR || {}).map((g) => `${esc(BK.GEAR[g].n)} ×${BK.gearCount(g)}`).join(' · ')}.</p><div class="mlist">${craftHTML()}</div>`,
     after(b) {
       BK.UI.live(() => { const e = $('[data-live="rp"]'); if (e) e.textContent = fmt(S().res.research); const a = S().research.active, pb = $('[data-live="rpb"]'); if (a && pb) pb.style.width = Math.min(100, ((S().research.prog[a] || 0) / BK.rPts(a)) * 100) + '%'; });
       $$('.ttab', b).forEach((x) => (x.onclick = () => { branch = x.dataset.br; BK.UI.renderSheet(true); }));
@@ -101,12 +103,12 @@ function openDifficulty(atStart) {
     }).join('');
     openModal(`<div class="wh">${BK.icon('flag', 'currentColor')}<h2>${atStart ? '¿Cómo quieres sobrevivir?' : 'Dificultad'}</h2><span class="sub">${atStart ? 'Se puede cambiar después desde el menú ☰' : 'Actual: ' + esc(BK.diffName())}</span>${atStart ? '' : '<button class="x" aria-label="Cerrar">×</button>'}</div>
       <div class="wb pad diff"><div class="dpres">${presets}</div>
-      <div class="row dact"><button class="btn pri" id="dOk">${atStart ? 'Empezar' : 'Aplicar'}</button><span class="hint">La muerte de un personaje es permanente en todas las dificultades.</span></div>
+      <div class="row dact"><button class="btn pri" id="diffOk">${atStart ? 'Empezar' : 'Aplicar'}</button><span class="hint">La muerte de un personaje es permanente en todas las dificultades.</span></div>
       <details class="fold" ${preset === 'custom' ? 'open' : ''}><summary>Detalle por aspecto (de Accesible a Extrema)</summary><div class="drows">${rows}</div></details></div>`, 'diffw', { sticky: atStart });
     const w = $('#win');
     $$('.dpre', w).forEach((x) => (x.onclick = () => { preset = x.dataset.p; if (preset !== 'custom') for (const k of Object.keys(lv)) if (atStart || k !== 'res') lv[k] = BK.DIFF_PRESETS[preset].lv; draw(); }));
     $$('.drow .seg button', w).forEach((x) => (x.onclick = () => { lv[x.dataset.k] = +x.dataset.i; preset = 'custom'; draw(); }));
-    $('#dOk', w).onclick = () => {
+    $('#diffOk', w).onclick = () => {
       BK.setDifficulty(preset, lv, atStart);
       closeModal(); if (atStart) { pausedForDiff = false; BK.setSpeed(prevSpeed || 1); }
       toast(`Dificultad: ${BK.diffName()}`);

@@ -67,19 +67,20 @@ BK.on('research-done', (id) => {
 
 /* ======================= fabricación ======================= */
 const okRoom = (t) => S().rooms.some((r) => r.type === t && r.state === 'ok');
-BK.recipeUnlocked = (rid) => Object.keys(R()).some((k) => R()[k].recipe === rid && S().research.done.includes(k));
+BK.recipeUnlocked = (rid) => { const rc = BK.RECIPES[rid]; return !!rc && (rc.always || (rc.research && S().research.done.includes(rc.research)) || Object.keys(R()).some((k) => R()[k].recipe === rid && S().research.done.includes(k))); };
+const haveCost = (cost) => Object.entries(cost).every(([k, v]) => k === 'items' ? Object.entries(v).every(([i, q]) => (S().items[i] || 0) >= q) : (S().res[k] || 0) >= v);
 BK.recipeStatus = (rid) => {
   const rc = BK.RECIPES[rid], s = S();
   if (!BK.recipeUnlocked(rid)) return 'Sin investigar';
   if (!okRoom(rc.room)) return `Necesita ${BK.CATALOG[rc.room].n} en funcionamiento`;
   if (s.tech && s.tech.craft) return 'Ya hay una fabricación en marcha';
-  for (const [k, v] of Object.entries(rc.cost)) if ((s.res[k] || 0) < v) return 'Recursos insuficientes';
+  if (!haveCost(rc.cost)) return 'Recursos insuficientes';
   return null;
 };
 BK.craft = (rid) => {
   const why = BK.recipeStatus(rid); if (why) return BK.fail(why);
   const rc = BK.RECIPES[rid], s = S();
-  for (const [k, v] of Object.entries(rc.cost)) s.res[k] -= v;
+  for (const [k, v] of Object.entries(rc.cost)) { if (k === 'items') for (const [i, q] of Object.entries(v)) s.items[i] -= q; else s.res[k] -= v; }
   s.tech.craft = { id: rid, t0: s.time, end: s.time + rc.hours * 60 };
   BK.log('build', `Fabricación iniciada: <b>${rc.n}</b> (${rc.hours} h).`);
   BK.changed(); return { ok: true };
