@@ -129,10 +129,10 @@ BK.canDig = (l, c, extra) => {
   return { ok: true };
 };
 const digCost = (l, c) => (S.cells[l][c] === 'sealed' ? 60 : l >= G.DEEP ? BK.EXCAVATE.deepMat : BK.EXCAVATE.mat);
-BK.digCost = (cells) => cells.reduce((a, [l, c]) => a + digCost(l, c), 0);
+BK.digCost = (cells) => Math.round(cells.reduce((a, [l, c]) => a + digCost(l, c), 0) * (1 - (BK.mod ? BK.mod('digCost') : 0)));
 
 /* ---------- obras ---------- */
-const parallel = () => BK.PARALLEL(S);
+const parallel = () => BK.PARALLEL(S) + (BK.mod ? BK.mod('parallel') : 0);
 BK.jobsFree = () => parallel() - S.jobs.length;
 function jobGuard() { if (S.jobs.length >= parallel()) return `Máximo ${parallel()} obra(s) a la vez. Cada Taller mecánico operativo añade una cuadrilla (máx. +2).`; return null; }
 function addJob(kind, total, data) { S.jobs.push({ id: S.nextId++, kind, t: 0, total, ...data }); }
@@ -305,11 +305,11 @@ const tierMult = (r) => BK.TIER.mult[r.tier - 1];
 BK.slots = (r) => { const d = CAT[r.type]; return d.slots ? Math.max(1, Math.round((d.slots * r.w) / d.w)) : 0; };
 BK.beds = (r) => { const d = CAT[r.type]; return d.beds ? Math.floor((d.beds * r.w) / d.w) + (r.tier - 1) * 2 : 0; };
 BK.store = (r) => { const d = CAT[r.type]; return d.store ? Math.round(((d.store * r.w) / d.w) * (1 + 0.5 * (r.tier - 1))) : 0; };
-BK.cap = () => 200 + S.rooms.filter(active).reduce((a, r) => a + BK.store(r), 0);
+BK.cap = () => Math.round((200 + S.rooms.filter(active).reduce((a, r) => a + BK.store(r), 0)) * (1 + (BK.mod ? BK.mod('cap') : 0)));
 const active = (r) => r.state === 'ok';
 BK.workers = (r) => S.people.filter((p) => p.room === r.id && !p.away);
 BK.atWork = (r) => S.people.filter((p) => (p.room === r.id || p._help === r.id) && p.state === 'work' && !p.path.length);
-BK.air = () => 10 + S.rooms.filter((r) => active(r) && CAT[r.type].air && r._powered !== false).reduce((a, r) => a + CAT[r.type].air * tierMult(r), 0);
+BK.air = () => 10 + (BK.mod ? BK.mod('air') : 0) + S.rooms.filter((r) => active(r) && CAT[r.type].air && r._powered !== false).reduce((a, r) => a + CAT[r.type].air * tierMult(r), 0);
 BK.totalBeds = () => S.rooms.filter(active).reduce((a, r) => a + BK.beds(r), 0);
 
 /* ---------- habitantes ---------- */
@@ -465,11 +465,13 @@ function powerBalance() {
     const d = CAT[r.type];
     if (d.power < 0 && active(r)) { const staffed = BK.atWork(r).length > 0; prod += -d.power * tierMult(r) * (d.staffBoost && !staffed ? 0.5 : 1); }
   }
+  prod = prod * (1 + (BK.mod ? BK.mod('power') : 0)) + (BK.mod ? BK.mod('powerFlat') : 0);
+  const useF = 1 - (BK.mod ? BK.mod('powerUse') : 0);
   const cons = S.rooms.filter((r) => active(r) && CAT[r.type].power > 0).sort((a, b) => PRIORITY.indexOf(a.type) - PRIORITY.indexOf(b.type));
-  let used = 0, need = 0;
+  let used = (BK.mod ? BK.mod('powerExtra') : 0), need = used;
   for (const r of S.rooms) r._powered = true;
-  for (const r of cons) { const pw = CAT[r.type].power; need += pw; if (used + pw <= prod + 1e-6) used += pw; else r._powered = false; }
-  S._power = { prod: Math.round(prod * 10) / 10, need, used };
+  for (const r of cons) { const pw = CAT[r.type].power * useF; need += pw; if (used + pw <= prod + 1e-6) used += pw; else r._powered = false; }
+  S._power = { prod: Math.round(prod * 10) / 10, need: Math.round(need * 10) / 10, used };
 }
 BK.rates = () => S._rates || {};
 
@@ -485,10 +487,11 @@ function economy(dtMin) {
     const f = ws.reduce((a, p) => a + (0.5 + PEOPLE[p.id].skills[d.skill || 'inteligencia'] / 10) * (0.6 + p.needs.moral / 250) * (p.grief > S.time ? 0.7 : 1) * (p._help === r.id && p.room !== r.id ? 0.6 : 1), 0) * tierMult(r);
     if (d.cons) { const short = Object.entries(d.cons).some(([k, v]) => S.res[k] < v * f * h); if (short) { r._short = true; continue; } for (const [k, v] of Object.entries(d.cons)) add(k, -v * f); }
     r._short = false;
-    for (const [k, v] of Object.entries(d.prod)) add(k, v * f);
+    for (const [k, v] of Object.entries(d.prod)) add(k, v * f * (1 + (BK.mod ? BK.mod('prod.' + k) : 0)));
   }
   const here = BK.present().length;
-  add('food', -BK.NEED.food * here); add('water', -BK.NEED.water * here);
+  const dn = (BK.D ? BK.D('need') : 1);
+  add('food', -BK.NEED.food * here * dn * (1 - (BK.mod ? BK.mod('need.food') : 0))); add('water', -BK.NEED.water * here * dn * (1 - (BK.mod ? BK.mod('need.water') : 0)));
   // curación con medicamentos
   const inf = S.rooms.find((r) => r.type === 'enfermeria' && active(r) && r._powered !== false && BK.atWork(r).length);
   const patients = S.people.filter((p) => !p.away && p.needs.salud < 100 && p.needs.salud < 95);
@@ -502,9 +505,9 @@ function economy(dtMin) {
   // investigación activa
   const ra = S.research.active;
   if (ra) {
-    const need = BK.RESEARCH[ra].pts - (S.research.prog[ra] || 0), take = Math.min(need, S.res.research);
+    const pts = BK.rPts ? BK.rPts(ra) : BK.RESEARCH[ra].pts, need = pts - (S.research.prog[ra] || 0), take = Math.min(need, S.res.research);
     S.research.prog[ra] = (S.research.prog[ra] || 0) + take; S.res.research -= take;
-    if (S.research.prog[ra] >= BK.RESEARCH[ra].pts - 1e-6) {
+    if (S.research.prog[ra] >= pts - 1e-6) {
       S.research.done.push(ra); S.research.active = null; S.stats.research++;
       log('good', `Investigación completada: <b>${BK.RESEARCH[ra].n}</b>. ${BK.RESEARCH[ra].d}`);
       BK.emit('research-done', ra); changed();
@@ -526,10 +529,10 @@ function needs(h, inf) {
     n.sueno = clamp(n.sueno + (asleep ? (p.bed ? 12 : 6) : -3.2) * h, 0, 100);
     let dh = 0;
     if (n.hambre < 15 || n.sed < 15) dh -= 3;
-    if (n.salud < 100) dh += 0.8 + (inf && S.res.med > 0 && p.state === 'patient' ? CAT.enfermeria.heal * (inf.tier === 1 ? 1 : 1.4) : 0);
+    if (n.salud < 100) dh += 0.8 + (inf && S.res.med > 0 && p.state === 'patient' ? CAT.enfermeria.heal * (inf.tier === 1 ? 1 : 1.4) + (BK.mod ? BK.mod('heal') : 0) : 0);
     n.salud = clamp(n.salud + dh * h, 0, 100);
-    n.estres = clamp(n.estres + (0.4 + (crowded ? 2 : 0) + (p.room && room(p.room) && room(p.room)._powered === false ? 1 : 0) - (gym ? CAT.gimnasio.calm : 0) - (asleep ? 1 : 0)) * h, 0, 100);
-    const target = 58 + (p.grief > S.time ? -18 : 0) + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
+    n.estres = clamp(n.estres + (0.4 * (1 - (BK.mod ? BK.mod('stress') : 0)) + (crowded ? 2 : 0) + (p.room && room(p.room) && room(p.room)._powered === false ? 1 : 0) - (gym ? CAT.gimnasio.calm : 0) - (asleep ? 1 : 0)) * h, 0, 100);
+    const target = 58 + (BK.mod ? BK.mod('moral') : 0) + (p.grief > S.time ? -18 : 0) + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
     n.moral = clamp(n.moral + Math.sign(target - n.moral) * Math.min(Math.abs(target - n.moral), 3 * h), 0, 100);
     if (n.salud <= 0 && p.inf) die(p, 'por la infección', { kind: 'infeccion' });
     else if (n.salud <= 0) die(p, n.hambre < 15 ? 'de hambre' : n.sed < 15 ? 'de sed' : p.sick ? 'por la enfermedad' : 'por sus heridas', { kind: n.hambre < 15 || n.sed < 15 ? 'escasez' : p.sick ? 'enfermedad' : 'heridas' });
@@ -598,6 +601,8 @@ BK.expOdds = (m, team, sup, ap, opt = {}) => {
   const grief = team.filter((id) => person(id).grief > S.time); if (grief.length) { o -= 5 * grief.length; notes.push(`De luto: ${grief.map((id) => PEOPLE[id].name).join(', ')} (−5 % cada uno).`); }
   if (m.flag && m.flag.k7 && !team.includes(m.flag.k7)) notes.push('Sin Nadia no se intentará capturar un espécimen.');
   if (S.rooms.some((r) => r.type === 'defensa' && active(r))) o += 5;
+  const tm = (BK.mod ? BK.mod('expOdds') : 0); if (tm) { o += tm; notes.push(`Tecnología del refugio (+${tm} %).`); }
+  const dm = (BK.D ? BK.D('exp') : 1); if (dm) { o += dm; notes.push(`Dificultad ${BK.diffName()} (${dm > 0 ? '+' : '−'}${Math.abs(dm)} %).`); }
   if (BK.zoneOdds) { const z = BK.zoneOdds(m, ap); o += z.mod; notes.unshift(...z.notes); }
   if (BK.worldOdds) { const z = BK.worldOdds(m, team, sup, ap, opt); o += z.mod; notes.unshift(...z.notes); }
   notes.push('Sus puestos quedarán vacíos mientras estén fuera. Pueden morir: no hay vuelta atrás.');
@@ -624,15 +629,15 @@ function resolveExpedition(a) {
   const m = EXP(a.id), roll = Math.random() * 100;
   const out = roll < a.odds ? 'ok' : roll < a.odds + 25 ? 'partial' : 'fail';
   const f = out === 'ok' ? 1 : out === 'partial' ? 0.5 : 0, got = [], hurt = [], dead = [];
-  const REW = BK.expRew ? BK.expRew(m, a) : m.rew;
+  const REW = BK.expRew ? BK.expRew(m, a) : m.rew, lootF = (BK.D ? BK.D('loot') : 1) * (1 + (BK.mod ? BK.mod('expLoot') : 0));
   for (const [k, v] of Object.entries(REW)) {
     if (k === 'items') { if (f > 0) for (const [it, q] of Object.entries(v)) { S.items[it] = (S.items[it] || 0) + q; got.push(`${BK.ITEMS[it].n} ×${q}`); } }
-    else if (f > 0) { const q = Math.round(v * f); S.res[k] = (S.res[k] || 0) + q; got.push(`${q} ${({ mat: 'materiales', food: 'raciones', med: 'medicamentos', ammo: 'munición', research: 'investigación' })[k]}`); }
+    else if (f > 0) { const q = Math.round(v * f * lootF * (k === 'research' ? 1 + (BK.mod ? BK.mod('loot.research') : 0) : 1)); S.res[k] = (S.res[k] || 0) + q; got.push(`${q} ${({ mat: 'materiales', food: 'raciones', med: 'medicamentos', ammo: 'munición', research: 'investigación' })[k]}`); }
   }
   const team = a.team.map(person).filter(Boolean);
   const injuries = out === 'ok' ? (Math.random() < 0.2 ? 1 : 0) : out === 'partial' ? 1 : Math.min(2, team.length);
   for (let i = 0; i < injuries; i++) { const p = team[Math.floor(Math.random() * team.length)]; if (!hurt.includes(p)) { p.needs.salud = Math.max(20, p.needs.salud - 45 - Math.random() * 20); p.needs.estres = Math.min(100, p.needs.estres + 25); hurt.push(p); } }
-  if (out === 'fail' && Math.random() < 0.12 + m.risk * 0.08) { const p = team[Math.floor(Math.random() * team.length)]; dead.push(p); }
+  if (out === 'fail' && Math.random() < (0.12 + m.risk * 0.08) * (1 - (BK.mod ? BK.mod('expDeath') : 0))) { const p = team[Math.floor(Math.random() * team.length)]; dead.push(p); }
   if (m.flag && m.flag.k7 && f > 0 && a.team.includes(m.flag.k7)) { S.flags.k7 = true; got.push('Espécimen vivo «K-7»'); }
   for (const p of team) {
     if (dead.includes(p)) continue;
@@ -664,7 +669,7 @@ BK.step = (dtReal) => {
   movePeople(dtReal);
   if (!dtMin) return;
   S.time += dtMin;
-  for (const j of [...S.jobs]) { j.t += dtMin; if (j.t >= j.total) { S.jobs = S.jobs.filter((x) => x !== j); finishJob(j); } }
+  for (const j of [...S.jobs]) { j.t += dtMin * (1 + (BK.mod ? BK.mod('buildSpeed') : 0)); if (j.t >= j.total) { S.jobs = S.jobs.filter((x) => x !== j); finishJob(j); } }
   economy(dtMin);
   bedT -= dtMin; if (bedT <= 0) { allocateBeds(); bedT = 30; }
   for (const a of [...S.expeditions.active]) if (S.time >= a.ends) resolveExpedition(a);

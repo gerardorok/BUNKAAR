@@ -15,13 +15,14 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 | [`docs/ARTE.md`](docs/ARTE.md) | Sistema gráfico (v0.4 y v0.5): retratos, figuras animadas, salas y la distribución de la interfaz en Android y PC |
 | [`docs/CAMPANA.md`](docs/CAMPANA.md) | Sistema de campaña: cómo se añaden bloques, condiciones y consecuencias disponibles |
 | [`docs/REFUGIO.md`](docs/REFUGIO.md) | Niveles del refugio (v0.7) y cómo cambia cada sala al mejorarse |
+| [`docs/TECNOLOGIA.md`](docs/TECNOLOGIA.md) | Árbol tecnológico y dificultad (v0.10): ramas, especializaciones, efectos, fabricación y niveles de dificultad |
 | [`docs/MUNDO.md`](docs/MUNDO.md) | Mundo abierto y comunidades (v0.9): regiones, lugares, saqueo, transporte, encuentros y diplomacia |
 | [`docs/INFECCION.md`](docs/INFECCION.md) | Infección y mordeduras (v0.8): etapas, cuidados, decisiones, variantes y zonas |
 | [`docs/VIDA.md`](docs/VIDA.md) | Vida diaria de los habitantes (v0.6): rutinas, personalidad, conversaciones, emociones y llegadas sin plazo |
 | [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md) | Ambientación: Valdoria, el país ficticio del juego (aprobada y aplicada en v0.7), con la tabla de lugares |
 | [`docs/BLOQUE-0-BORRADOR.md`](docs/BLOQUE-0-BORRADOR.md) | **Bloque 0 (prólogo), pendiente de aprobación del director creativo** |
 | [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas de v0.9 (`v09-*`), v0.8 (`v08-*`), v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
+| [`screenshots/`](screenshots) | Capturas de v0.10 (`v10-*`), v0.9 (`v09-*`), v0.8 (`v08-*`), v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
 
 ## Jugar
 
@@ -41,7 +42,13 @@ La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco s
 
 > **Contenido narrativo en borrador.** Solo existe el Bloque 0, pendiente de aprobación. El Bloque 1 y los siguientes los diseña el director creativo, uno por uno.
 
-Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.8 cargan en v0.9: los datos nuevos (compañía, emociones, nivel del refugio, zonas, mundo exterior) se crean al cargar.
+Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.9 cargan en v0.10: los datos nuevos (compañía, emociones, nivel del refugio, zonas, mundo exterior, dificultad) se crean al cargar; la dificultad queda en Normal.
+
+## v0.10 · Árbol tecnológico y dificultad
+
+La investigación pasa de 9 temas sueltos a un árbol de 49 en ocho ramas: medicina, agricultura, construcción, energía, fabricación, defensa, tecnología e investigación científica. Cada rama tiene una **especialización excluyente**: al completar un camino, el otro se descarta para siempre. Así el refugio acaba siendo distinto en cada partida. Los efectos son reales: producción, consumo, energía, obras, curación, infección, defensa, expediciones, comercio y vehículos. Algunas investigaciones abren recetas de fabricación (munición, componentes, biodiésel). Al empezar se elige la dificultad: Accesible, Normal, Dura, Extrema o Personalizada, con nueve aspectos ajustables. Se puede cambiar después desde el menú. Detalles y límites en [`docs/TECNOLOGIA.md`](docs/TECNOLOGIA.md).
+
+![Elección de dificultad y árbol tecnológico](screenshots/v10-tecnologia.png)
 
 ## v0.9 · Mundo abierto y comunidades
 

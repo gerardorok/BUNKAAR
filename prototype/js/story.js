@@ -506,10 +506,11 @@ function fight(a, b) {
 function attack() {
   const s = S(), w = ST().world;
   const noise = BK.noise ? BK.noise() : 0;
-  const str = 5 * w.threat + Math.random() * 8 + noise * 1.2;
+  const str = (5 * w.threat + Math.random() * 8 + noise * 1.2) * (BK.D ? BK.D('threat') : 1);
   const guards = s.people.filter((p) => !p.away && p.room && ['defensa', 'armeria'].includes(BK.room(p.room).type));
   const ammo = Math.min(s.res.ammo || 0, 25);
   let def = 3 + guards.reduce((a, p) => a + P[p.id].skills.combate, 0) + s.people.filter((p) => !p.away && !BK.isChild(p.id)).reduce((a, p) => a + P[p.id].skills.combate * 0.25, 0) + ammo / 4 + (builtAny('defensa') ? 14 : 0) + (BK.allyDef ? BK.allyDef() : 0);
+  def = (def + (BK.mod ? BK.mod('def') : 0)) * (1 + (BK.mod ? BK.mod('defMult') : 0));
   s.res.ammo = Math.max(0, (s.res.ammo || 0) - ammo);
   const mix = BK.attackMix ? Object.keys(BK.attackMix(w.threat)).map((k) => BK.VARIANTS[k].pl.toLowerCase()) : ['errantes'];
   const res = { str: Math.round(str), def: Math.round(def), hurt: [], dead: [], destroyed: null, ammo, mix, noise };
@@ -518,7 +519,7 @@ function attack() {
     const n = Math.min(pool.length, def < str * 0.6 ? 2 : 1);
     for (let i = 0; i < n; i++) { const p = pool.splice(Math.floor(Math.random() * pool.length), 1)[0]; p.needs.salud = clamp(p.needs.salud - 35 - Math.random() * 25, 0, 100); res.hurt.push(p.id); psych(p.id, 'Herido en el asalto nocturno.'); }
     if (Math.random() < 0.25) { const id = res.hurt[0]; if (id) { res.dead.push(id); BK.die(id, 'defendiendo el refugio de un asalto nocturno', { kind: 'ataque' }); } }
-    if (str > def * 1.6) { const top = s.rooms.filter((r) => r.lvl === 0 && r.state === 'ok' && !CAT[r.type].fixed && !CAT[r.type].connector); if (top.length) { const r = top[Math.floor(Math.random() * top.length)]; res.destroyed = CAT[r.type].n; BK.destroyRoom(r.id, 'Los infectados entraron por la superficie.'); } }
+    if (str > def * ((BK.mod ? BK.mod('fortify') : 0) ? 2.4 : 1.6)) { const top = s.rooms.filter((r) => r.lvl === 0 && r.state === 'ok' && !CAT[r.type].fixed && !CAT[r.type].connector); if (top.length) { const r = top[Math.floor(Math.random() * top.length)]; res.destroyed = CAT[r.type].n; BK.destroyRoom(r.id, 'Los infectados entraron por la superficie.'); } }
     s._moraleHit = (s._moraleHit || 0) - 8;
     chron('attack', `Asalto nocturno de ${mix.join(' y ')}: rompen las defensas (${res.str} contra ${res.def}).${res.destroyed ? ' Destruida: ' + res.destroyed + '.' : ''}`);
   } else {
@@ -529,7 +530,7 @@ function attack() {
 }
 function daily() {
   const s = S(), w = ST().world, low = ST().low;
-  w.threat += BK.THREAT.perDay;
+  w.threat += BK.THREAT.perDay * (BK.D ? BK.D('threat') : 1) * (1 - (BK.mod ? BK.mod('threat') : 0));
   for (const p of s.people) {
     if (p.away) continue;
     const n = p.needs;

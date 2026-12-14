@@ -49,6 +49,7 @@ BK.on('new-day', () => { const z = zones(); for (const k in z) { z[k] = Math.max
 BK.noise = () => {
   const s = S(); let n = s.people.filter((p) => !p.away).length * BK.NOISE.perPerson;
   for (const r of s.rooms) if (r.state === 'ok' && BK.NOISE[r.type]) n += BK.NOISE[r.type] * (r._powered === false ? 0.3 : 1);
+  n *= 1 - (BK.mod ? BK.mod('noise') : 0);
   return Math.round(n * 10) / 10;
 };
 BK.noiseFactor = () => clamp(0.6 + BK.noise() / 5, 0.6, 2);
@@ -87,6 +88,7 @@ function careNow(p) {
     out.v += 0.3; out.parts.push('Aislamiento');
     if (s.res.med >= I.medPerHour) { out.v += 0.8; out.med = true; out.parts.push('Medicamentos'); }
   }
+  const tc = (BK.mod ? BK.mod('infCare') : 0); if (tc && (((inf.care === 'treat' || inf.bound) && enf) || (inf.care === 'isolate' && p.quarantine > s.time))) { out.v += tc; out.parts.push('Conocimientos médicos del refugio'); }
   if (p.state === 'sleep' || patient || p.quarantine > s.time) { out.v += 0.25; out.parts.push('Descanso'); }
   else out.parts.push('Sigue trabajando');
   return out;
@@ -119,19 +121,20 @@ function expose(p, v, src, kind = 'mordida', seen = false) {
   BK.changed();
   return p.inf;
 }
+BK.infRiskF = () => (BK.D ? BK.D('inf') : 1) * (1 - (BK.mod ? BK.mod('infRisk') : 0));
 BK.expose = (id, v = 'errante', src = 'prueba', kind = 'mordida', seen = true) => expose(BK.person(id), v, src, kind, seen);
 
 /* expediciones: los heridos pueden haber sido mordidos; los cercanos a un bilis, salpicados */
 BK.on('expedition-result', ({ m, out, hurt, team }) => {
   const src = `en ${m.n}`;
-  for (const id of hurt) { const p = BK.person(id); if (!p) continue; const v = BK.pickVariant(m.place || m.zone); if (Math.random() < V[v].bite) expose(p, v, src, 'mordida'); }
+  for (const id of hurt) { const p = BK.person(id); if (!p) continue; const v = BK.pickVariant(m.place || m.zone); if (Math.random() < V[v].bite * BK.infRiskF()) expose(p, v, src, 'mordida'); }
   const f = out === 'fail' ? 1.5 : out === 'partial' ? 1 : 0.5;
-  for (const id of team) { const p = BK.person(id); if (!p || p.inf) continue; const v = BK.pickVariant(m.place || m.zone); if (V[v].fluid && Math.random() < V[v].fluid * f) expose(p, v, src, 'fluidos'); }
+  for (const id of team) { const p = BK.person(id); if (!p || p.inf) continue; const v = BK.pickVariant(m.place || m.zone); if (V[v].fluid && Math.random() < V[v].fluid * f * BK.infRiskF()) expose(p, v, src, 'fluidos'); }
 });
 /* asaltos nocturnos: cada herido puede haber sido mordido */
 BK.on('attack', (res) => {
   const thr = BK.S.story && BK.S.story.world ? BK.S.story.world.threat : 1;
-  for (const id of res.hurt) { const p = BK.person(id); if (!p || res.dead.includes(id)) continue; const v = BK.attackVariant(thr); if (Math.random() < V[v].bite) expose(p, v, 'en el asalto nocturno', 'mordida'); }
+  for (const id of res.hurt) { const p = BK.person(id); if (!p || res.dead.includes(id)) continue; const v = BK.attackVariant(thr); if (Math.random() < V[v].bite * BK.infRiskF()) expose(p, v, 'en el asalto nocturno', 'mordida'); }
 });
 
 /* ======================= decisiones del director ======================= */

@@ -78,7 +78,7 @@ BK.commStockTxt = (c, k) => { const v = c.stock[k] || 0, need = c.pop * (k === '
 function news(txt, o = {}) {
   const w = W(), e = { t: S().time, txt, ...o };
   // el refugio se entera si conoce a la comunidad, si pasa en una región cercana o si tiene sala de comunicaciones
-  e.heard = !!(o.force || (o.cid && C(o.cid) && C(o.cid).known) || (o.region && ['bajo', 'talami'].includes(o.region) && Math.random() < 0.6) || okRoom('comunicaciones'));
+  e.heard = !!(o.force || (o.cid && C(o.cid) && C(o.cid).known) || (o.region && ['bajo', 'talami'].includes(o.region) && Math.random() < 0.6) || okRoom('comunicaciones') || (BK.mod ? BK.mod('newsAll') : 0) > 0);
   w.news.unshift(e); if (w.news.length > 80) w.news.length = 80;
   if (e.heard) BK.emit('world-news', e);
   return e;
@@ -164,6 +164,7 @@ BK.expHours = (m, opt = {}) => {
   if (opt.veh) h *= 0.6; else if (opt.boat) h *= 0.55;
   const rid = m.dyn === 'explore' ? m.zone.slice(4) : m.place && L(m.place) ? L(m.place).region : null;
   if (rid && reg(rid).storm > S().time) h *= 1.4;
+  h *= 1 - (BK.mod ? BK.mod('expHours') : 0);
   return Math.max(1, Math.round(h));
 };
 BK.expOptCheck = (m, opt = {}) => { for (const t of BK.transportFor(m)) if (opt[t.k] && t.why) return t.why; if (opt.veh && opt.boat) return 'Elige un solo transporte'; for (const k of ['veh', 'boat']) if (opt[k] && !BK.transportFor(m).some((t) => t.k === k)) return 'Transporte no disponible'; return null; };
@@ -194,7 +195,7 @@ BK.on('expedition-sent', ({ m, a }) => {
 });
 BK.on('expedition-result', (r) => {
   const { m, out, a } = r, f = out === 'ok' ? 1 : out === 'partial' ? 0.5 : 0, w = W(), lines = [];
-  if (a && a.opt && a.opt.veh && w.vehicle) { w.vehicle.cond = clamp(w.vehicle.cond - rnd(6, 14) - (out === 'fail' ? 10 : 0), 0, 100); if (w.vehicle.cond <= 0) lines.push('La camioneta volvió averiada.'); }
+  if (a && a.opt && a.opt.veh && w.vehicle) { w.vehicle.cond = clamp(w.vehicle.cond - (rnd(6, 14) + (out === 'fail' ? 10 : 0)) * (1 - (BK.mod ? BK.mod('vehWear') : 0)), 0, 100); if (w.vehicle.cond <= 0) lines.push('La camioneta volvió averiada.'); }
   if (a && a.bonus) for (const [k, v] of Object.entries(a.bonus)) if (f > 0 || k) { if (k === 'combustible') S().items.combustible = (S().items.combustible || 0) + v; else S().res[k] = (S().res[k] || 0) + v; lines.push(`Encontrado en el camino: ${v} ${RES_N[k]}`); }
   if (a && a.newVehicle && f > 0) { w.vehicle = { cond: 55, trips: 0 }; lines.push('Traen una camioneta que todavía arranca.'); BK.chron('map', 'El refugio consigue una camioneta.'); }
   if (m.dyn === 'loot' && f > 0) {
@@ -228,7 +229,7 @@ BK.on('expedition-result', (r) => {
       news(`El refugio asalta a ${c.n}.`, { cid: c.id, force: true });
       BK.chron('conflict', `Asalto a ${c.n}: ${out === 'ok' ? 'éxito' : out === 'partial' ? 'éxito a medias' : 'fracaso'}.`);
       for (const o of BK.comms()) if (alive(o) && o.id !== c.id && o.known && (o.rels[c.id] || 0) > 20) { o.rel = clamp(o.rel - 15, -100, 100); lines.push(`${o.n}, que tenía buena relación con ellos, se fía menos de ti.`); }
-      if (Math.random() < 0.75 && c.pop >= 4) { w.retal.push({ cid: c.id, t: S().time + rnd(0.6, 2.5) * DAY }); lines.push(`${c.n} buscará venganza.`); }
+      if (Math.random() < Math.min(0.95, 0.75 * (BK.D ? BK.D('hostile') : 1)) && c.pop >= 4) { w.retal.push({ cid: c.id, t: S().time + rnd(0.6, 2.5) * DAY }); lines.push(`${c.n} buscará venganza.`); }
       for (const p of S().people) if (!p.away && P[p.id].traits && P[p.id].traits.some((t) => /Honest|Justa|Compasiv|Pacient/i.test(t))) BK.psychNote(p.id, `No le gustó el asalto a ${c.n}.`);
       if (c.pop < 3) disperse(c, 'tras el asalto del refugio');
     }
@@ -258,7 +259,7 @@ const ENC = {
       { id: 'abrir', t: 'Abrirla', d: 'Puede haber provisiones. Riesgo de contacto con fluidos.', fx: () => {
         const k = pick(['food', 'food', 'med', 'ammo', 'mat']), v = { food: Math.round(rnd(10, 25)), med: Math.round(rnd(2, 4)), ammo: Math.round(rnd(10, 20)), mat: Math.round(rnd(15, 30)) }[k];
         a.bonus = a.bonus || {}; a.bonus[k] = (a.bonus[k] || 0) + v; const out = [`Encuentran ${v} ${RES_N[k]}`];
-        if (Math.random() < 0.2 && BK.expose) { const p = BK.person(pick(a.team)); if (p) { BK.expose(p.id, 'bilis', 'al abrir una despensa tapiada', 'fluidos', true); out.push(`${nm(p.id)} se manchó con fluidos infectados`); } }
+        if (Math.random() < 0.2 * (BK.infRiskF ? BK.infRiskF() : 1) && BK.expose) { const p = BK.person(pick(a.team)); if (p) { BK.expose(p.id, 'bilis', 'al abrir una despensa tapiada', 'fluidos', true); out.push(`${nm(p.id)} se manchó con fluidos infectados`); } }
         return out; } },
       { id: 'dejar', t: 'Dejarla cerrada', d: 'Sin riesgo.', fx: () => ['La dejan cerrada'] }] }),
   patrulla: (a, m, c) => ({ title: `Patrulla de ${c.n}`, text: `El equipo se cruza con una patrulla armada de ${c.n}. Relación: ${BK.commRelText(c.rel).toLowerCase()}.`,
@@ -326,7 +327,7 @@ function checkEncounters() {
 BK.forceEncounter = (a, k, cid) => { const eid = `mundo:ruta:${Math.floor(S().time)}:${encN++}`; a.encDone = true; a.encId = eid; queueWorldEvent(eid, { k: 'ruta', enc: k, cid: cid || null }); return eid; };
 
 /* ======================= acontecimientos de las comunidades ======================= */
-const yourDef = () => { const s = S(); return 3 + s.people.filter((p) => !p.away && p.room && ['defensa', 'armeria'].includes(BK.room(p.room).type)).reduce((a, p) => a + P[p.id].skills.combate, 0) + s.people.filter((p) => !p.away && !BK.isChild(p.id)).reduce((a, p) => a + P[p.id].skills.combate * 0.25, 0) + Math.min(s.res.ammo || 0, 25) / 4 + (okRoom('defensa') ? 14 : 0) + BK.allyDef(); };
+const yourDef = () => { const s = S(); return 3 + s.people.filter((p) => !p.away && p.room && ['defensa', 'armeria'].includes(BK.room(p.room).type)).reduce((a, p) => a + P[p.id].skills.combate, 0) + s.people.filter((p) => !p.away && !BK.isChild(p.id)).reduce((a, p) => a + P[p.id].skills.combate * 0.25, 0) + Math.min(s.res.ammo || 0, 25) / 4 + (okRoom('defensa') ? 14 : 0) + BK.allyDef() + (BK.mod ? BK.mod('def') : 0); };
 BK.allyDef = () => BK.comms().filter((c) => alive(c) && c.pact === 'alianza').reduce((a, c) => a + Math.min(12, strOf(c) * 0.2), 0);
 const surplus = (c) => ['food', 'med', 'mat', 'ammo', 'combustible'].filter((k) => (c.stock[k] || 0) > c.pop * ({ food: 4, med: 0.6, mat: 3, ammo: 3, combustible: 0.3 })[k]);
 const needOf = (c) => ['food', 'med', 'ammo', 'mat'].filter((k) => (c.stock[k] || 0) < c.pop * ({ food: 2, med: 0.3, mat: 1, ammo: 1 })[k]);
@@ -372,11 +373,11 @@ function commEvents(c) {
   if (!alive(c) || t < c.evT || BK.day() < 4) return;
   const ev = (k, data, cd = 2) => { c.evT = t + cd * DAY; queueWorldEvent(`mundo:${k}:${c.id}:${Math.floor(t)}`, { k, cid: c.id, ...data }); };
   // primer contacto: comunidades de regiones cercanas pueden encontrar el refugio (más si hace ruido)
-  if (!c.knowsYou && ['bajo', 'talami', 'penalba'].includes(regionOfC(c)) && (c.tr.agr < 0.7 || BK.day() >= 7) && Math.random() < 0.04 + (BK.noise ? BK.noise() / 100 : 0)) return ev('exploradores', {}, 3);
+  if (!c.knowsYou && ['bajo', 'talami', 'penalba'].includes(regionOfC(c)) && (c.tr.agr < 0.7 || BK.day() >= (BK.D ? BK.D('grace') : 1) - 1) && Math.random() < 0.04 + (BK.noise ? BK.noise() / 100 : 0)) return ev('exploradores', {}, 3);
   if (!c.known) return;
   const hungry = c.hunger > 0 || (c.stock.food || 0) < c.pop * 1.5;
   if (c.flags.cult && c.knowsYou) { const d = s.people.filter((p) => !p.away && !BK.isChild(p.id) && p.needs.moral < 22); if (d.length && Math.random() < 0.3) return ev('acoger', { pid: pick(d).id }, 5); }
-  if (c.tr.agr > 0.7 && c.knowsYou && c.pact !== 'paz' && c.pact !== 'alianza' && c.rel < 20 && !(w.trib[c.id] > t) && strOf(c) > yourDef() * 0.7 && Math.random() < 0.3 + (hungry ? 0.2 : 0)) return ev('tributo', { food: Math.round(rnd(20, 40)), ammo: Math.round(rnd(10, 25)) }, 4);
+  if (c.tr.agr > 0.7 && c.knowsYou && c.pact !== 'paz' && c.pact !== 'alianza' && c.rel < 20 && !(w.trib[c.id] > t) && strOf(c) > yourDef() * 0.7 && Math.random() < (0.3 + (hungry ? 0.2 : 0)) * (BK.D ? BK.D('hostile') : 1)) return ev('tributo', { food: Math.round(rnd(20, 40)), ammo: Math.round(rnd(10, 25)) }, 4);
   if (c.flags.cleans && c.contact && (w.threat > 3 || reg('bajo').press > 30) && Math.random() < 0.25) return ev('limpieza', { ammo: 40, med: 10 }, 5);
   if (hungry && c.contact && c.rel >= 10 && Math.random() < 0.5) { const r = pick(['food', ...needOf(c).filter((k) => k !== 'mat')]); return ev('ayuda', { res: r, q: r === 'food' ? Math.round(rnd(15, 30)) : r === 'med' ? 4 : 15 }, 3); }
   if (c.contact && c.tr.trade > 0.4 && c.rel > -10 && Math.random() < 0.18 + c.tr.trade * 0.12) {
@@ -401,7 +402,7 @@ BK.tradeQuote = (cid, give, gq, take, tq) => {
   if ((c.stock[take] || 0) - tq < keep) return { ok: false, why: `${c.n} no puede desprenderse de tanto (tiene ${BK.commStockTxt(c, take).toLowerCase()}).` };
   const wantsIt = needOf(c).includes(give) ? 1.3 : surplus(c).includes(give) ? 0.7 : 1;
   const margin = c.pact === 'alianza' ? 0.95 : c.rel >= 30 ? 1.05 : c.rel >= 0 ? 1.2 : 1.45;
-  const v1 = gq * BK.TRADE_VALUE[give] * wantsIt, v2 = tq * BK.TRADE_VALUE[take] * margin;
+  const v1 = gq * BK.TRADE_VALUE[give] * wantsIt * (1 + (BK.mod ? BK.mod('trade') : 0)), v2 = tq * BK.TRADE_VALUE[take] * margin;
   return v1 >= v2 ? { ok: true, why: `${c.n} acepta.` } : { ok: false, why: `Piden más: les falta un ${Math.round((1 - v1 / v2) * 100)} % de valor.` };
 };
 BK.commTrade = (cid, give, gq, take, tq) => {
@@ -496,7 +497,7 @@ function daily() {
   for (const id of Object.keys(BK.REGIONS)) reg(id).press = clamp(next[id], 0, 100);
   if (Math.random() < 0.14) { const id = pick(Object.keys(BK.REGIONS)); reg(id).press = clamp(reg(id).press + rnd(45, 70), 0, 100); news(`Una horda migratoria cruza ${R(id).n}.`, { region: id, force: id === 'bajo' || id === 'talami' }); if (id === 'bajo') BK.S.story.world.threat += 0.6; }
   if (Math.random() < 0.12) { const id = Math.random() < 0.4 ? 'arnes' : pick(Object.keys(BK.REGIONS)); reg(id).storm = t + rnd(0.8, 2) * DAY; news(`Tormenta en ${R(id).n}: los caminos se vuelven lentos.`, { region: id, force: true }); }
-  if (Math.random() < 0.15 + (okRoom('comunicaciones') ? 0.2 : 0)) {
+  if (Math.random() < 0.15 + (okRoom('comunicaciones') ? 0.2 : 0) + (BK.mod ? BK.mod('radio') : 0)) {
     const hid = Object.keys(BK.LOCATIONS).filter((id) => !w.places[id] && BK.MAP_PLACES[id] && L(id).type !== 'especial');
     if (hid.length) { const id = pick(hid); reveal(id, 'por la radio'); news(`Una emisión de radio menciona ${locName(id)} (${R(L(id).region).n}).`, { force: true }); }
   }
@@ -522,7 +523,7 @@ function daily() {
     // comunidades agresivas y hambrientas atacan a vecinos más débiles (o al refugio)
     if (c.tr.agr > 0.55 && (c.hunger || Math.random() < 0.06)) {
       const vict = BK.comms().filter((o) => alive(o) && o.id !== c.id && strOf(o) < strOf(c) && (c.rels[o.id] || 0) < 20).sort((a, b) => strOf(a) - strOf(b))[0];
-      const youTarget = BK.day() >= 8 && c.knowsYou && c.pact !== 'paz' && c.pact !== 'alianza' && !(w.trib[c.id] > t) && yourDef() < strOf(c) && Math.random() < 0.35;
+      const youTarget = BK.day() >= (BK.D ? BK.D('grace') : 1) && c.knowsYou && c.pact !== 'paz' && c.pact !== 'alianza' && !(w.trib[c.id] > t) && yourDef() < strOf(c) && Math.random() < 0.35 * (BK.D ? BK.D('hostile') : 1);
       if (youTarget) w.retal.push({ cid: c.id, t: t + rnd(0.3, 1.5) * DAY });
       else if (vict) {
         const win = strOf(c) * Math.random() > strOf(vict) * Math.random();
