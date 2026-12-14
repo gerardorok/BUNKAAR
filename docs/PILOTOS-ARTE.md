@@ -83,7 +83,7 @@ Rasgos tomados de `data.js` y `art-looks.js`:
 - hombre de 58 años, polaco, de Katowice;
 - corpulento;
 - calvo, con el pelo gris en los laterales; barba gris; arrugas marcadas;
-- una mano con dos dedos menos (**los datos no dicen cuál**: pendiente de decisión);
+- una mano con dos dedos menos (la izquierda, decidido por el director creativo);
 - ropa: mono de trabajo verde oliva (#46523a) y chaleco reflectante descolorido; botas oscuras;
 - carácter: paciente, testarudo, leal, bromista; ingeniero eléctrico de mina.
 
@@ -95,7 +95,7 @@ El color de ojos (gris azulado) es una elección gráfica.
 > en los laterales; barba gris espesa y recortada; arrugas marcadas, ojos gris azulado y nariz
 > ancha. Gesto paciente con un punto de humor. Lleva un mono de trabajo verde oliva gastado y
 > manchado de grasa y, encima, un chaleco reflectante amarillo muy descolorido, con las bandas
-> reflectantes sucias, y botas de trabajo oscuras. A la mano [IZQUIERDA/DERECHA] le faltan el
+> reflectantes sucias, y botas de trabajo oscuras. A la mano izquierda le faltan el
 > anular y el meñique, con muñones antiguos y curados. Incluye: cabeza de frente, en 3/4 y de
 > perfil; cuerpo entero de frente y en 3/4, de pie. Proporciones realistas, unas 7 cabezas de altura.
 
