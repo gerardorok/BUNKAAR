@@ -4,6 +4,8 @@ Batería automática con comprobaciones reales: cada prueba juega o fuerza una s
 y verifica el resultado. Si algo no cumple, la prueba falla y dice qué comprobación no se cumplió.
 Cualquier error de JavaScript en la página también la hace fallar.
 
+**15 pruebas, 141 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
+
 ## Requisitos
 - Node 18 o superior.
 - Playwright con Chromium:
@@ -47,6 +49,34 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 - **Cambios visuales:** como mínimo `render` e `interfaz`, y la batería completa antes del PR.
 - **Cambios de motor:** como mínimo las pruebas del área afectada, y la batería completa antes del PR.
 
+## Uso para cada colaborador
+**ChatGPT (presentación visual):**
+1. Mientras trabaja: `node pruebas/ejecutar.js render interfaz`. Protegen el dibujo de los 28 personajes y todos los paneles y ventanas, en PC y móvil.
+2. Antes de pedir la integración a `main`: `node pruebas/ejecutar.js` (todas).
+3. Si un rediseño de la interfaz cambia algún identificador que usan las pruebas (`#bar [data-p]`, `#sheetB`, `#win`, `#bsOk`, `#cOk`, `#go`, `#lvGo` y otros), actualiza la prueba en el mismo PR y lo explica en la descripción.
+4. Puede añadir pruebas visuales nuevas.
+
+**Claude (motor y simulación):**
+1. Mientras trabaja: las pruebas del área que toca (por ejemplo `node pruebas/ejecutar.js infeccion vida`).
+2. Antes de pedir la integración: todas.
+3. Mantiene la batería y ajusta las pruebas cuando cambia una regla aprobada, explicándolo en el PR.
+
+**Los dos:**
+- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 15 pruebas correctas») y el entorno donde se ejecutó.
+- Ninguna prueba se desactiva, se salta ni se debilita para que un cambio pase.
+- Si una prueba falla por azar del juego, se corrige la prueba para que compruebe la regla, no un resultado fijo, y se explica el motivo.
+
+## Limitaciones
+Qué **no** garantizan estas pruebas:
+- **Calidad artística.** `02-render` comprueba que cada personaje se dibuja sin errores y que el lienzo no queda vacío, no que se vea bien. La calidad visual se revisa con capturas y la aprobación de Gerardo.
+- **Equilibrio y diseño de juego.** Comprueban que las reglas funcionan (la infección avanza, el comercio entrega, la decoración sube la moral), no que las cifras sean las adecuadas.
+- **Todo el contenido narrativo.** Se juega de forma completa el bloque 0 de la campaña y una muestra de acontecimientos, llegadas y encuentros, no todos los textos ni todas las ramas de decisión.
+- **Navegadores y dispositivos reales.** Solo se usa Chromium. El móvil es una emulación de Pixel 7 apaisado: no hay pruebas en Safari, Firefox ni en un teléfono real.
+- **Rendimiento.** No se miden los fotogramas por segundo ni el consumo de memoria.
+- **Partidas largas.** Las simulaciones más largas son de unos 30 días de juego. No se prueban guardados de versiones antiguas del juego.
+- **Azar.** Algunas pruebas fuerzan resultados (`a.odds = 100`, `Math.random`) o aceptan las variantes que permiten las reglas. Si el juego cambia esas reglas, la prueba debe actualizarse.
+- **Tiempo de ejecución.** La batería tarda unos 75 s y usa un navegador sin ventana. En equipos lentos, algunas esperas podrían quedarse cortas.
+
 ## Cómo añadir una prueba
 1. Crea `NN-nombre.prueba.js` y exporta `prueba(nombre, async ({ p, ev, ok, nota, paso }) => { … }, opciones)` (ver `lib.js`):
    - `ev(fn)` ejecuta código dentro del juego;
@@ -60,6 +90,6 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 3. Si una prueba depende del azar del juego, fuerza el resultado (`Math.random`, `a.odds = 100`) o tolera las variantes posibles. Una prueba que a veces falla no sirve.
 
 ## Verificación de la batería
-- Se ejecutó 3 veces sobre v0.14 (`6899d3b`, la base de `main`) y 3 veces sobre la versión v0.15 experimental. Resultado: 15 de 15 en las 6 ejecuciones, con 140 comprobaciones cada vez.
+- Se ejecutó 3 veces sobre v0.14 (`6899d3b`, la base de `main`) y 3 veces sobre la rama de arte en desarrollo. Resultado: 15 de 15 en las 6 ejecuciones, con 140 comprobaciones cada vez (hoy son 141: la comprobación del equipo de `07-expediciones` se dividió en dos al corregirla).
 - Al incorporarla al repositorio apareció un fallo intermitente en `07-expediciones`. **Era un error de la prueba, no del juego:** exigía que el equipo volviera idéntico, pero las reglas permiten perderlo (2 % por pieza) o encontrar equipo nuevo (35 %). La prueba ahora comprueba esa regla. Después del cambio: 15 ejecuciones seguidas de esa prueba, con las tres variantes (igual, ganado y perdido), y 3 ejecuciones completas, todas correctas.
 - Se comprobó que detecta errores: con un fallo introducido a propósito al dibujar a un personaje, fallaron las 15 pruebas, y la de render señaló al personaje.
