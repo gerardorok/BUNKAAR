@@ -23,6 +23,20 @@ const clothShadow = (col) => MX(T(col, -0.48), '#1a1424', 0.18);
 const RIM = 'rgba(150,196,220,.55)';
 BK.tone = T; BK.mix = MX;
 
+/* ---------- estilo v0.15 (rediseño): novela gráfica sombría ----------
+   Se activa por personaje mientras se aprueba la muestra: BK.ART_V2 = Set de ids (o true = todos).
+   FACE2 describe solo la construcción gráfica de la cara (no cambia quién es nadie):
+   len (largo de cara), jaw (ancho de mandíbula), cheek (pómulo marcado), nose (straight|hook|broad|snub),
+   eye (tamaño de ojo), brow (arco superciliar), gaunt (mejillas hundidas). */
+if (BK.ART_V2 == null) BK.ART_V2 = new Set(['irene', 'tomasz', 'lucia', 'yusuf']);
+const V2 = (id) => BK.ART_V2 === true || (BK.ART_V2 instanceof Set && BK.ART_V2.has(id));
+BK.FACE2 = Object.assign({
+  irene:  { len: 1.1, jaw: 0.84, cheek: 1, nose: 'straight', eye: 0.86, brow: 1, gaunt: 1 },
+  tomasz: { len: 1.0, jaw: 1.1, cheek: 0.6, nose: 'broad', eye: 0.78, brow: 1.5, gaunt: 0 },
+  lucia:  { len: 1.06, jaw: 0.88, cheek: 0.8, nose: 'hook', eye: 0.84, brow: 0.8, gaunt: 0.4 },
+  yusuf:  { len: 1.08, jaw: 1.0, cheek: 0.9, nose: 'hook', eye: 0.8, brow: 1.3, gaunt: 0.3 }
+}, BK.FACE2 || {});
+
 /* ---------- trazo ---------- */
 let INKK = 1;
 function ink(c, w = 2, a = 1) { c.lineWidth = w * INKK; c.strokeStyle = a === 1 ? INK : `rgba(18,13,10,${a})`; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); }
@@ -42,9 +56,10 @@ function spl(c, pts, closed = true, move = true) {
 }
 const path = (c, pts) => () => { c.beginPath(); spl(c, pts); };
 /* rellena, sombrea por dentro (recortado) y entinta siempre la misma ruta */
+let SOFT = 0; // v0.15: sombreado pintado (difuminado) dentro de las prendas
 function shape(c, pf, fill, inner, w = 2.2) {
   pf(); if (fill) { c.fillStyle = fill; c.fill(); }
-  if (inner) { c.save(); pf(); c.clip(); inner(); c.restore(); }
+  if (inner) { c.save(); pf(); c.clip(); if (SOFT) c.filter = `blur(${(SOFT * Math.hypot(c.getTransform().a, c.getTransform().b)).toFixed(1)}px)`; inner(); c.restore(); }
   if (w) { pf(); ink(c, w); }
 }
 /* tinta más gruesa en el lado en sombra (x < sx) */
@@ -125,6 +140,11 @@ function spec(d, L, G) {
     nw: heavyB ? 27 : child ? 14 : fem ? 18 : slim ? 20.5 : 23,
     sw: heavyB ? 86 : child ? 52 : petite ? 60 : fem ? 64 : slim ? 70 : 78
   };
+  if (V2(d.id)) {
+    const F = Object.assign({ len: 1.04, jaw: 1, cheek: 0.7, nose: 'straight', eye: 0.86, brow: 1, gaunt: 0.2 }, BK.FACE2[d.id] || {});
+    f.v2 = F; f.chinY = cy + (f.chinY - cy) * F.len; f.jaw *= F.jaw; f.chinW *= 0.9 + 0.2 * F.jaw; f.eyeK *= F.eye;
+    f.nose *= F.nose === 'broad' ? 1.12 : F.nose === 'hook' ? 1.18 : F.nose === 'snub' ? 0.85 : 1.06; f.brow *= F.brow;
+  }
   f.bc = f.cx + 8; f.nb = f.chinY + (child ? 16 : 19); // centro del torso y base del cuello
   return f;
 }
@@ -473,6 +493,31 @@ function face(c, f, L, G, sk, o) {
     }
     if (ageK > 0.75) brush(c, [[X(f, -0.6), cy + 34], [X(f, -0.45), cy + 41], [X(f, -0.3), chinY - 2]], 1, A(INK, a * 0.8));
   }
+  if (f.v2 && !f.sprite) {
+    const F = f.v2;
+    // claroscuro: el plano en sombra se hunde (multiplicar) y se trama a pluma
+    c.save(); c.beginPath(); spl(c, term, false); c.lineTo(cx - hw - 20, chinY + 10); c.lineTo(cx - hw - 20, crown - 10); c.closePath(); c.clip();
+    c.globalCompositeOperation = 'multiply'; c.filter = `blur(${(2.2 * Math.hypot(c.getTransform().a, c.getTransform().b)).toFixed(1)}px)`; c.fillStyle = 'rgba(120,108,140,.5)'; c.fillRect(cx - hw - 20, crown - 10, hw * 2, chinY - crown + 30);
+    c.filter = 'none'; c.globalCompositeOperation = 'source-over';
+    c.restore();
+    // arco superciliar: las cuencas quedan en sombra y los ojos se hunden
+    c.globalCompositeOperation = 'multiply';
+    soft(c, X(f, -0.42), f.eyeY - 1, 15, 9, '#6a4048', 0.55 + 0.15 * F.brow);
+    soft(c, X(f, 0.42), f.eyeY - 1, 11, 8, '#8a5a50', 0.35 + 0.15 * F.brow);
+    c.globalCompositeOperation = 'source-over';
+    brush(c, [[X(f, 0.12), f.eyeY - 12], [X(f, 0.4), f.eyeY - 14.5], [X(f, 0.72), f.eyeY - 11]], 1.4 + F.brow, A(HL, 0.55));
+    // pómulo: luz dura encima, sombra cortada debajo (más honda si la cara está demacrada)
+    const ck = F.cheek, gt = F.gaunt;
+    c.fillStyle = A(DP, 0.25 + 0.35 * gt);
+    c.beginPath(); c.moveTo(X(f, 0.82), cy + 10); c.quadraticCurveTo(X(f, 0.58), cy + 14 + 4 * ck, X(f, 0.36), cy + 22);
+    c.quadraticCurveTo(X(f, 0.5), cy + 30 + 4 * gt, X(f, 0.78), cy + 30); c.closePath(); c.fill();
+    brush(c, [[X(f, 0.84), cy + 4], [X(f, 0.66), cy + 9], [X(f, 0.48), cy + 12]], 2 + 2 * ck, A(HL, 0.7));
+    brush(c, [[X(f, 0.78), cy + 12], [X(f, 0.6), cy + 16 + 3 * ck], [X(f, 0.44), cy + 21]], 1, A(INK, 0.45 + 0.3 * gt));
+    // surco nasogeniano y mandíbula marcada
+    brush(c, [[X(f, 0.22, 1.04), cy + 19], [X(f, 0.36), cy + 27], [X(f, 0.38), cy + 34]], 1.1, A(INK, 0.45));
+    c.fillStyle = A(DP, 0.35); c.beginPath(); c.moveTo(X(f, 0.74, 0.96), cy + 23); c.lineTo(X(f, f.jaw * 0.6, 0.95), cy + 35); c.lineTo(X(f, f.chinW, 0.98), f.chinY - 2.5);
+    c.lineTo(X(f, f.chinW, 0.98) - 2, f.chinY - 7); c.lineTo(X(f, f.jaw * 0.55, 0.95) - 2, cy + 31); c.closePath(); c.fill();
+  }
   if (mood === 'hurt') {
     c.fillStyle = 'rgba(110,40,70,.3)'; ellP(c, X(f, 0.62), cy + 12, 6, 4.5, -0.3); c.fill();
     brush(c, [[X(f, 0.3) - 4, cy - 30], [X(f, 0.3) + 2, cy - 25], [X(f, 0.3) + 6, cy - 22]], 1.6, 'rgba(140,20,20,.85)');
@@ -544,6 +589,13 @@ function nose(c, f, sk) {
   ellP(c, tipX - 5 * k, base + 1.4, 2 * k, 1, 0.2); c.fillStyle = INK; c.fill();
   ellP(c, tipX + 1.2 * k, base + 1.8, 1.1 * k, 0.7, -0.2); c.fill();
   ellP(c, tipX + 0.4, base - 4, 2.2, 1.5); c.fillStyle = 'rgba(255,242,222,.55)'; c.fill();
+  if (f.v2) {
+    const t = f.v2.nose;
+    if (t === 'hook') { brush(c, [[X(f, 0.1, 1.06), cy - 2], [X(f, 0.05, 1.12) + 2.4, cy + 5], [X(f, 0.04, 1.16) + 1, cy + 10]], 2, A(INK, 0.85)); ellP(c, X(f, 0.05, 1.12) + 1, cy + 4, 2, 1.4); c.fillStyle = 'rgba(255,242,222,.5)'; c.fill(); }
+    if (t === 'broad') { brush(c, [[tipX - 11 * k, base - 2], [tipX - 12 * k, base + 2], [tipX - 8 * k, base + 4]], 2.2); brush(c, [[tipX + 4 * k, base - 2], [tipX + 5 * k, base + 2]], 1.6, A(INK, 0.8)); }
+    // sombra proyectada de la nariz sobre la mejilla en sombra
+    c.fillStyle = A(INK, 0.28); c.beginPath(); c.moveTo(tipX - 4 * k, base + 2.5); c.lineTo(tipX - 12 * k, base + 1); c.lineTo(tipX - 7 * k, base + 7); c.closePath(); c.fill();
+  }
 }
 function mouth(c, f, L, G, sk, mood) {
   const mx = X(f, 0.02, 1.05), my = f.cy + 31 + f.nose, wN = f.mouthW, wF = f.mouthW * 0.6;
@@ -830,7 +882,7 @@ function drawBust(c, o) {
   bg(c, o, f);
   hairBack(c, f, L, G, hair);
   neck(c, f, sk);
-  torso(c, f, L, G, sk);
+  SOFT = f.v2 ? 2.2 : 0; torso(c, f, L, G, sk); SOFT = 0;
   if (!longish) { face(c, f, L, G, sk, o); beard(c, f, L); hairFront(c, f, L, G, hair, o); ear(c, f, sk); }
   else { ear(c, f, sk); face(c, f, L, G, sk, o); beard(c, f, L); hairFront(c, f, L, G, hair, o); }
   headGear(c, f, L, G);
@@ -847,9 +899,14 @@ function render(id, look, o, W, H, r) {
   const c = cv.getContext('2d');
   // encuadre: busto en retratos verticales; cara y hombros en miniaturas casi cuadradas
   const sq = W / H > 0.86;
-  if (sq) { const k = Math.min(W / 128, H / 140) * r; c.setTransform(k, 0, 0, k, W * r / 2 - 100 * k, H * r / 2 - 112 * k); }
+  const v2 = V2(id) && !o.dog && id !== 'tizon';
+  if (sq) { const k = Math.min(W / 128, H / 140) * r * (v2 ? 1.12 : 1); c.setTransform(k, 0, 0, k, W * r / 2 - (v2 ? 102 : 100) * k, H * r / 2 - (v2 ? 106 : 112) * k); }
+  else if (v2) { const k = Math.max(W / 176, H / 250) * r * 1.22; c.setTransform(k, 0, 0, k, W * r / 2 - 104 * k, H * r * 0.5 - 134 * k); }
   else { const k = Math.max(W / 176, H / 250) * r; c.setTransform(k, 0, 0, k, W * r / 2 - 100 * k, H * r - 250 * k); }
+  INKK = v2 ? 0.6 : 1;
   drawBust(c, Object.assign({}, o, { id, look, detail: W * r > 110 }));
+  INKK = 1;
+  if (v2) grade(c, cv.width, cv.height);
   if (o.dead) {
     c.setTransform(1, 0, 0, 1, 0, 0);
     const img = c.getImageData(0, 0, cv.width, cv.height), px = img.data;
@@ -859,6 +916,23 @@ function render(id, look, o, W, H, r) {
   if (cache.size > 400) cache.clear();
   cache.set(key, cv);
   return cv;
+}
+/* gradación de color del estilo v0.15: desatura, contrasta y separa en tono
+   (sombras frías verdosas, luces ámbar), como una novela gráfica impresa */
+function grade(c, w, h) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  const img = c.getImageData(0, 0, w, h), px = img.data; let sd = 12345;
+  for (let i = 0; i < px.length; i += 4) {
+    sd = (sd * 1103515245 + 12345) & 0x7fffffff; const n = ((sd >> 16) & 15) - 7.5;
+    let r = px[i] + n, g = px[i + 1] + n, b = px[i + 2] + n;
+    const l = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+    r = r + (l * 255 - r) * 0.32; g = g + (l * 255 - g) * 0.32; b = b + (l * 255 - b) * 0.32;
+    const s = (v) => { v /= 255; v = v < 0.5 ? 0.5 * Math.pow(2 * v, 1.32) : 1 - 0.5 * Math.pow(2 * (1 - v), 1.12); return v * 255; };
+    r = s(r); g = s(g); b = s(b);
+    const sh = Math.max(0, 1 - l * 2), hl = Math.max(0, l * 2 - 1);
+    px[i] = r - 10 * sh + 16 * hl; px[i + 1] = g + 3 * sh + 6 * hl; px[i + 2] = b + 8 * sh - 14 * hl;
+  }
+  c.putImageData(img, 0, 0);
 }
 BK.moodOf = (p) => {
   if (!p) return 'neutral';

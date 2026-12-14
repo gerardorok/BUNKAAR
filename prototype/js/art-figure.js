@@ -173,7 +173,15 @@ function bodyOf(o, G, L) {
   // Se mantienen las variaciones de complexión y la escala infantil originales.
   const W = (b === 'heavy' ? 14.2 : b === 'slim' ? 10.7 : b === 'petite' ? 9.6 : 12.1) - (fem ? 0.45 : 0);
   const k = child ? 0.78 : b === 'petite' ? 0.93 : 1;
-  return { fem, child, W: W * (child ? 0.86 : 1), belly: b === 'heavy' ? 2.5 : (L.acc || []).includes('pregnant') ? 3.8 : 0, bust: fem && !child ? 1.25 : 0,
+  // v0.15 (rediseño, por personaje mientras se aprueba): cabeza mayor (≈1/6,5 de la altura), tronco y
+  // extremidades con más masa y piernas algo más cortas: silueta de novela gráfica, legible en móvil.
+  const v2 = BK.ART_V2 === true || (BK.ART_V2 instanceof Set && BK.ART_V2.has(o.id));
+  if (v2) {
+    const kk = k, Wv = W * (child ? 0.86 : 1) * 1.26;
+    return { fem, child, v2, W: Wv, belly: b === 'heavy' ? 3.4 : (L.acc || []).includes('pregnant') ? 3.8 : 0, bust: fem && !child ? 1.4 : 0,
+      legH: 32.5 * kk + 3.5, thigh: 16.4 * kk, shin: 16.1 * kk, torso: 23.6 * kk, upper: 12.4 * kk, fore: 11 * kk, head: child ? 14.6 : 14.4 * (b === 'petite' ? 0.97 : 1), k: kk, wk: kk * 1.22 };
+  }
+  return { fem, child, wk: k, W: W * (child ? 0.86 : 1), belly: b === 'heavy' ? 2.5 : (L.acc || []).includes('pregnant') ? 3.8 : 0, bust: fem && !child ? 1.25 : 0,
     legH: 34.5 * k + 3.7, thigh: 17.4 * k, shin: 17.1 * k, torso: 22.8 * k, upper: 12.2 * k, fore: 10.8 * k, head: child ? 12.8 : 12.2 * (b === 'petite' ? 0.98 : 1), k };
 }
 function frontX(B, y, ext) {
@@ -240,7 +248,7 @@ function drawLive(c, x, y, L, o) {
   if (lie) c.rotate(-Math.PI / 2);
   c.scale(s * (climb ? 1 : dir), s);
   const m = c.getTransform(), pxs = Math.hypot(m.a, m.b);
-  if (!lie && !climb) { c.fillStyle = 'rgba(0,0,0,.42)'; ellP(c, P.hip[0] * 0.5, 0, 11, 2.4); c.fill(); }
+  if (!lie && !climb && !o.noShadow) { c.fillStyle = 'rgba(0,0,0,.42)'; ellP(c, P.hip[0] * 0.5, 0, 11, 2.4); c.fill(); }
 
   const hip = P.hip, legs = [];
   for (let i = 0; i < 2; i++) {
@@ -251,8 +259,8 @@ function drawLive(c, x, y, L, o) {
   }
   const leg = (i) => {
     const { h, knee, ank } = legs[i], far = i === 1, pc = far ? T(pants, -0.3) : pants;
-    seg(c, h, knee, 6.6 * B.k, 4.8 * B.k, pc, { front: 0.6, back: 0.2 });
-    seg(c, knee, ank, 4.6 * B.k, 3.4 * B.k, pc, { back: 0.7 });
+    seg(c, h, knee, 6.6 * B.wk, 4.8 * B.wk, pc, { front: 0.6, back: 0.2 });
+    seg(c, knee, ank, 4.6 * B.wk, 3.4 * B.wk, pc, { back: 0.7 });
     // bota
     const sa = Math.atan2(ank[1] - knee[1], ank[0] - knee[0]) - Math.PI / 2, toe = climb ? 2.6 : 6.4;
     c.save(); c.translate(ank[0], ank[1]); c.rotate(sa * 0.35);
@@ -270,19 +278,19 @@ function drawLive(c, x, y, L, o) {
     const sh = [far ? -1.4 : 1, shY + 2];
     const el = fk(sh, B.upper, a1), wr = fk(el, B.fore, a1 + e1);
     const sc = sleeve ? (far ? T(sleeve, -0.32) : sleeve) : null, skc = far ? T(sk, -0.28) : sk;
-    if (sc) seg(c, sh, el, 5.0 * B.k + (top === 'sweater' || top === 'jacket' ? 0.9 : 0), 3.8 * B.k, sc, { front: 0.3, back: 0.4 });
-    else seg(c, sh, el, 4.7 * B.k, 3.6 * B.k, skc, { front: 0.5, back: 0.3, sh: skS });
+    if (sc) seg(c, sh, el, 5.0 * B.wk + (top === 'sweater' || top === 'jacket' ? 0.9 : 0), 3.8 * B.wk, sc, { front: 0.3, back: 0.4 });
+    else seg(c, sh, el, 4.7 * B.wk, 3.6 * B.wk, skc, { front: 0.5, back: 0.3, sh: skS });
     if (sc && !longSleeve) { // manga corta: el antebrazo y parte del brazo son piel
       const mid = [lerp(sh[0], el[0], 0.55), lerp(sh[1], el[1], 0.55)];
-      seg(c, mid, el, 3.3 * B.k, 3.1 * B.k, skc, { sh: skS });
-      seg(c, sh, mid, 4.5 * B.k, 3.8 * B.k, sc);
+      seg(c, mid, el, 3.3 * B.wk, 3.1 * B.wk, skc, { sh: skS });
+      seg(c, sh, mid, 4.5 * B.wk, 3.8 * B.wk, sc);
     }
-    seg(c, el, wr, longSleeve ? 3.7 * B.k : 3.3 * B.k, 2.9 * B.k, longSleeve ? sc : skc, { back: 0.35, sh: longSleeve ? undefined : skS });
+    seg(c, el, wr, longSleeve ? 3.7 * B.wk : 3.3 * B.wk, 2.9 * B.wk, longSleeve ? sc : skc, { back: 0.35, sh: longSleeve ? undefined : skS });
     if (top === 'tank' && (mk.includes('tattoo-arms') || acc.includes('tattoo'))) { c.save(); segPath(c, sh, wr, 3.6, 3, 0, 0); c.clip(); c.strokeStyle = 'rgba(24,38,64,.8)'; c.lineWidth = 0.5; for (let k = 0.2; k < 0.95; k += 0.16) { const pt = [lerp(sh[0], wr[0], k), lerp(sh[1], wr[1], k)]; c.beginPath(); c.arc(pt[0], pt[1], 0.9, 0, 6.3); c.stroke(); } c.restore(); }
     if (longSleeve) { const cuff = [lerp(el[0], wr[0], 0.86), lerp(el[1], wr[1], 0.86)]; seg(c, cuff, wr, 3.3, 3.1, T(sc, -0.15)); }
     // mano
     const ang = a1 + e1, hd = fk(wr, 1.8, ang);
-    ellP(c, hd[0], hd[1], 1.45 * B.k + 0.2, 1.9 * B.k + 0.2, -ang); c.fillStyle = far ? T(sk, -0.3) : sk; c.fill(); c.lineWidth = LW * 0.9; c.strokeStyle = INK; c.stroke();
+    ellP(c, hd[0], hd[1], 1.45 * B.wk + 0.2, 1.9 * B.wk + 0.2, -ang); c.fillStyle = far ? T(sk, -0.3) : sk; c.fill(); c.lineWidth = LW * 0.9; c.strokeStyle = INK; c.stroke();
     if (!far && acc.includes('bandage')) { const mm = [lerp(el[0], wr[0], 0.5), lerp(el[1], wr[1], 0.5)]; seg(c, [mm[0] - 0.3, mm[1] - 1.2], [mm[0] + 0.3, mm[1] + 1.2], 3.4, 3.4, '#e6e0d2', { flat: true }); }
     if (!far && P.prop && P.prop !== 'crate' && P.prop !== 'rifle' && P.prop !== 'book') prop(c, P.prop, hd, ang - 0.4);
     return { sh, el, wr, hd };
@@ -290,7 +298,7 @@ function drawLive(c, x, y, L, o) {
   const torso = () => {
     const hem = hemOf[top] == null ? 1.6 : hemOf[top];
     // pelvis y pantalón
-    torsoFill(c, B, -6 * B.k, 3.6, pants);
+    torsoFill(c, B, -6 * B.wk, 3.6, pants);
     if (hem < 0) { c.fillStyle = '#1c1712'; torsoPath(c, B, hem - 0.2, hem + 1.3); c.fill(); c.fillStyle = '#8a7a50'; c.fillRect(B.W / 2 - 2.2, hem - 0.1, 1.4, 1.2); }
     if (acc.includes('holster')) { c.beginPath(); c.roundRect(-B.W / 2 + 1, hem + 0.6, 3.4, 5.4, 0.8); c.fillStyle = '#211c16'; c.fill(); c.lineWidth = LW * 0.8; c.strokeStyle = INK; c.stroke(); }
     const ext = top === 'sweater' ? 1.1 : top === 'jacket' ? 0.9 : top === 'hoodie' ? 0.6 : 0;
@@ -414,6 +422,27 @@ function drawLive(c, x, y, L, o) {
 };
 
 /* ---------- caché de fotogramas: cada pose se pre-renderiza en N fotogramas por tamaño ---------- */
+/* v0.15: volumen de novela gráfica sobre el fotograma aislado. Luz dura desde arriba a la derecha:
+   la espalda y las piernas caen en sombra fría y el borde que mira a la luz recibe un filo cálido. */
+let VT = null;
+function volume(cv, b) {
+  const w = cv.width, h = cv.height, g = cv.getContext('2d'), d = Math.max(1, Math.round(b * 0.6));
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  const x0 = -BOX[0] * b; // eje del cuerpo
+  const lg = g.createLinearGradient(x0 - 9 * b, 0, x0 + 7 * b, 0);
+  lg.addColorStop(0, 'rgba(24,26,44,.55)'); lg.addColorStop(0.5, 'rgba(24,26,44,.18)'); lg.addColorStop(1, 'rgba(24,26,44,0)');
+  g.fillStyle = lg; g.fillRect(0, 0, w, h);
+  const vg = g.createLinearGradient(0, h * 0.35, 0, h); vg.addColorStop(0, 'rgba(14,14,24,0)'); vg.addColorStop(1, 'rgba(14,14,24,.4)');
+  g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  g.restore();
+  if (!VT) VT = document.createElement('canvas');
+  VT.width = w; VT.height = h; const t = VT.getContext('2d');
+  // filo por dentro de la tinta: píxeles a «d» del borde iluminado (la línea negra exterior se conserva)
+  t.drawImage(cv, -d, d); t.globalCompositeOperation = 'source-in'; t.fillStyle = '#f2cf98'; t.fillRect(0, 0, w, h);
+  t.globalCompositeOperation = 'destination-out'; t.drawImage(cv, -2.2 * d, 2.2 * d); t.globalCompositeOperation = 'source-over';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.38; g.globalCompositeOperation = 'source-atop'; g.drawImage(VT, 0, 0); g.restore();
+}
 const frames = new Map(); let framePx = 0;
 const FRAME_CAP = 9e6, BOX = [-26, -100, 52, 108]; // x, y, ancho, alto en unidades
 function frameOf(L, o, b) {
@@ -423,7 +452,9 @@ function frameOf(L, o, b) {
   if (e) { frames.delete(key); frames.set(key, e); return e; }
   const cv = document.createElement('canvas'); cv.width = Math.ceil(BOX[2] * b); cv.height = Math.ceil(BOX[3] * b);
   const g = cv.getContext('2d'); g.setTransform(b, 0, 0, b, -BOX[0] * b, -BOX[1] * b);
-  drawLive(g, 0, 0, L, Object.assign({}, o, { s: 1, dir: o.limp ? o.dir : 1, ph: (idx / N) * TAU / fr }));
+  const v2 = !o.zombie && (BK.ART_V2 === true || (BK.ART_V2 instanceof Set && BK.ART_V2.has(o.id)));
+  drawLive(g, 0, 0, L, Object.assign({}, o, { s: 1, dir: o.limp ? o.dir : 1, ph: (idx / N) * TAU / fr, noShadow: v2 }));
+  if (v2) { volume(cv, b); g.globalCompositeOperation = 'destination-over'; g.fillStyle = 'rgba(0,0,0,.45)'; ellP(g, 0, 0, 12, 2.6); g.fill(); g.globalCompositeOperation = 'source-over'; }
   e = { cv, b }; frames.set(key, e); framePx += cv.width * cv.height;
   while (framePx > FRAME_CAP && frames.size > 1) { const [k0, v0] = frames.entries().next().value; frames.delete(k0); framePx -= v0.cv.width * v0.cv.height; }
   return e;
