@@ -578,17 +578,18 @@ const EXP = (id) => BK.EXPEDITIONS.find((x) => x.id === id);
 BK.expStatus = (m) => {
   if (S.expeditions.active.some((a) => a.id === m.id)) return { state: 'active' };
   if (S.expeditions.done[m.id] && !m.repeat) return { state: 'done' };
+  if (m.check) { const w = m.check(); if (w) return { state: 'locked', why: [w], reqs: [] }; }
   const reqs = (m.req || []).map((q) => ({ ok: BK.cond(q), t: BK.condText(q) }));
   const why = reqs.filter((q) => !q.ok).map((q) => q.t);
   return { state: why.length ? 'locked' : 'available', why, reqs };
 };
 BK.canGo = (id) => { const p = person(id); if (!p) return 'No está'; if (p.away) return 'Fuera'; if (BK.isChild(id)) return 'Menor'; if (p.quarantine > S.time) return 'Cuarentena'; if (p.inf && p.inf.known) return 'Infectado'; if (p.needs.salud < 50) return 'Herido'; return null; };
-BK.expOdds = (m, team, sup, ap) => {
+BK.expOdds = (m, team, sup, ap, opt = {}) => {
   if (!team.length) return { odds: 0, notes: ['Elige al menos una persona.'] };
   const notes = [];
   const sk = team.map((id) => { const s = PEOPLE[id].skills; return s.combate + s.exploracion + s.medicina * 0.5; });
   let o = 30 + (sk.reduce((a, b) => a + b, 0) / sk.length) * 2.2 + (team.length - 1) * 5 - m.risk * 9 + BK.APPROACHES[ap].m;
-  const foodNeed = Math.ceil((team.length * m.hours) / 8);
+  const foodNeed = Math.ceil((team.length * (BK.expHours ? BK.expHours(m, opt) : m.hours)) / 8);
   if (sup.food < foodNeed) { o -= 15; notes.push(`Raciones insuficientes: harían falta ${foodNeed}.`); }
   o += Math.min(sup.med, 6) * 1.5;
   if (BK.APPROACHES[ap].ammo && sup.ammo < BK.APPROACHES[ap].ammo) { o -= 12; notes.push(`El asalto requiere ${BK.APPROACHES[ap].ammo} de munición.`); }
@@ -598,29 +599,33 @@ BK.expOdds = (m, team, sup, ap) => {
   if (m.flag && m.flag.k7 && !team.includes(m.flag.k7)) notes.push('Sin Nadia no se intentará capturar un espécimen.');
   if (S.rooms.some((r) => r.type === 'defensa' && active(r))) o += 5;
   if (BK.zoneOdds) { const z = BK.zoneOdds(m, ap); o += z.mod; notes.unshift(...z.notes); }
+  if (BK.worldOdds) { const z = BK.worldOdds(m, team, sup, ap, opt); o += z.mod; notes.unshift(...z.notes); }
   notes.push('Sus puestos quedarán vacíos mientras estén fuera. Pueden morir: no hay vuelta atrás.');
   return { odds: Math.round(clamp(o, 5, 95)), notes, foodNeed };
 };
-BK.sendExpedition = (id, team, sup, ap) => {
+BK.sendExpedition = (id, team, sup, ap, opt = {}) => {
   const m = EXP(id), st = BK.expStatus(m);
   if (st.state !== 'available') return fail('Expedición no disponible.');
   if (team.length < m.team[0] || team.length > m.team[1]) return fail(`Equipo de ${m.team[0]} a ${m.team[1]} personas.`);
   const bad = team.find((t) => BK.canGo(t)); if (bad) return fail(`${PEOPLE[bad].name} no puede ir: ${BK.canGo(bad)}.`);
   for (const k of ['food', 'med', 'ammo']) if ((S.res[k] || 0) < sup[k]) return fail('No tienes esos suministros.');
-  const { odds } = BK.expOdds(m, team, sup, ap);
+  const optWhy = BK.expOptCheck ? BK.expOptCheck(m, opt) : null; if (optWhy) return fail(optWhy);
+  const { odds } = BK.expOdds(m, team, sup, ap, opt), hours = BK.expHours ? BK.expHours(m, opt) : m.hours;
   for (const k of ['food', 'med', 'ammo']) S.res[k] -= sup[k];
   for (const t of team) { const p = person(t); p.away = m.id; p.leaving = true; p._goal = null; p.path = makePath(p, -1, GATE_X + 60) || []; }
-  S.expeditions.active.push({ id, team, sup, ap, odds, ends: S.time + m.hours * 60 });
+  const a = { id, team, sup, ap, odds, opt, t0: S.time, ends: S.time + hours * 60 };
+  S.expeditions.active.push(a);
   S.expeditions.sent[id] = (S.expeditions.sent[id] || 0) + 1;
-  log('story', `Expedición a <b>${m.n}</b>: ${team.map((t) => PEOPLE[t].name).join(', ')}. Regreso previsto en ${m.hours} h. Probabilidad estimada ${odds} %.`);
-  BK.emit('expedition-sent', { m, team, ap }); changed();
+  log('story', `Expedición a <b>${m.n}</b>: ${team.map((t) => PEOPLE[t].name).join(', ')}. Regreso previsto en ${hours} h. Probabilidad estimada ${odds} %.`);
+  BK.emit('expedition-sent', { m, team, ap, a }); changed();
   return { ok: true };
 };
 function resolveExpedition(a) {
   const m = EXP(a.id), roll = Math.random() * 100;
   const out = roll < a.odds ? 'ok' : roll < a.odds + 25 ? 'partial' : 'fail';
   const f = out === 'ok' ? 1 : out === 'partial' ? 0.5 : 0, got = [], hurt = [], dead = [];
-  for (const [k, v] of Object.entries(m.rew)) {
+  const REW = BK.expRew ? BK.expRew(m, a) : m.rew;
+  for (const [k, v] of Object.entries(REW)) {
     if (k === 'items') { if (f > 0) for (const [it, q] of Object.entries(v)) { S.items[it] = (S.items[it] || 0) + q; got.push(`${BK.ITEMS[it].n} ×${q}`); } }
     else if (f > 0) { const q = Math.round(v * f); S.res[k] = (S.res[k] || 0) + q; got.push(`${q} ${({ mat: 'materiales', food: 'raciones', med: 'medicamentos', ammo: 'munición', research: 'investigación' })[k]}`); }
   }
@@ -640,7 +645,7 @@ function resolveExpedition(a) {
   const names = a.team.map((t) => PEOPLE[t].name).join(', ');
   const title = { ok: 'Éxito', partial: 'Éxito parcial', fail: 'Fracaso' }[out];
   log(out === 'fail' ? 'conflict' : 'good', `Regreso de <b>${m.n}</b> (${title}). ${got.length ? 'Traen: ' + got.join(', ') + '.' : 'Vuelven con las manos vacías.'}${hurt.length ? ' Heridos: ' + hurt.map((p) => PEOPLE[p.id].name).join(', ') + '.' : ''}`);
-  BK.emit('expedition-result', { m, out, title, got, hurt: hurt.map((p) => p.id), dead: dead.map((p) => p.id), names, team: a.team });
+  BK.emit('expedition-result', { m, out, title, got, hurt: hurt.map((p) => p.id), dead: dead.map((p) => p.id), names, team: a.team, a });
   changed();
 }
 

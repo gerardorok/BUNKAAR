@@ -804,3 +804,18 @@ body:has(#buildbar:not([hidden])) #confirm { bottom: calc(var(--bbH, 92px) + 6px
 .infbar b { position: relative; font-size: 12px; padding: 0 8px; line-height: 20px; color: #f0ead8; text-shadow: 0 1px 2px #000; }
 .fbox.inf { border-color: #6c8236; }
 .walk-alert { color: #c4dc7c; }
+
+/* v0.9 · mundo exterior */
+.sheetmap.wmap { height: 320px; }
+.sheetmap.wmap canvas { cursor: pointer; }
+.row.wrap { flex-wrap: wrap; gap: 6px; }
+.comm .row .btn { margin: 0; }
+.trade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0; }
+.trade > div { display: flex; flex-direction: column; gap: 6px; }
+.trade select { background: var(--bg2); color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px; font: inherit; }
+.stp2 { display: flex; align-items: center; gap: 4px; }
+.stp2 b { min-width: 34px; text-align: center; }
+.picks.trans .pick { min-height: 0; }
+.picks.trans .pick span { display: flex; flex-direction: column; text-align: left; }
+@media (max-width: 700px) { .trade { grid-template-columns: 1fr; } .sheetmap.wmap { height: 260px; } }
+.fullmap { height: min(72vh, 640px); }

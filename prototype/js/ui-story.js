@@ -68,7 +68,7 @@ BK.UI.hud((s) => {
   $('#misAlert').hidden = !away.length;
   if (away.length) $('#misAlert').innerHTML = `${BK.icon('flag', 'currentColor')}<span>${away.map((m) => `<b>${esc(BK.EXPEDITIONS.find((x) => x.id === m.id).n)}</b>vuelve en ${hrs(Math.max(0, m.ends - s.time))}`).join('<br>')}</span>`;
   $('#bar [data-p="campaign"]').classList.toggle('dot', BK.pendingDecisions().length > 0);
-  $('#bar [data-p="missions"]').classList.toggle('dot', BK.eventQueue().length > 0 || BK.EXPEDITIONS.some((m) => BK.expStatus(m).state === 'available' && !s.expeditions.sent[m.id]));
+  $('#bar [data-p="missions"]').classList.toggle('dot', BK.eventQueue().length > 0 || BK.EXPEDITIONS.some((m) => !m.mapOnly && BK.expStatus(m).state === 'available' && !s.expeditions.sent[m.id]));
   $('#bar [data-p="research"]').classList.toggle('dot', !s.research.active && Object.keys(BK.RESEARCH).some((k) => !s.research.done.includes(k) && BK.researchReq(k).every((q) => q.ok)));
   $('#navT').classList.toggle('dot', $$('#bar .dd button.dot').length > 0);
 });
@@ -203,13 +203,13 @@ SHEETS.missions = () => {
   let html = '';
   if (pend.length || evq.length) html += `<h3>Decisiones pendientes</h3><div class="mlist">${pend.map(({ m }) => `<button class="mrow available" data-dec="${m.id}"><span><b>${esc(m.decision.q)}</b><br><small>${esc(m.n)}</small></span><i class="tag rose">Decidir</i></button>`).join('')}${evq.map((e) => `<button class="mrow available" data-ev="${esc(e.id)}"><span><b>${esc(e.title)}</b><br><small>${e.kind === 'episode' ? 'Historia personal' : 'Suceso'}</small></span><i class="tag rose">Ver</i></button>`).join('')}</div>`;
   html += `<h3>Misiones de campaña en curso</h3>${act.length ? act.map(({ b, m }) => `<div class="mc active"><div class="mh"><b>${esc(m.n)}</b><small>${esc(b.n)}</small></div>${m.brief ? `<p>${esc(m.brief)}</p>` : ''}${objList(m)}</div>`).join('') : '<p class="empty">Ninguna. Consulta la pestaña Campaña para ver qué falta.</p>'}`;
-  const rows = BK.EXPEDITIONS.map((m) => {
+  const rows = BK.EXPEDITIONS.filter((m) => !m.mapOnly && !(m.hide && m.hide())).map((m) => {
     const st = BK.expStatus(m), a = s.expeditions.active.find((x) => x.id === m.id);
     const rew = Object.entries(m.rew).map(([k, v]) => k === 'items' ? Object.entries(v).map(([it, q]) => `${BK.ITEMS[it].n} ×${q}`).join(', ') : `${v} ${RES_N[k]}`).join(' · ');
     const tag = { active: `<i class="tag amber">Fuera · ${hrs(a ? a.ends - s.time : 0)}</i>`, done: '<i class="tag">Hecha</i>', locked: '<i class="tag">Bloqueada</i>', available: '<i class="tag teal">Preparar</i>' }[st.state];
     return `<button class="mrow ${st.state}" data-id="${m.id}"><span><b>${esc(m.n)}</b>${m.repeat ? ' <i class="tag">Repetible</i>' : ''}<br><small>${m.hours} h · riesgo ${'●'.repeat(m.risk)}${'○'.repeat(4 - m.risk)} · equipo ${m.team[0]}–${m.team[1]}</small><br><small class="rew">${esc(rew)}</small>${st.why && st.why.length ? `<br><small class="bad">Requiere: ${esc(st.why.join(' · '))}</small>` : ''}</span>${tag}</button>`;
   }).join('');
-  html += `<h3>Expediciones</h3><p class="hint">Salidas al exterior a por recursos y objetos. Quien sale deja su puesto vacío y puede no volver.</p><div class="mlist">${rows}</div>`;
+  html += `<h3>Expediciones</h3><p class="hint">Salidas al exterior a por recursos y objetos. Quien sale deja su puesto vacío y puede no volver. Para explorar regiones y tratar con otras comunidades, abre el Mapa.</p><div class="mlist">${rows}</div>`;
   return {
     title: 'Misiones', html,
     after(b) {
@@ -235,7 +235,8 @@ function openExpedition(id) {
   const m = BK.EXPEDITIONS.find((x) => x.id === id), s = S();
   const cands = s.people.filter((p) => !BK.isChild(p.id) && p.id !== 'tizon');
   const sel = new Set(), sup = { food: Math.min(s.res.food | 0, Math.ceil((m.team[0] * m.hours) / 8)), med: 0, ammo: 0 };
-  let ap = 0;
+  let ap = m.dyn === 'visit' ? 2 : 0;
+  const opt = {}, trans = BK.transportFor ? BK.transportFor(m) : [];
   const rew = Object.entries(m.rew).map(([k, v]) => k === 'items' ? Object.entries(v).map(([it, q]) => `${BK.ITEMS[it].n} ×${q}`).join(', ') : `${v} ${RES_N[k]}`);
   openModal(`<div class="wh">${BK.icon('flag', 'currentColor')}<h2>${esc(m.n)}</h2><span class="sub">${esc(m.region)} · ${m.hours} h · riesgo ${m.risk}/4</span><button class="x" aria-label="Cerrar">×</button></div>
   <div class="wb exp"><div>
@@ -245,13 +246,16 @@ function openExpedition(id) {
   </div><div>
     <h3>Equipo <span id="pc"></span></h3><div class="picks">${cands.map((p) => { const why = BK.canGo(p.id); return `<button class="pick ${why ? 'off' : ''}" data-id="${p.id}" ${why ? `data-why="${esc(why)}"` : ''}>${pt(p.id)}<span><b>${esc(P[p.id].name)}</b>${why ? esc(why) : `Com ${P[p.id].skills.combate} · Exp ${P[p.id].skills.exploracion}`}</span></button>`; }).join('')}</div>
     <h3>Suministros</h3><div class="steps">${[['food', 'Raciones', 2], ['med', 'Medicinas', 1], ['ammo', 'Munición', 10]].map(([k, l, st]) => `<div class="stp"><span>${l}<small>tienes ${fmt(s.res[k] || 0)}</small></span><button class="btn sm" data-k="${k}" data-d="-${st}">−</button><b id="sp_${k}"></b><button class="btn sm" data-k="${k}" data-d="${st}">+</button></div>`).join('')}</div>
+    ${trans.length ? `<h3>Transporte</h3><div class="picks trans">${trans.map((t) => `<button class="pick ${t.why ? 'off' : ''}" data-tr="${t.k}" ${t.why ? `data-why="${esc(t.why)}"` : ''}><span><b>${esc(t.n)}</b>${esc(t.why || t.d)}</span></button>`).join('')}</div>` : ''}
     <h3>Aproximación</h3><div class="seg">${BK.APPROACHES.map((x, i) => `<button data-i="${i}" class="${i === ap ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div>
     <div class="odds"><div><small>Probabilidad estimada de éxito</small><div class="big" id="od">—</div></div><button class="btn pri" id="go">Enviar</button></div><div class="meter2"><i id="odb"></i></div><ul id="notes" class="notes"></ul>
   </div></div>`, 'big');
   const pl = BK.MAP_PLACES[m.place], home = BK.MAP_PLACES.refugio;
-  BK.drawMap($('#bm'), [-1.6, 1.2, 40.2, 41.9], true, { places: mapPlaces([m.place]), routes: pl ? [[home.p, pl.p]] : [] });
+  const far = pl && (pl.p[0] > 1.15 || pl.p[1] > 41.85 || pl.p[0] < -1.55 || pl.p[1] < 40.25);
+  BK.drawMap($('#bm'), far ? BK.MAP_WIDE : [-1.6, 1.2, 40.2, 41.9], true, { places: mapPlaces([m.place]).map((q) => q.k === 'home' || q.k === 'target' || q.k === 'team' || (BK.LOCATIONS && Object.entries(BK.LOCATIONS).some(([id, L]) => L.type === 'ciudad' && BK.MAP_PLACES[id] && BK.MAP_PLACES[id].n === q.n)) ? q : { ...q, quiet: 1 }), routes: pl ? [[home.p, pl.p]] : [] });
   const calc = () => {
-    const team = [...sel], o = BK.expOdds(m, team, sup, ap);
+    const team = [...sel], o = BK.expOdds(m, team, sup, ap, opt);
+    const hh = BK.expHours ? BK.expHours(m, opt) : m.hours; const sb = $('#win .wh .sub'); if (sb) sb.textContent = `${m.region} · ${hh} h · riesgo ${m.risk}/${m.risk > 4 ? 5 : 4}`;
     $('#od').textContent = team.length ? o.odds + ' %' : '—'; $('#odb').style.width = (team.length ? o.odds : 0) + '%';
     $('#pc').textContent = `${team.length} / ${m.team[1]} (mín. ${m.team[0]})`;
     $('#notes').innerHTML = o.notes.map((n) => `<li>${esc(n)}</li>`).join('');
@@ -264,8 +268,13 @@ function openExpedition(id) {
     b.classList.toggle('on', sel.has(i)); calc();
   }));
   $$('#win .stp button').forEach((b) => (b.onclick = () => { const k = b.dataset.k; sup[k] = Math.max(0, Math.min(Math.floor(s.res[k] || 0), sup[k] + +b.dataset.d)); calc(); }));
+  $$('#win [data-tr]').forEach((b) => (b.onclick = () => {
+    if (b.dataset.why) return toast(esc(b.dataset.why), 'bad');
+    const k = b.dataset.tr; const on = !opt[k]; delete opt.veh; delete opt.boat; if (on) opt[k] = true;
+    $$('#win [data-tr]').forEach((x) => x.classList.toggle('on', !!opt[x.dataset.tr])); calc();
+  }));
   $$('#win .seg button').forEach((b) => (b.onclick = () => { ap = +b.dataset.i; $$('#win .seg button').forEach((x) => x.classList.toggle('on', x === b)); calc(); }));
-  $('#go').onclick = () => { const r = BK.sendExpedition(m.id, [...sel], sup, ap); if (r.ok) { closeModal(); closeSheet(); toast(`El equipo sale hacia <b>${esc(m.n)}</b>.`, 'good', 'flag'); } };
+  $('#go').onclick = () => { const r = BK.sendExpedition(m.id, [...sel], sup, ap, opt); if (r.ok) { closeModal(); closeSheet(); toast(`El equipo sale hacia <b>${esc(m.n)}</b>.`, 'good', 'flag'); } };
   calc();
 }
 BK.on('expedition-result', (r) => queueModal(() => {
@@ -273,6 +282,7 @@ BK.on('expedition-result', (r) => queueModal(() => {
   openModal(`<div class="wh">${BK.icon('flag', 'currentColor')}<h2>${esc(r.m.n)}</h2><span class="sub">Regreso de la expedición</span><button class="x" aria-label="Cerrar">×</button></div>
   <div class="wb pad"><p class="big ${cls}">${esc(r.title)}</p><div class="who">${r.team.map((id) => pt(id)).join('')}</div><p>Equipo: ${esc(r.names)}.</p>
   <h3>Botín</h3><p>${r.got.length ? r.got.map(esc).join(' · ') : 'Nada.'}</p>
+  ${r.worldLines && r.worldLines.length ? `<h3>En el exterior</h3><ul class="notes">${r.worldLines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
   ${r.hurt.length ? `<h3>Heridos</h3><p>${r.hurt.map((i) => esc(nm(i))).join(', ')} (necesitan la enfermería).</p>` : ''}
   ${r.dead.length ? `<h3>Caídos</h3><p class="bad">${r.dead.map((i) => esc(nm(i))).join(', ')} no ha${r.dead.length > 1 ? 'n' : ''} vuelto.</p>` : ''}
   <div class="row"><button class="btn pri" id="okM">Continuar</button></div></div>`, 'small');
@@ -471,6 +481,8 @@ ${p ? lifeBox(p, known('personality')) : ''}
 }
 function openArchive(id, tab = 'perfil') { openCard(id, tab); }
 BK.UI.openCard = openCard;
+BK.UI.openExpedition = openExpedition;
+BK.UI.mapPlaces = mapPlaces;
 BK.UI.openArchive = openArchive;
 
 /* ================= relaciones ================= */

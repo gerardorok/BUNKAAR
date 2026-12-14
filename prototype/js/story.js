@@ -41,7 +41,8 @@ BK.on('new-game', () => { initStory(); chron('story', 'Día 1. Tomasz enciende l
 BK.on('load', () => {
   if (!S().story) initStory();
   for (const id of [...S().story.events.queue]) if (id.startsWith('quiere_irse:')) defineLeave(id.split(':')[1]);
-  S().story.events.queue = S().story.events.queue.filter((id) => BK.STORY_EVENTS[id]);
+  // los acontecimientos de infección y del mundo se vuelven a definir en sus propios módulos al cargar
+  S().story.events.queue = S().story.events.queue.filter((id) => BK.STORY_EVENTS[id] || /^(infeccion|crisis|mundo):/.test(id));
 });
 
 /* ======================= crónica y decisiones ======================= */
@@ -508,7 +509,7 @@ function attack() {
   const str = 5 * w.threat + Math.random() * 8 + noise * 1.2;
   const guards = s.people.filter((p) => !p.away && p.room && ['defensa', 'armeria'].includes(BK.room(p.room).type));
   const ammo = Math.min(s.res.ammo || 0, 25);
-  let def = 3 + guards.reduce((a, p) => a + P[p.id].skills.combate, 0) + s.people.filter((p) => !p.away && !BK.isChild(p.id)).reduce((a, p) => a + P[p.id].skills.combate * 0.25, 0) + ammo / 4 + (builtAny('defensa') ? 14 : 0);
+  let def = 3 + guards.reduce((a, p) => a + P[p.id].skills.combate, 0) + s.people.filter((p) => !p.away && !BK.isChild(p.id)).reduce((a, p) => a + P[p.id].skills.combate * 0.25, 0) + ammo / 4 + (builtAny('defensa') ? 14 : 0) + (BK.allyDef ? BK.allyDef() : 0);
   s.res.ammo = Math.max(0, (s.res.ammo || 0) - ammo);
   const mix = BK.attackMix ? Object.keys(BK.attackMix(w.threat)).map((k) => BK.VARIANTS[k].pl.toLowerCase()) : ['errantes'];
   const res = { str: Math.round(str), def: Math.round(def), hurt: [], dead: [], destroyed: null, ammo, mix, noise };

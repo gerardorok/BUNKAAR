@@ -294,6 +294,7 @@ BK.PLACES = [
   { n: 'Puerto Albar', p: [-2.8, 39.2], k: 'lock' }
 ];
 
+BK.MAP_WIDE = [-1.85, 2.45, 39.95, 42.35];
 BK.drawMap = function (cv, view, detail, opts) {
   opts = opts || {};
   const r = 2;
@@ -325,7 +326,7 @@ BK.drawMap = function (cv, view, detail, opts) {
   hz([-2.8, 39.2], 60 * sc, 'rgba(200,60,45,.3)');
   hz([2.17, 41.2], 30 * sc, 'rgba(200,120,60,.3)');
   // Niebla de guerra
-  if (detail) {
+  if (detail && !opts.noFog) {
     const fog = c.createRadialGradient(...P([-.2, 41.0]), 40 * sc, ...P([-.2, 41.0]), 170 * sc);
     fog.addColorStop(0, 'rgba(8,10,10,0)'); fog.addColorStop(1, 'rgba(8,10,10,.72)');
     c.fillStyle = fog; c.fillRect(0, 0, W, H);
@@ -351,5 +352,6 @@ BK.drawMap = function (cv, view, detail, opts) {
     const [ox, oy] = detail && pl.o ? pl.o : [0, 0];
     c.fillText(pl.n + (pl.k === 'team' ? ' · equipo' : ''), x + 7 + ox, y + 4 + oy);
   }
+  if (opts.overlay) opts.overlay(c, P, W, H);
 };
 })();

@@ -42,7 +42,7 @@ BK.zoneOdds = (m, ap) => {
   if (ap === 0) notes.push('En sigilo apenas se agita la zona.');
   return { mod, notes };
 };
-BK.on('expedition-sent', ({ m, ap }) => { zones()[m.place] = BK.zoneStir(m.place) + (ap === 1 ? 1.5 : ap === 0 ? 0.4 : 0.9); });
+BK.on('expedition-sent', ({ m, ap }) => { const k = m.place || m.zone; if (k) zones()[k] = BK.zoneStir(k) + (ap === 1 ? 1.5 : ap === 0 ? 0.4 : 0.9); });
 BK.on('new-day', () => { const z = zones(); for (const k in z) { z[k] = Math.max(0, z[k] * 0.7 - 0.2); if (!z[k]) delete z[k]; } });
 
 /* ruido del refugio: máquinas, talleres y gente atraen a los infectados de la superficie */
@@ -124,9 +124,9 @@ BK.expose = (id, v = 'errante', src = 'prueba', kind = 'mordida', seen = true) =
 /* expediciones: los heridos pueden haber sido mordidos; los cercanos a un bilis, salpicados */
 BK.on('expedition-result', ({ m, out, hurt, team }) => {
   const src = `en ${m.n}`;
-  for (const id of hurt) { const p = BK.person(id); if (!p) continue; const v = BK.pickVariant(m.place); if (Math.random() < V[v].bite) expose(p, v, src, 'mordida'); }
+  for (const id of hurt) { const p = BK.person(id); if (!p) continue; const v = BK.pickVariant(m.place || m.zone); if (Math.random() < V[v].bite) expose(p, v, src, 'mordida'); }
   const f = out === 'fail' ? 1.5 : out === 'partial' ? 1 : 0.5;
-  for (const id of team) { const p = BK.person(id); if (!p || p.inf) continue; const v = BK.pickVariant(m.place); if (V[v].fluid && Math.random() < V[v].fluid * f) expose(p, v, src, 'fluidos'); }
+  for (const id of team) { const p = BK.person(id); if (!p || p.inf) continue; const v = BK.pickVariant(m.place || m.zone); if (V[v].fluid && Math.random() < V[v].fluid * f) expose(p, v, src, 'fluidos'); }
 });
 /* asaltos nocturnos: cada herido puede haber sido mordido */
 BK.on('attack', (res) => {
