@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>BUNKAAR · Galería de arte procedural</title>
+<style>body{margin:0;background:#141517;color:#eee;font:13px Barlow,Arial,sans-serif;padding:10px}h2{font:700 18px Arial;margin:14px 0 6px;color:#f2c230}.g{display:flex;flex-wrap:wrap;gap:8px}.c{background:#1e2023;border:1px solid #333;border-radius:6px;padding:4px;text-align:center}.c small{display:block;color:#aaa;max-width:200px}</style></head>
+<body>
+<!-- Galería: dibuja TODO el arte del juego con el mismo código del prototipo (no hay imágenes: todo es código canvas).
+     Uso: abrir herramientas/galeria.html?s=retratos | figuras | infectados | todo -->
+<script>window.BK={};</script>
+<script src="../prototype/js/data.js"></script><script src="../prototype/js/config.js"></script>
+<script src="../prototype/js/art.js"></script><script src="../prototype/js/art-looks.js"></script>
+<script src="../prototype/js/art-comic.js"></script><script src="../prototype/js/art-figure.js"></script>
+<script>
+const all = [...BK.PEOPLE]; for (const k in BK) if (Array.isArray(BK[k])) for (const p of BK[k]) if (p && p.look && p.id && !all.includes(p)) all.push(p);
+BK.PERSON = Object.fromEntries(all.map((p) => [p.id, p]));
+const s = new URLSearchParams(location.search).get('s') || 'todo';
+const sec = (t) => { const h = document.createElement('h2'); h.textContent = t; document.body.appendChild(h); const g = document.createElement('div'); g.className = 'g'; document.body.appendChild(g); return g; };
+const cell = (g, w, h, label) => { const d = document.createElement('div'); d.className = 'c'; const cv = document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; cv.style.width = w + 'px'; cv.style.height = h + 'px'; d.appendChild(cv); const sm = document.createElement('small'); sm.textContent = label; d.appendChild(sm); g.appendChild(d); return cv; };
+if (s === 'retratos' || s === 'todo') {
+  const g = sec('Retratos (art-comic.js · BK.portrait)');
+  for (const p of all) { const cv = cell(g, 150, 190, `${p.name || p.id} · ${p.id}`); cv.style.width = '150px'; cv.style.height = '190px'; BK.portrait(cv, p.look, { id: p.id, dog: p.id === 'tizon' }); }
+}
+if (s === 'figuras' || s === 'todo') {
+  const g = sec('Figuras de cuerpo entero (art-figure.js · BK.drawPerson) · poses: stand, walk, run, sit, talk, work, cheer, lie');
+  const poses = [['stand'], ['walk'], ['run'], ['sit'], ['talk'], ['work', 'cook'], ['cheer'], ['lie']];
+  for (const p of all.filter((x) => x.id !== 'tizon')) {
+    const cv = cell(g, 560, 120, `${p.name || p.id}`), c = cv.getContext('2d'); c.scale(2, 2);
+    poses.forEach(([pose, work], i) => BK.drawPerson(c, 36 + i * 68, 108, p.look, { id: p.id, dir: 1, ph: 1.1, pose, work, s: 1.15, live: 1, child: BK.isChild ? BK.isChild(p.id) : false }));
+  }
+  const ge = sec('Emociones (o.emo): joy, sad, fear, anger, tired');
+  const p0 = all[0]; const cv = cell(ge, 400, 120, p0.name), c = cv.getContext('2d'); c.scale(2, 2);
+  ['joy', 'sad', 'fear', 'anger', 'tired'].forEach((e, i) => BK.drawPerson(c, 40 + i * 76, 108, p0.look, { id: p0.id, dir: 1, ph: 1, pose: 'stand', emo: e, s: 1.15, live: 1 }));
+}
+if (s === 'infectados' || s === 'todo') {
+  const g = sec('Infectados (art-figure.js · BK.drawZombie) · variantes de config.js BK.VARIANTS');
+  for (const v of Object.keys(BK.VARIANTS)) { const cv = cell(g, 330, 130, BK.VARIANTS[v].n), c = cv.getContext('2d'); c.scale(2, 2); for (let k = 0; k < 4; k++) BK.drawZombie(c, 40 + k * 80, 118, k % 2 ? -1 : 1, k * 0.7, k, v, 1.1); }
+  if (BK.drawDog) { const gd = sec('Perro (art.js · BK.drawDog)'); const cv = cell(gd, 200, 90, 'Tizón'), c = cv.getContext('2d'); c.scale(2, 2); BK.drawDog(c, 60, 70, 1, 1, false); BK.drawDog(c, 150, 70, -1, 0, true); }
+}
+</script></body></html>
