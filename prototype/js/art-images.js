@@ -11,7 +11,7 @@ const BK = window.BK;
 const DIR = 'img/personajes/';
 BK.ARTIMG = Object.assign({
   irene: {
-    face: { x: 0.70, y: 0.42, h: 0.62 },          // centro y alto de la cara, relativos al retrato
+    face: { x: 0.50, y: 0.43, h: 0.64 },          // centro y alto de la cara, relativos al retrato
     expr: ['neutral', 'preocupada', 'enojada', 'cansada'],
     fig: { faces: 1, h: 1.0 }                       // mira a la derecha; alto relativo al de una figura adulta
   },
@@ -40,7 +40,7 @@ function img(src, cb) {
 }
 BK.artImgReady = (id) => { const a = BK.ARTIMG[id]; if (!a) return false; const e = IMGS.get(DIR + id + '/retrato.webp'); return !!(e && e.ok); };
 // precarga de lo que exista, para que la primera pantalla ya salga ilustrada
-for (const id in BK.ARTIMG) { img(DIR + id + '/retrato.webp'); img(DIR + id + '/figura.png'); for (const x of BK.ARTIMG[id].expr || []) img(DIR + id + '/' + x + '.webp'); }
+for (const id in BK.ARTIMG) { img(DIR + id + '/retrato.webp'); img(DIR + id + '/figura.webp'); for (const x of BK.ARTIMG[id].expr || []) img(DIR + id + '/' + x + '.webp'); }
 
 /* ---------- retratos ---------- */
 const basePortrait = BK.portrait;
