@@ -2,7 +2,7 @@
    Si un personaje tiene ilustraciones en img/personajes/<id>/, se usan en lugar del dibujo procedural:
      retrato.webp            busto grande (proporción 4:5), para la ficha y los diálogos
      neutral|preocupada|enojada|cansada.webp   primer plano de la cara por expresión (opcional)
-     figura.png              cuerpo entero con fondo transparente, para el refugio y la escena en directo
+     figura.webp              cuerpo entero con fondo transparente, para el refugio y la escena en directo
    Lo que no tenga ilustración sigue con el arte procedural, así se puede ir sustituyendo personaje a personaje.
    La lista está en BK.ARTIMG; cada entrada dice dónde está la cara (para encuadrar miniaturas)
    y hacia dónde mira la figura (para voltearla según la dirección de la marcha). */
@@ -85,7 +85,7 @@ const ADULT_H = 76; // alto de una figura adulta procedural, en unidades del mun
 BK.drawPerson = function (c, x, y, L, o = {}) {
   const id = o.id, a = id && BK.ARTIMG[id];
   if (!a || !a.fig || o.zombie || BK.ART_IMAGES === false) return baseDraw(c, x, y, L, o);
-  const im = img(DIR + id + '/figura.png');
+  const im = img(DIR + id + '/figura.webp');
   if (!im) return baseDraw(c, x, y, L, o);
   const s = o.s || 1, pz = o.pose || 'stand', ph = o.ph || 0, dir = o.dir || 1;
   const H = ADULT_H * (a.fig.h || 1) * (o.child ? 0.78 : 1), W = H * im.naturalWidth / im.naturalHeight;
