@@ -168,10 +168,13 @@ function bodyOf(o, G, L) {
   const d = (BK.PERSON && BK.PERSON[o.id]) || {};
   const fem = /Mujer|Niña/.test(d.gender || ''), child = !!o.child;
   const b = G.build;
-  const W = (b === 'heavy' ? 12.4 : b === 'slim' ? 9.8 : b === 'petite' ? 9 : 10.8) - (fem ? 0.6 : 0);
+  // Proporciones revisadas: silueta adulta menos filiforme, hombros con más presencia,
+  // caja torácica más larga y cabeza ligeramente mayor para conservar legibilidad en móvil.
+  // Se mantienen las variaciones de complexión y la escala infantil originales.
+  const W = (b === 'heavy' ? 14.2 : b === 'slim' ? 10.7 : b === 'petite' ? 9.6 : 12.1) - (fem ? 0.45 : 0);
   const k = child ? 0.78 : b === 'petite' ? 0.93 : 1;
-  return { fem, child, W: W * (child ? 0.86 : 1), belly: b === 'heavy' ? 1.8 : (L.acc || []).includes('pregnant') ? 3.4 : 0, bust: fem && !child ? 1 : 0,
-    legH: 33 * k + 3.7, thigh: 16.8 * k, shin: 16.2 * k, torso: 21 * k, upper: 11.6 * k, fore: 10.4 * k, head: child ? 12 : 11 * (b === 'petite' ? 0.96 : 1), k };
+  return { fem, child, W: W * (child ? 0.86 : 1), belly: b === 'heavy' ? 2.5 : (L.acc || []).includes('pregnant') ? 3.8 : 0, bust: fem && !child ? 1.25 : 0,
+    legH: 34.5 * k + 3.7, thigh: 17.4 * k, shin: 17.1 * k, torso: 22.8 * k, upper: 12.2 * k, fore: 10.8 * k, head: child ? 12.8 : 12.2 * (b === 'petite' ? 0.98 : 1), k };
 }
 function frontX(B, y, ext) {
   const fx = B.W / 2 + ext, t = B.torso / 21;
@@ -267,14 +270,14 @@ function drawLive(c, x, y, L, o) {
     const sh = [far ? -1.4 : 1, shY + 2];
     const el = fk(sh, B.upper, a1), wr = fk(el, B.fore, a1 + e1);
     const sc = sleeve ? (far ? T(sleeve, -0.32) : sleeve) : null, skc = far ? T(sk, -0.28) : sk;
-    if (sc) seg(c, sh, el, 4.4 * B.k + (top === 'sweater' || top === 'jacket' ? 0.8 : 0), 3.5 * B.k, sc, { front: 0.3, back: 0.4 });
-    else seg(c, sh, el, 4.2 * B.k, 3.4 * B.k, skc, { front: 0.5, back: 0.3, sh: skS });
+    if (sc) seg(c, sh, el, 5.0 * B.k + (top === 'sweater' || top === 'jacket' ? 0.9 : 0), 3.8 * B.k, sc, { front: 0.3, back: 0.4 });
+    else seg(c, sh, el, 4.7 * B.k, 3.6 * B.k, skc, { front: 0.5, back: 0.3, sh: skS });
     if (sc && !longSleeve) { // manga corta: el antebrazo y parte del brazo son piel
       const mid = [lerp(sh[0], el[0], 0.55), lerp(sh[1], el[1], 0.55)];
       seg(c, mid, el, 3.3 * B.k, 3.1 * B.k, skc, { sh: skS });
       seg(c, sh, mid, 4.5 * B.k, 3.8 * B.k, sc);
     }
-    seg(c, el, wr, longSleeve ? 3.4 * B.k : 3.1 * B.k, 2.7 * B.k, longSleeve ? sc : skc, { back: 0.35, sh: longSleeve ? undefined : skS });
+    seg(c, el, wr, longSleeve ? 3.7 * B.k : 3.3 * B.k, 2.9 * B.k, longSleeve ? sc : skc, { back: 0.35, sh: longSleeve ? undefined : skS });
     if (top === 'tank' && (mk.includes('tattoo-arms') || acc.includes('tattoo'))) { c.save(); segPath(c, sh, wr, 3.6, 3, 0, 0); c.clip(); c.strokeStyle = 'rgba(24,38,64,.8)'; c.lineWidth = 0.5; for (let k = 0.2; k < 0.95; k += 0.16) { const pt = [lerp(sh[0], wr[0], k), lerp(sh[1], wr[1], k)]; c.beginPath(); c.arc(pt[0], pt[1], 0.9, 0, 6.3); c.stroke(); } c.restore(); }
     if (longSleeve) { const cuff = [lerp(el[0], wr[0], 0.86), lerp(el[1], wr[1], 0.86)]; seg(c, cuff, wr, 3.3, 3.1, T(sc, -0.15)); }
     // mano
@@ -442,7 +445,10 @@ BK.drawZombie = function (c, x, y, dir, ph, k, v = 'errante', s = 0.9) {
   const shirt = v === 'ahogado' ? ['#26343a', '#2c3c36'][k % 2] : v === 'bilis' ? ['#5a5232', '#4f4a36'][k % 2] : v === 'susurrante' ? '#24282a' : ['#3c3530', '#40463e', '#4b3a34', '#2f3438'][k % 4];
   const L = { skin, hair: '#1e1c18', hs: v === 'susurrante' ? 'hood' : k % 3 ? 'short' : 'bald', shirt, pants: v === 'ahogado' ? '#1f2a2e' : '#26231f', acc: [] };
   c.save(); c.translate(x, y);
-  if (v === 'bilis') c.scale(1.24, 0.97); else if (v === 'susurrante') c.scale(0.84, 1.07); else if (v === 'ahogado') c.scale(1.08, 1);
+  if (v === 'bilis') c.scale(1.32, 1.02);
+  else if (v === 'susurrante') c.scale(0.78, 1.14);
+  else if (v === 'ahogado') c.scale(1.16, 1.04);
+  else if (v === 'corredor') c.scale(0.91, 1.04);
   BK.drawPerson(c, 0, 0, L, { dir, ph, pose: v === 'corredor' ? 'run' : 'walk', zrun: v === 'corredor', s, zombie: true, zk: vi * 10 + (k % 6), mood: 'hurt', gender: k % 2 ? 'Mujer' : 'Hombre', age: 30 + (k % 5) * 8 });
   if (v === 'bilis') { // pústulas y una neblina verdosa
     c.fillStyle = 'rgba(190,200,80,.75)';

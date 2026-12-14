@@ -76,9 +76,31 @@ function draw() {
   c.save(); c.translate(-cam, 0);
   // entrada (salida)
   c.fillStyle = 'rgba(79,209,181,.18)'; c.fillRect(0, gy - 90, 110, 90); c.fillStyle = '#4fd1b5'; c.font = '700 11px Barlow, sans-serif'; c.fillText('◀ SALIDA', 14, gy - 96);
-  // capa cercana
+  // capa cercana: siluetas con volumen, no simples manchas planas.
   c.fillStyle = pal.mid;
-  for (const o of scene.mid) { if (o.x - cam > vw + 40 || o.x + o.w - cam < -40) continue; if (o.k === 'fence') { for (let x = o.x; x < o.x + o.w; x += 7) c.fillRect(x, gy - o.h - 14, 2, o.h + 14); c.fillRect(o.x, gy - o.h - 8, o.w, 2); } else { c.beginPath(); c.ellipse(o.x + o.w / 2, gy, o.w / 2, o.h, 0, Math.PI, 0); c.fill(); } }
+  for (const o of scene.mid) {
+    if (o.x - cam > vw + 40 || o.x + o.w - cam < -40) continue;
+    if (o.k === 'fence') {
+      c.fillStyle = '#242522'; for (let x = o.x; x < o.x + o.w; x += 7) { c.fillRect(x, gy - o.h - 14, 2, o.h + 14); c.fillRect(x-1,gy-o.h-14,4,1); }
+      c.fillRect(o.x, gy - o.h - 8, o.w, 2); c.fillStyle = pal.mid;
+    } else if (o.k === 'bush') {
+      c.fillStyle = '#28352b'; for(let j=0;j<5;j++){ c.beginPath(); c.ellipse(o.x+o.w*(.12+j*.18),gy-o.h*.45-(j%2)*3,o.w*.17,o.h*(.65+(j%3)*.12),0,0,Math.PI*2); c.fill(); }
+      c.fillStyle = '#18231d'; c.fillRect(o.x+o.w*.45,gy-o.h*.5,o.w*.08,o.h*.5); c.fillStyle=pal.mid;
+    } else {
+      c.fillStyle = '#242321'; c.beginPath(); c.moveTo(o.x,gy); c.lineTo(o.x+o.w*.12,gy-o.h*.55); c.lineTo(o.x+o.w*.28,gy-o.h*.4); c.lineTo(o.x+o.w*.43,gy-o.h); c.lineTo(o.x+o.w*.66,gy-o.h*.35); c.lineTo(o.x+o.w*.84,gy-o.h*.62); c.lineTo(o.x+o.w,gy); c.closePath(); c.fill();
+      c.fillStyle='rgba(190,166,126,.12)'; c.fillRect(o.x+o.w*.2,gy-o.h*.35,o.w*.18,1.2); c.fillStyle=pal.mid;
+    }
+  }
+  // vegetación o cascotes en primer plano, desplazamiento distinto para reforzar la escala.
+  if (L.type === 'bosque') {
+    c.save(); c.globalAlpha = L.night ? .24 : .32; c.fillStyle = '#17251d';
+    for(let x=-((cam*.92)%94);x<vw+30;x+=94){ c.beginPath(); c.moveTo(x,gy+18); c.lineTo(x+9,gy-12); c.lineTo(x+17,gy+18); c.fill(); c.fillRect(x+11,gy+5,3,22); }
+    c.restore();
+  } else if (['ciudad','fabrica','abandonada'].includes(L.type)) {
+    c.save(); c.globalAlpha=.28; c.fillStyle='#171817';
+    for(let x=-((cam*.88)%118);x<vw+30;x+=118){ c.beginPath(); c.moveTo(x,gy+22); c.lineTo(x+18,gy-5); c.lineTo(x+34,gy+22); c.fill(); c.fillRect(x+15,gy+2,5,20); }
+    c.restore();
+  }
   // contenedores
   L.boxes.forEach((b, i) => {
     if (b.x - cam > vw + 60 || b.x - cam < -60) return;

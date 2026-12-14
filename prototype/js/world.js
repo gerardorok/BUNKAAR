@@ -878,6 +878,51 @@ function bakeShell(r) {
   for (let x = 2; x < w; x += 6) for (let y = fy + 3; y < h - 1; y += 3) g.fillRect(x + ((y | 0) % 2 ? 3 : 0), y, 2.2, 0.8); }
   if (mat === 'steel' && t !== 'stairs' && t !== 'elevator') for (let x = 0; x < w; x += 14) { g.fillStyle = (x / 14) % 2 ? '#c9a43a' : '#1a1814'; g.beginPath(); g.moveTo(x, fy - 3); g.lineTo(x + 7, fy - 3); g.lineTo(x + 4, fy); g.lineTo(x - 3, fy); g.fill(); }
   if (TR === 3 && !['stairs', 'elevator'].includes(t)) { F(w - 40, 34, 24, 9, '#1f6a3a'); g.fillStyle = '#d8f0dc'; g.font = '700 6px "Barlow Condensed", sans-serif'; g.fillText('SALIDA', w - 37, 41); }
+  // Elemento arquitectónico focal por función: cada estancia deja de ser solo una caja
+  // con tuberías y adquiere una silueta ambiental propia. Todo queda horneado en r.shell.
+  const focal = {
+    command: 'panel', radio: 'panel', research: 'panel', lab: 'glass',
+    infirmary: 'cross', kitchen: 'rack', mess: 'rack', greenhouse: 'grow',
+    generator: 'machine', workshop: 'machine', power: 'machine', battery: 'machine',
+    armory: 'rack', defense: 'rack', storage: 'shelf', library: 'shelf',
+    water: 'tank', well: 'tank', airlock: 'gate', vent: 'fan', gym: 'rack', meeting: 'panel', dorm: 'shelf'
+  }[t] || (mat === 'steel' ? 'machine' : 'panel');
+  const fx = Math.max(18, Math.min(w - 54, w * 0.68)), fy0 = Math.max(31, zy - 34);
+  g.save();
+  if (focal === 'panel') {
+    F(fx, fy0, 34, 23, '#202522'); F(fx + 2, fy0 + 2, 30, 15, '#35443e');
+    F(fx + 4, fy0 + 4, 11, 6, '#8b9b83'); F(fx + 17, fy0 + 4, 12, 2, '#c4a85a');
+    for (let i=0;i<3;i++) F(fx + 4 + i*8, fy0 + 11, 5, 1, i===1?'#bd684b':'#6f8874');
+    F(fx + 13, fy0 + 23, 8, 7, '#292a26');
+  } else if (focal === 'glass') {
+    F(fx, fy0 - 3, 37, 29, '#252d2d'); F(fx + 3, fy0, 31, 23, 'rgba(75,119,111,.55)');
+    L(fx + 18, fy0, fx + 18, fy0 + 23, 'rgba(190,211,190,.55)', 1.2);
+    L(fx + 3, fy0 + 11, fx + 34, fy0 + 11, 'rgba(190,211,190,.4)', 1);
+  } else if (focal === 'cross') {
+    F(fx + 5, fy0, 26, 25, '#d0c9b6'); F(fx + 16, fy0 + 4, 5, 17, '#9d3932'); F(fx + 10, fy0 + 10, 17, 5, '#9d3932');
+    F(fx + 1, fy0 + 26, 34, 3, '#34302a');
+  } else if (focal === 'grow') {
+    F(fx, fy0 + 18, 38, 8, '#4c4434');
+    for (let i=0;i<4;i++){ const xx=fx+5+i*9; L(xx,fy0+18,xx-2,fy0+5,'#66804c',1.5); L(xx,fy0+13,xx+4,fy0+8,'#8a9b57',1.5); }
+    F(fx - 2, fy0 + 26, 42, 3, '#27251f');
+  } else if (focal === 'fan') {
+    F(fx, fy0, 34, 27, '#343a38'); g.strokeStyle = '#89908a'; g.lineWidth = 1.2; g.strokeRect(fx + 2, fy0 + 2, 30, 23);
+    g.beginPath(); g.arc(fx+17,fy0+13.5,8,0,Math.PI*2); g.stroke();
+    for(let i=0;i<4;i++){ const a=i*Math.PI/2; L(fx+17,fy0+13.5,fx+17+Math.cos(a)*7,fy0+13.5+Math.sin(a)*7,'#a3a99d',1.5); }
+  } else if (focal === 'tank') {
+    F(fx + 4, fy0 - 2, 25, 28, '#3b5860'); F(fx + 6, fy0, 21, 3, '#77939a');
+    L(fx + 8,fy0+5,fx+8,fy0+24,'rgba(190,215,214,.45)',1); L(fx+25,fy0+5,fx+25,fy0+24,'rgba(10,20,22,.6)',1);
+    F(fx + 1, fy0 + 27, 31, 3, '#242523');
+  } else if (focal === 'gate') {
+    F(fx, fy0 - 6, 38, 34, '#292c29'); F(fx + 4, fy0 - 2, 30, 27, '#55594f');
+    for(let i=0;i<5;i++) F(fx+7+i*6,fy0,2,22,'#242723');
+    F(fx+16,fy0+8,5,3,'#c39d4e');
+  } else {
+    F(fx, fy0 + 2, 38, 24, '#34332e'); F(fx + 3, fy0 + 5, 32, 17, '#565044');
+    for(let i=0;i<4;i++){ F(fx+5+i*8,fy0+7,5,13,'#282925'); L(fx+7+i*8,fy0+8,fx+7+i*8,fy0+18,'rgba(210,180,115,.22)',.7); }
+    F(fx + 1, fy0 + 26, 36, 3, '#211f1b');
+  }
+  g.restore();
   // código estarcido de la sala
   g.font = '700 9px "Barlow Condensed", sans-serif'; g.fillStyle = 'rgba(230,220,190,.16)';
   if (t !== 'stairs' && t !== 'elevator') g.fillText(`P${r.room.lvl + 1}-${String(r.room.col + 1).padStart(2, '0')}`, w - 36, zy - 6);
