@@ -45,6 +45,10 @@ La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco s
 
 Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.10 cargan en v0.11 (en ellas el mundo empieza ya caído): los datos nuevos (compañía, emociones, nivel del refugio, zonas, mundo exterior, dificultad) se crean al cargar; la dificultad queda en Normal.
 
+## v0.12–v0.13 · Primera pasada de rediseño visual (propuesta externa, revisada e integrada)
+
+Cambios propuestos por ChatGPT y aplicados tras revisión. Interfaz con paleta más sobria e industrial y HUD más compacto en móvil (`style.css`). Retratos con viñeta más profunda, luz cálida focal y rebote frío (`art-comic.js`). Costuras y pliegues en la ropa de las figuras (`art-figure.js`). Desgaste horneado en las salas (`world.js`). Velo atmosférico, grano de suelo y polvo en la exploración en directo (`ui-live.js`). Son retoques sutiles: no cambian la forma de los personajes ni el estilo de fondo. Al integrarlos se corrigió además un fallo propio: el aviso de llegada de la exploración en directo podía perderse si otra ventana lo tapaba.
+
 ## v0.11 · Expediciones en directo, vida y un mundo que se derrumba
 
 Las expediciones llevan **equipamiento** (armas, protección, herramientas, mochilas, linternas, radio) que se fabrica o se encuentra y se puede perder. Hay **draisina** por la vía del Talamí y **lancha** por la costa. Al llegar a un lugar de saqueo puedes **tomar el control**: una escena lateral donde mueves al grupo, registras contenedores, peleas o disparas (ruido) y sales cuando quieres; lo que pasa ahí decide el botín, las heridas, las mordidas y las muertes. Las **capacidades suben con la práctica**. Las salas se pueden **decorar** (se ve y sube la moral). Las llegadas pueden darse **en ruta, en la costa, por radio o por aviso de una comunidad** (borrador). Cada región **colapsa a su ritmo** (resiste → en colapso → caída) y aparece una **región selvática provisional** al sur. Detalles, pruebas y límites en [`docs/V011.md`](docs/V011.md).

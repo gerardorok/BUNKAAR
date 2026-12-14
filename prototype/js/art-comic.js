@@ -796,11 +796,21 @@ function dogBust(c, o) {
 }
 
 function finish(c, o) {
-  const lg = c.createRadialGradient(140, 70, 10, 100, 130, 180);
-  lg.addColorStop(0, 'rgba(255,200,140,.05)'); lg.addColorStop(1, 'rgba(0,0,0,.55)');
+  // Acabado de novela gráfica: luz cálida focal, viñeta más profunda y grano impreso.
+  // Se mantiene procedural para no introducir imágenes ni dependencias externas.
+  const lg = c.createRadialGradient(154, 54, 8, 100, 132, 196);
+  lg.addColorStop(0, 'rgba(255,211,158,.10)');
+  lg.addColorStop(.42, 'rgba(190,145,91,.035)');
+  lg.addColorStop(1, 'rgba(0,0,0,.64)');
   c.fillStyle = lg; c.fillRect(-60, -60, 320, 380);
-  c.save(); c.globalAlpha = 0.35; c.globalCompositeOperation = 'overlay'; c.fillStyle = c.createPattern(texture(), 'repeat'); c.fillRect(-60, -60, 320, 380); c.restore();
-  if (o.hurt) { c.fillStyle = 'rgba(160,20,20,.14)'; c.fillRect(-60, -60, 320, 380); }
+  // Sutil trama de impresión en las sombras; no debe competir con el rostro.
+  c.save(); c.globalAlpha = 0.22; c.globalCompositeOperation = 'multiply';
+  c.fillStyle = c.createPattern(texture(), 'repeat'); c.fillRect(-60, -60, 320, 380); c.restore();
+  // Rebote frío en el borde izquierdo para separar la silueta del hormigón.
+  const rim = c.createLinearGradient(-35, 0, 72, 0);
+  rim.addColorStop(0, 'rgba(111,151,165,.13)'); rim.addColorStop(1, 'rgba(111,151,165,0)');
+  c.fillStyle = rim; c.fillRect(-60, -60, 150, 380);
+  if (o.hurt) { c.fillStyle = 'rgba(160,20,20,.16)'; c.fillRect(-60, -60, 320, 380); }
 }
 
 const garbOf = (id, L) => {

@@ -807,6 +807,21 @@ function bakeShell(r) {
   g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 0.8;
   for (let i = 0; i < (TR === 1 ? 4 + w / 80 : TR === 2 ? 1 + w / 200 : 0); i++) { let x = g0() * w, y = 14 + g0() * 30; g.beginPath(); g.moveTo(x, y); for (let s2 = 0; s2 < 5; s2++) g.lineTo(x += (g0() - 0.5) * 12, y += 4 + g0() * 7); g.stroke(); }
   const dirt = g.createLinearGradient(0, fy - 30, 0, fy); dirt.addColorStop(0, 'rgba(30,22,14,0)'); dirt.addColorStop(1, 'rgba(30,22,14,.45)'); F(0, fy - 30, w, 30, dirt);
+  // desgaste localizado: roces, marcas de arrastre y pequeñas manchas de humedad.
+  // Se hornea con la semilla de la sala, por lo que no añade trabajo al bucle de renderizado.
+  g.save();
+  for (let i = 0; i < Math.max(5, Math.floor(w / 22)); i++) {
+    const sx = 9 + g0() * Math.max(1, w - 18), sy = fy - 4 - g0() * 23;
+    const sw = 2 + g0() * 10, sh = 0.5 + g0() * 1.8;
+    g.fillStyle = i % 3 ? 'rgba(8,7,6,.16)' : 'rgba(190,170,135,.09)';
+    g.beginPath(); g.ellipse(sx, sy, sw, sh, (g0() - 0.5) * 0.18, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < Math.max(3, Math.floor(w / 55)); i++) {
+    const sx = 8 + g0() * Math.max(1, w - 16), sy = 18 + g0() * Math.max(1, fy - 28);
+    g.strokeStyle = 'rgba(8,7,6,.24)'; g.lineWidth = 0.55;
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + (g0() - 0.5) * 7, sy + 2 + g0() * 5); g.stroke();
+  }
+  g.restore();
   // nivel de la sala: pintura y acabados (II, III) o deterioro y apaños (I)
   if (TR >= 2) { g.globalAlpha = TR === 3 ? 0.3 : 0.18; F(7, zy + 4, w - 14, fy - zy - 4, STRIPE[t] || '#888'); g.globalAlpha = 1; }
   if (TR === 3) {

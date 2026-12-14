@@ -51,8 +51,25 @@ function draw() {
     else if (o.k === 'pole') { c.fillRect(o.x, gy - o.h, 3, o.h); c.fillRect(o.x - 12, gy - o.h + 6, 27, 3); }
   }
   c.restore();
+  // velo atmosférico: separa los planos y evita que el fondo parezca una silueta plana.
+  const haze = c.createLinearGradient(0, gy - 115, 0, gy + 18);
+  haze.addColorStop(0, 'rgba(190,174,145,0)');
+  haze.addColorStop(0.72, L.night ? 'rgba(75,91,105,.08)' : 'rgba(205,184,151,.16)');
+  haze.addColorStop(1, 'rgba(20,18,16,0)');
+  c.fillStyle = haze; c.fillRect(0, gy - 115, vw, 135);
   // suelo
   c.fillStyle = pal.ground; c.fillRect(0, gy, vw, 300 - gy);
+  // textura de pavimento/tierra, determinista respecto al desplazamiento de cámara.
+  c.save(); c.globalAlpha = L.night ? 0.18 : 0.22;
+  const grainStart = -(((cam * 0.72) % 29) + 29) % 29;
+  for (let x = grainStart; x < vw + 24; x += 29) {
+    const seed = Math.abs(Math.floor((x + cam * 0.72) * 17)) % 13;
+    const yy = gy + 42 + seed * 1.45;
+    c.fillStyle = seed % 3 ? '#171715' : '#b8a58a';
+    c.fillRect(x + (seed % 5) * 1.7, yy, 2 + seed % 4, 0.8);
+    if (seed % 4 === 0) { c.strokeStyle = '#171715'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(x, yy + 5); c.lineTo(x + 5 + seed, yy + 4); c.stroke(); }
+  }
+  c.restore();
   if (L.type === 'ciudad' || L.type === 'carretera' || L.type === 'abandonada' || L.type === 'supermercado') { c.fillStyle = pal.road; c.fillRect(0, gy + 6, vw, 30); c.fillStyle = 'rgba(230,220,160,.25)'; for (let x = -((cam) % 80); x < vw; x += 80) c.fillRect(x, gy + 20, 34, 2); }
   if (L.type === 'estacion') { c.fillStyle = '#2a2622'; c.fillRect(0, gy + 14, vw, 4); c.fillRect(0, gy + 26, vw, 4); c.fillStyle = '#3a3128'; for (let x = -((cam) % 26); x < vw; x += 26) c.fillRect(x, gy + 12, 6, 20); }
   if (L.type === 'embalse') { c.fillStyle = L.night ? '#0f1a22' : '#3a5560'; c.fillRect(0, gy - 8, vw, 8); }
@@ -87,6 +104,16 @@ function draw() {
     c.restore();
     if (i === L.lead) { c.fillStyle = '#ffc857'; c.beginPath(); c.moveTo(t.x - 5, gy - 112); c.lineTo(t.x + 5, gy - 112); c.lineTo(t.x, gy - 105); c.fill(); }
   });
+  c.restore();
+  // polvo suspendido y pequeñas motas de luz: movimiento sutil, en coordenadas de pantalla.
+  c.save();
+  for (let i = 0; i < 16; i++) {
+    const px = ((i * 67 + L.t * (5 + (i % 4) * 2)) % (vw + 12)) - 6;
+    const py = 58 + ((i * 37 + Math.sin(L.t * 0.7 + i) * 8) % 145);
+    c.globalAlpha = (L.night ? 0.12 : 0.075) + (i % 3) * 0.025;
+    c.fillStyle = L.night ? '#d6d0b7' : '#f0dfbd';
+    c.beginPath(); c.arc(px, py, i % 5 === 0 ? 1.15 : 0.65, 0, Math.PI * 2); c.fill();
+  }
   c.restore();
   // noche: solo se ve alrededor del grupo (más con linternas)
   if (L.night && me) {
@@ -189,7 +216,8 @@ BK.UI.openLive = (a, seed) => {
 BK.UI.liveState = () => L;
 
 /* ---------- aviso al llegar ---------- */
-BK.on('live-ready', (a) => queueModal(() => {
+BK.on('live-ready', (a) => { a._pending = true; queueModal(() => {
+  a._pending = false; a._shownT = performance.now();
   const m = BK.EXPEDITIONS.find((x) => x.id === a.id); if (!m || !BK.S.expeditions.active.includes(a)) return;
   const sp = BK.S.speed; BK.setSpeed(0);
   openModal(`<div class="wh">${BK.icon('flag', 'currentColor')}<h2>Llegada: ${esc(m.n)}</h2><button class="x" aria-label="Cerrar">×</button></div>
@@ -199,7 +227,13 @@ BK.on('live-ready', (a) => queueModal(() => {
   $('#lvAuto').onclick = () => { a.opt.live = false; closeModal(); BK.setSpeed(sp || 1); };
   $('#lvGo').onclick = () => { closeModal(); BK.setSpeed(sp || 1); BK.UI.openLive(a); };
   const x = document.querySelector('#win .x'); if (x) x.onclick = () => { a.liveAsked = false; a.liveAt = BK.S.time + 30; closeModal(); BK.setSpeed(sp || 1); };
-}));
+}); });
+
+/* si otra ventana tapó el aviso antes de elegir, se vuelve a ofrecer */
+BK.on('tick', () => {
+  if (L || !BK.S || !BK.S.expeditions || document.querySelector('#lvGo')) return;
+  for (const a of BK.S.expeditions.active) if (a.opt && a.opt.live && a.liveAsked && !a.live && !a._pending && performance.now() - (a._shownT || 0) > 4000) { BK.emit('live-ready', a); return; }
+});
 
 /* la estimación deja claro que en directo manda la escena */
 const baseOdds = BK.expOdds;

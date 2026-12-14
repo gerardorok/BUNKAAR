@@ -385,6 +385,22 @@ function drawLive(c, x, y, L, o) {
   leg(0);
   lean(() => {
     torso();
+    // microdetalle de confección: costuras, pliegues y desgaste según la prenda.
+    // Se dibuja dentro de la silueta y escala con el personaje, sin alterar su anatomía.
+    c.save();
+    const hem = ({ tee: 1.6, tank: 1.4, sweater: 3.4, labcoat: -3, coat: -3, overall: -3, hoodie: 2.6, cardigan: -2.5, shirt: -2.5, chef: 1.4, jacket: 1.8 })[top] ?? 1.6;
+    torsoPath(c, B, shY - 1, hem, top === 'sweater' ? 1.1 : top === 'jacket' ? 0.9 : 0);
+    c.clip();
+    c.strokeStyle = 'rgba(12,11,10,.30)'; c.lineWidth = 0.42;
+    if (['shirt', 'overall', 'jacket', 'labcoat', 'coat', 'cardigan'].includes(top)) {
+      c.beginPath(); c.moveTo(2.7, shY + 2); c.lineTo(2.9, hem - 1); c.stroke();
+      for (let yy = shY + 5; yy < hem - 2; yy += 5.5) { c.beginPath(); c.moveTo(2.1, yy); c.lineTo(3.5, yy + 0.3); c.stroke(); }
+    }
+    if (['tee', 'hoodie', 'sweater', 'tank'].includes(top)) {
+      c.beginPath(); c.moveTo(-B.W * 0.34, shY + 7); c.quadraticCurveTo(-B.W * 0.2, shY + 9, -B.W * 0.28, shY + 12); c.stroke();
+      c.beginPath(); c.moveTo(B.W * 0.25, hem - 7); c.quadraticCurveTo(B.W * 0.1, hem - 5, B.W * 0.2, hem - 2); c.stroke();
+    }
+    c.restore();
     head(false);
     const an = arm(0);
     if (P.prop === 'crate') { const cx2 = (an.hd[0] + armsF.hd[0]) / 2 + 1, cy2 = (an.hd[1] + armsF.hd[1]) / 2; c.beginPath(); c.rect(cx2 - 4.5, cy2 - 4, 9, 7); c.fillStyle = '#7a5a36'; c.fill(); c.lineWidth = LW; c.strokeStyle = INK; c.stroke(); line(c, [[cx2 - 4.5, cy2 - 0.5], [cx2 + 4.5, cy2 - 0.5]], 0.4, A(INK, 0.6)); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(cx2 - 4.5, cy2 - 4, 3, 7); }
