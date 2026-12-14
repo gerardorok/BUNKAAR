@@ -272,23 +272,26 @@ const I = {
 BK.icon = (k, col = 'currentColor', sw = 1.7) => `<svg viewBox="0 0 24 24" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
 
 /* ---------- Mapas ---------- */
-const IBERIA = [[-9.3,43.1],[-8.2,43.6],[-7,43.6],[-5.8,43.6],[-4.5,43.4],[-3,43.4],[-1.8,43.4],[-1.5,43.3],[0,42.7],[1.5,42.5],[3.2,42.4],[3.2,41.9],[2.2,41.4],[1,41],[.6,40.6],[0,40],[-.3,39.4],[.2,38.8],[-.5,38.3],[-.8,37.6],[-1.6,37.3],[-2.1,36.7],[-3,36.7],[-4.4,36.7],[-5.3,36.1],[-6,36.3],[-6.4,36.8],[-7.4,37.2],[-8,37],[-8.9,37],[-8.8,37.9],[-8.9,38.5],[-9.5,38.8],[-9.4,39.5],[-8.9,40.2],[-8.7,41.2],[-8.9,42.1]];
-const FRANCE = [[-1.8,43.4],[-1.3,44.5],[-1.2,46.2],[-2.2,47],[-4.5,47.9],[-4.8,48.6],[-1.5,48.7],[2,49.5],[6,49.5],[7.5,47.5],[7,45],[7.5,43.8],[6,43.1],[4.5,43.4],[3.1,43],[3.2,42.4],[1.5,42.5],[0,42.7],[-1.5,43.3]];
-const PORTUGAL = [[-8.9,42.1],[-8.2,42],[-6.2,41.6],[-6.9,41],[-6.9,40.2],[-7,39.6],[-7.3,39.4],[-7,38.9],[-7.3,38.2],[-7.5,37.2]];
-const ARAGON = [[-1,42.8],[.7,42.8],[.8,41.6],[.3,40.9],[-.6,40],[-1.6,40.1],[-1.9,40.9],[-1.8,41.6],[-1.4,42.2]];
-const CATAL = [[.7,42.8],[3.2,42.4],[3.2,41.9],[2.2,41.4],[1,41],[.6,40.6],[.3,40.9],[.8,41.6]];
+/* Valdoria (país ficticio). Coordenadas abstractas: x = «longitud», y = «latitud».
+   Altomira es la meseta interior donde está el refugio; al norte, la Cordillera de Arnés;
+   al sudeste, el Litoral de Levantina y el mar. Formas inventadas, no corresponden a ningún país real. */
+const LAND = [[-3.2,44],[3.4,44],[3.4,41.3],[2.4,41.05],[1.9,41.12],[1.45,40.95],[1.38,40.7],[1.05,40.62],[.92,40.38],[.55,40.3],[.42,40.05],[.1,39.9],[.18,39.55],[-.3,39.3],[-.85,39.1],[-1.4,38.9],[-3.2,38.9]];
+const ISLE = [[1.7,40.35],[1.95,40.42],[2.1,40.3],[1.92,40.18],[1.72,40.22]];
+const ALTOMIRA = [[-1.45,41.9],[-.9,41.98],[-.3,41.86],[.2,41.78],[.42,41.52],[.36,41.2],[.18,40.92],[.05,40.6],[-.35,40.22],[-.82,40.08],[-1.3,40.16],[-1.52,40.5],[-1.42,40.9],[-1.6,41.35]];
+const ARNES = [[-3.2,44],[3.4,44],[3.4,42.1],[2.2,42.05],[1.2,41.95],[.62,41.86],[.2,41.78],[-.3,41.86],[-.9,41.98],[-1.45,41.9],[-2.2,42.05],[-3.2,42.2]];
+const TALAMI = [[-1.7,41.86],[-1.3,41.72],[-.88,41.63],[-.55,41.58],[-.2,41.36],[.08,41.42],[.3,41.37],[.52,41.18],[.68,40.98],[.86,40.78],[1.05,40.64]];
+const PEAKS = [[-1.2,42.15],[-.6,42.2],[0,42.1],[.55,42.02],[1.1,42.15],[1.7,42.2],[-.3,42.4],[.85,42.42]];
+const REGION_LABELS = [['ALTOMIRA', [-1.05, 40.62]], ['CORDILLERA DE ARNÉS', [.05, 41.93]], ['LITORAL DE LEVANTINA', [.22, 40.42]], ['Río Talamí', [-1.38, 41.64]]];
 BK.PLACES = [
   { n: 'Refugio', p: [-.2, 41.0], k: 'home', o: [-44, 14] },
-  { n: 'Zaragoza · San Lázaro', p: [-.88, 41.65], k: 'target', o: [-118, -6] },
-  { n: 'Caspe', p: [-.04, 41.23], k: 'team' },
-  { n: 'Mequinenza', p: [.3, 41.37], k: 'done', o: [0, 0], quiet: 1 },
-  { n: 'Teruel', p: [-1.1, 40.34], k: 'lock' },
-  { n: 'Lleida', p: [.62, 41.62], k: 'seen', o: [6, -6] },
-  { n: 'Barcelona', p: [2.17, 41.39], k: 'faction', f: 'Brigada de Saneamiento' },
-  { n: 'Valencia', p: [-.38, 39.47], k: 'lock' },
-  { n: 'Madrid', p: [-3.7, 40.42], k: 'lock' },
-  { n: 'Marsella', p: [5.37, 43.3], k: 'lock' },
-  { n: 'Lisboa', p: [-9.14, 38.72], k: 'lock' }
+  { n: 'San Lorenzo · San Lázaro', p: [-.88, 41.65], k: 'target', o: [-118, -6] },
+  { n: 'Puente Caspio', p: [-.04, 41.23], k: 'team' },
+  { n: 'Las Tejas', p: [.3, 41.37], k: 'done', o: [0, 0], quiet: 1 },
+  { n: 'Peñalba', p: [-1.1, 40.34], k: 'lock' },
+  { n: 'Montserrat del Norte', p: [.62, 41.62], k: 'seen', o: [6, -6] },
+  { n: 'Puerto Levante', p: [2.17, 41.2], k: 'faction', f: 'Brigada de Saneamiento' },
+  { n: 'Huertas de Levantina', p: [-.2, 39.6], k: 'lock' },
+  { n: 'Puerto Albar', p: [-2.8, 39.2], k: 'lock' }
 ];
 
 BK.drawMap = function (cv, view, detail, opts) {
@@ -304,20 +307,23 @@ BK.drawMap = function (cv, view, detail, opts) {
   for (let i = 0; i < W; i += 14) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, H); c.stroke(); }
   for (let j = 0; j < H; j += 14) { c.beginPath(); c.moveTo(0, j); c.lineTo(W, j); c.stroke(); }
   const poly = (pts, fill, stroke, dash) => { c.beginPath(); pts.forEach((q, i) => { const [x, y] = P(q); i ? c.lineTo(x, y) : c.moveTo(x, y); }); if (fill) { c.closePath(); c.fillStyle = fill; c.fill(); } if (stroke) { c.setLineDash(dash || []); c.strokeStyle = stroke; c.stroke(); c.setLineDash([]); } };
-  poly(FRANCE, '#24241e', '#3a392f');
-  poly(IBERIA, '#2b2a22', '#4a473a');
-  poly(CATAL, 'rgba(110,80,60,.18)', 'rgba(200,160,120,.25)', [3, 3]);
-  poly(ARAGON, 'rgba(111,179,166,.13)', 'rgba(111,179,166,.6)', [4, 3]);
-  c.lineWidth = 1; poly(PORTUGAL, null, 'rgba(220,210,180,.35)', [5, 4]);
-  // Ebro
-  c.strokeStyle = 'rgba(90,140,170,.55)'; c.lineWidth = 1.6;
-  poly([[-3.9, 43.0], [-2.4, 42.5], [-1.6, 41.95], [-.88, 41.65], [-.2, 41.3], [.3, 41.37], [.5, 41.0], [.85, 40.72]], null, 'rgba(90,140,170,.55)');
+  poly(LAND, '#2b2a22', '#4a473a');
+  poly(ISLE, '#2b2a22', '#4a473a');
+  poly(ARNES, 'rgba(110,80,60,.18)', 'rgba(200,160,120,.25)', [3, 3]);
+  poly(ALTOMIRA, 'rgba(111,179,166,.13)', 'rgba(111,179,166,.6)', [4, 3]);
+  // cumbres de la Cordillera de Arnés
+  c.strokeStyle = 'rgba(200,170,130,.35)'; c.lineWidth = 1;
+  for (const q of PEAKS) { const [x, y] = P(q); c.beginPath(); c.moveTo(x - 6, y + 4); c.lineTo(x, y - 4); c.lineTo(x + 6, y + 4); c.stroke(); }
+  // río Talamí
+  c.lineWidth = 1.6; poly(TALAMI, null, 'rgba(90,140,170,.55)');
+  c.font = `italic 600 ${detail ? 11 : 9}px "Barlow Condensed", sans-serif`; c.fillStyle = 'rgba(200,195,170,.32)';
+  for (const [txt, q] of REGION_LABELS) { const [x, y] = P(q); c.fillText(txt, x, y); }
   // Zonas de amenaza
   const hz = (p, rad, col) => { const [x, y] = P(p); const g = c.createRadialGradient(x, y, 1, x, y, rad); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2); c.fill(); };
   const sc = W / 360;
   hz([-.88, 41.65], 34 * sc, 'rgba(200,60,45,.45)');
-  hz([-3.7, 40.42], 60 * sc, 'rgba(200,60,45,.3)');
-  hz([2.17, 41.39], 30 * sc, 'rgba(200,120,60,.3)');
+  hz([-2.8, 39.2], 60 * sc, 'rgba(200,60,45,.3)');
+  hz([2.17, 41.2], 30 * sc, 'rgba(200,120,60,.3)');
   // Niebla de guerra
   if (detail) {
     const fog = c.createRadialGradient(...P([-.2, 41.0]), 40 * sc, ...P([-.2, 41.0]), 170 * sc);
@@ -344,11 +350,6 @@ BK.drawMap = function (cv, view, detail, opts) {
     if (detail && pl.quiet) continue;
     const [ox, oy] = detail && pl.o ? pl.o : [0, 0];
     c.fillText(pl.n + (pl.k === 'team' ? ' · equipo' : ''), x + 7 + ox, y + 4 + oy);
-  }
-  if (detail) {
-    c.font = '600 13px "Barlow Condensed", sans-serif'; c.fillStyle = 'rgba(220,210,180,.32)';
-    const lab = (t, p) => { const [x, y] = P(p); c.fillText(t, x, y); };
-    lab('ESPAÑA', [-4.6, 39.4]); lab('PORTUGAL', [-8.6, 39.9]); lab('FRANCIA', [1.2, 44.6]); lab('ARAGÓN', [-1.55, 41.25]); lab('CATALUÑA', [1.2, 42.1]);
   }
 };
 })();

@@ -42,16 +42,16 @@ Prototipo jugable: [`prototype/index.html`](../prototype/index.html) · Capturas
 
 ### 1.1 El mundo
 
-Mundo real contemporáneo. El virus **Hécate** apareció como una gripe estacional agresiva en el puerto de Valencia y **evolucionó durante meses** antes del colapso:
+Mundo real contemporáneo. El virus **Hécate** apareció como una gripe estacional agresiva en el puerto de Huertas de Levantina y **evolucionó durante meses** antes del colapso:
 
 | Fase | Momento | Qué pasó |
 |---|---|---|
-| **Gripe Hécate** | Colapso · mes 0 | Fiebre alta, convulsiones. Los hospitales se saturan. Ensayos urgentes de antivirales (VR-9 en el Hospital Clínico San Lázaro, Zaragoza) |
+| **Gripe Hécate** | Colapso · mes 0 | Fiebre alta, convulsiones. Los hospitales se saturan. Ensayos urgentes de antivirales (VR-9 en el Hospital Clínico San Lázaro, San Lorenzo del Talamí) |
 | **Variante neurológica** | Mes 2 | Pérdida de lenguaje y agresividad. Reunión de emergencia de la OMS en Ginebra. Cuarentenas urbanas |
 | **Los que se levantan** | Mes 4 | Los fallecidos por Hécate se reaniman. Pánico, éxodos, ejércitos desbordados |
 | **Colapso** | Mes 6–9 | Caen la red eléctrica, las comunicaciones y los gobiernos. Silencio de radio |
 | **Los años mudos** | Años 1–3 | Grupos dispersos, comunidades violentas, primeras facciones |
-| **El refugio** | Año 3–4 | Tomasz Wójcik encuentra un búnker industrial abandonado en el Bajo Aragón. Empieza el juego |
+| **El refugio** | Año 3–4 | Tomasz Wójcik encuentra un búnker industrial abandonado en el Bajo Altomira. Empieza el juego |
 
 El contador de la partida es el **día del refugio** (la captura del prototipo es el día 412, año 4 del colapso).
 
@@ -101,11 +101,11 @@ Cada campo tiene un **estado de conocimiento**: *oculto*, *rumor*, *declarado* (
 
 ### 2.3 Ficha completa de ejemplo: Irene Valcárcel Mora
 
-**Identidad.** 41 años, mujer, española, de Zaragoza. Dice ser enfermera de urgencias. Delgada, ojeras profundas, cicatriz de quemadura en el antebrazo izquierdo que siempre tapa. Pijama sanitario verde azulado bajo un jersey de lana de hombre, dos tallas más grande. Habla bajo y rápido, con vocabulario clínico; cuando miente, se vuelve más precisa.
+**Identidad.** 41 años, mujer, valdoriana, de San Lorenzo del Talamí. Dice ser enfermera de urgencias. Delgada, ojeras profundas, cicatriz de quemadura en el antebrazo izquierdo que siempre tapa. Pijama sanitario verde azulado bajo un suéter de lana de hombre, dos tallas más grande. Habla bajo y rápido, con vocabulario clínico; cuando miente, se vuelve más precisa.
 
 **Antes del colapso.** Hija única de un ferroviario y una costurera del barrio de Delicias. Becada en Enfermería; especialización en cuidados intensivos. Casada a los 27, separada a los 36. Una hija, **Alba**. Soñaba con trabajar en cooperación internacional «cuando Alba fuera mayor». En el último año aceptó un puesto mejor pagado en la **planta 4 del Hospital Clínico San Lázaro**, dedicada a «ensayos clínicos».
 
-**Durante el colapso.** Estaba de turno de noche cuando ingresó el paciente 0417 del ensayo VR-9. En el día 31 dejó a Alba con su exmarido en Teruel «para tres días» y volvió al hospital. No volvió a verla. Pasó casi tres años con **La Cosecha**, una comunidad violenta que la protegía a cambio de que eligiera qué heridos merecían medicinas. Se marchó una noche quemando el almacén de la comunidad (la quemadura). Escuchó en la banda 7 un mensaje de Amara anunciando el refugio.
+**Durante el colapso.** Estaba de turno de noche cuando ingresó el paciente 0417 del ensayo VR-9. En el día 31 dejó a Alba con su exmarido en Peñalba «para tres días» y volvió al hospital. No volvió a verla. Pasó casi tres años con **La Cosecha**, una comunidad violenta que la protegía a cambio de que eligiera qué heridos merecían medicinas. Se marchó una noche quemando el almacén de la comunidad (la quemadura). Escuchó en la banda 7 un mensaje de Amara anunciando el refugio.
 
 **Psicología.** Competente, reservada, protectora, culpable. *Fortaleza:* sangre fría ante heridas graves. *Debilidades:* insomnio, desconfianza, no delega. *Miedo:* que alguien de su pasado la encuentre. *Fobia:* los sótanos de hospital. *Valores:* salvar al que se pueda, aunque cueste el resto. *Secreto:* trabajó en el ensayo VR-9. *Conflicto interno:* ha salvado a muchos; también eligió a quién no salvar. *Bajo presión:* se vuelve fría y táctica y puede decidir cosas terribles sin consultar.
 
@@ -118,11 +118,11 @@ Cada campo tiene un **estado de conocimiento**: *oculto*, *rumor*, *declarado* (
 | Capítulo | Se desbloquea con | Contenido | Decisión y consecuencia |
 |---|---|---|---|
 | I · La enfermera de la gasolinera | Llegada | Llega sola, miente sobre su origen, sutura a Óscar sin pulso tembloroso | — |
-| II · Alba | Conversación nocturna con Tomasz (ambos con insomnio) | Habla de su hija | Prometerle buscar a Alba abre la misión «La señal de Teruel» |
+| II · Alba | Conversación nocturna con Tomasz (ambos con insomnio) | Habla de su hija | Prometerle buscar a Alba abre la misión «La señal de Peñalba» |
 | III · La quemadura | Mateo la dibuja sin manga | Rompe el dibujo, pide perdón, insinúa un incendio | Proteger a Mateo de su reacción o pedirle explicaciones (confianza ±) |
-| IV · La Cosecha | Confianza > 60, o encontrar su brazalete rojo en la expedición al Ebro | Confiesa su pasado | **Encubrirla** (Ramiro no debe saberlo) / **llevarla a juicio en asamblea** / **expulsarla** |
+| IV · La Cosecha | Confianza > 60, o encontrar su brazalete rojo en la expedición al río Talamí | Confiesa su pasado | **Encubrirla** (Ramiro no debe saberlo) / **llevarla a juicio en asamblea** / **expulsarla** |
 | V · Planta 4, San Lázaro | Misión principal | Guía al equipo a la planta 4; dentro está «La Madre», la paciente 0417 | Destruir o entregar a Nadia los registros VR-9 |
-| VI · ¿? | Final del capítulo V | Tres finales: redención (se queda como médica del refugio), huida (se marcha a Teruel; puede volver años después), sacrificio | Afecta a Mateo, a Nadia y a la trama principal |
+| VI · ¿? | Final del capítulo V | Tres finales: redención (se queda como médica del refugio), huida (se marcha a Peñalba; puede volver años después), sacrificio | Afecta a Mateo, a Nadia y a la trama principal |
 
 ---
 
@@ -234,7 +234,7 @@ Cada llegada es un **acontecimiento narrativo** con información incompleta. Des
 
 ### 5.3 Ejemplo del prototipo: la puerta norte
 
-Cuatro personas bajo la lluvia ácida: **Marta Ibáñez** (38, dice ser maestra, habla por todos), su hija **Noa** (9), **Bilal** (≈45, «su hermano», herido de bala, no se parecen) y un **chico sin nombre** (≈17) con una mochila militar de la Brigada de Saneamiento. Infectados a dos minutos de la puerta. Amara reconoce la voz de Marta de la banda 7. Investigar revela que Bilal los salvó en Caspe y que el chico robó la mochila. Separar al grupo obliga a Lars a cerrar la puerta delante de Bilal; Marta no lo olvidará.
+Cuatro personas bajo la lluvia ácida: **Marta Ibáñez** (38, dice ser maestra, habla por todos), su hija **Noa** (9), **Bilal** (≈45, «su hermano», herido de bala, no se parecen) y un **chico sin nombre** (≈17) con una mochila militar de la Brigada de Saneamiento. Infectados a dos minutos de la puerta. Amara reconoce la voz de Marta de la banda 7. Investigar revela que Bilal los salvó en Puente Caspio y que el chico robó la mochila. Separar al grupo obliga a Lars a cerrar la puerta delante de Bilal; Marta no lo olvidará.
 
 ---
 
@@ -338,7 +338,7 @@ Mapa de Europa occidental dividido en **países → regiones → localizaciones*
 - **Amenazas** (densidad de infectados, variantes locales, jefe).
 - **Acontecimientos** propios (tormentas, hordas migratorias, emisiones de radio).
 
-Ejemplo: **Aragón** (región inicial: Refugio, Caspe, Mequinenza, Zaragoza, Teruel, Huesca) · **Cataluña** (Brigada de Saneamiento en Barcelona) · **Comunidad Valenciana** (origen del brote) · **Madrid** (zona muerta).
+Ejemplo: **Altomira** (región inicial: Refugio, Puente Caspio, Las Tejas, San Lorenzo del Talamí, Peñalba, Valdecruz) · **Litoral de Levantina (norte)** (Brigada de Saneamiento en Puerto Levante) · **Litoral de Levantina (sur)** (origen del brote) · **Puerto Albar** (zona muerta).
 
 ### 8.2 Preparación
 
@@ -363,7 +363,7 @@ El panel calcula una **probabilidad estimada de regreso** y enumera los riesgos 
 
 ### 8.4 Tipos de misión
 
-**Principales** (trama del virus) · **secundarias** (recursos, contactos) · **personales** (una persona como eje: «La señal de Teruel») · **de exploración** (abrir el mapa) · **acontecimientos especiales** (hordas, llegadas, tormentas, emisiones).
+**Principales** (trama del virus) · **secundarias** (recursos, contactos) · **personales** (una persona como eje: «La señal de Peñalba») · **de exploración** (abrir el mapa) · **acontecimientos especiales** (hordas, llegadas, tormentas, emisiones).
 
 ---
 
@@ -385,8 +385,8 @@ El panel calcula una **probabilidad estimada de regreso** y enumera los riesgos 
 
 | Jefe | Lugar | Identidad | Mecánica |
 |---|---|---|---|
-| **La Madre** | Hospital Clínico San Lázaro, Zaragoza | Paciente 0417 del ensayo VR-9. Dos metros y medio, camillas soldadas a la espalda | Llama a los infectados con un llanto; protege «a sus pacientes». La luz ultravioleta la ralentiza (investigación en el laboratorio). Irene la conoce |
-| **El Organista** | Catedral de Huesca | Un sacerdote que se encerró con sus feligreses | Toca el órgano; el sonido dirige hordas. Silenciar los tubos uno a uno |
+| **La Madre** | Hospital Clínico San Lázaro, San Lorenzo del Talamí | Paciente 0417 del ensayo VR-9. Dos metros y medio, camillas soldadas a la espalda | Llama a los infectados con un llanto; protege «a sus pacientes». La luz ultravioleta la ralentiza (investigación en el laboratorio). Irene la conoce |
+| **El Organista** | Catedral de Valdecruz | Un sacerdote que se encerró con sus feligreses | Toca el órgano; el sonido dirige hordas. Silenciar los tubos uno a uno |
 | **El Titán de Sagunto** | Altos hornos abandonados | Obrero metalúrgico fusionado con su traje térmico | Inmune al fuego; vulnerable al frío del agua |
 | **La Novia** | Presa de Ribarroja | Una mujer que espera en la presa con su vestido | Susurrante suprema: imita la voz de los seres queridos de cada participante (usa los datos de su ficha) |
 
@@ -396,10 +396,10 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 
 | Facción | Qué quiere | Relación posible |
 |---|---|---|
-| **La Cosecha** | Comunidad violenta del valle del Ebro que «cosecha» recursos y personas | Comercio forzado, guerra; Irene fue parte de ella |
-| **Brigada de Saneamiento** | Restos militares en Barcelona que «limpian» zonas, infectados y no infectados | Alianza peligrosa, información sobre Hécate |
+| **La Cosecha** | Comunidad violenta del valle del Talamí que «cosecha» recursos y personas | Comercio forzado, guerra; Irene fue parte de ella |
+| **Brigada de Saneamiento** | Restos militares en Puerto Levante que «limpian» zonas, infectados y no infectados | Alianza peligrosa, información sobre Hécate |
 | **Los Hijos del Silencio** | Culto que cree que los infectados son almas en tránsito | Pueden liberar especímenes; ofrecen refugio a los desesperados |
-| **Cooperativa del Ebro** | Agricultores y comerciantes en barcazas | Comercio de semillas, combustible y noticias |
+| **Cooperativa del Talamí** | Agricultores y comerciantes en barcazas | Comercio de semillas, combustible y noticias |
 
 ---
 
@@ -497,9 +497,10 @@ Bloque 1 y siguientes (los diseña el director creativo) · revisión de las lle
 | **0.3 · Campaña** | Progresión por bloques narrativos, decisiones persistentes, descubrimiento de personajes, relaciones dinámicas, muerte permanente con consecuencias, prólogo como tutorial, interfaz renovada |
 | **0.4 · Rediseño visual** | Retratos y figuras en estilo cómic, salas con materiales e iluminación propios, escaleras verticales, nueva ficha de personaje. Sin cambios de historia, datos ni mecánicas |
 | **0.5 · Interfaz y personajes** | Interfaz compacta para Android con desplegables y paneles plegables, distribución propia para PC con panel lateral y atajos de teclado, retratos rehechos y figuras animadas con la misma cara que el retrato. Sin cambios de historia, datos ni mecánicas |
-| **0.6 · Vida** (este) | Habitantes autónomos: horarios de sueño y comida, turnos, ayuda, conversaciones según la situación, reuniones, visitas, aficiones de su ficha, personalidad que cambia con lo vivido, emociones visibles; llegadas sin temporizador; textos en español latinoamericano. Ver [`VIDA.md`](VIDA.md) |
-| **Siguientes fases (propuestas)** | Niveles de refugio y mejoras visibles de salas · infección y mordeduras · mundo abierto con comunidades · árbol tecnológico y dificultad · país ficticio ([`PAIS-PROPUESTA.md`](PAIS-PROPUESTA.md), pendiente de aprobación) |
+| **0.6 · Vida** | Habitantes autónomos: horarios de sueño y comida, turnos, ayuda, conversaciones según la situación, reuniones, visitas, aficiones de su ficha, personalidad que cambia con lo vivido, emociones visibles; llegadas sin temporizador; textos en español latinoamericano. Ver [`VIDA.md`](VIDA.md) |
+| **0.7 · Refugio** (este) | Cuatro niveles de refugio con hitos y obra de consolidación que abren instalaciones; salas con aspecto distinto en sus niveles I, II y III; ambientación en Valdoria. Ver [`REFUGIO.md`](REFUGIO.md) |
+| **Siguientes fases (propuestas)** | Personalización estética del refugio · infección y mordeduras · mundo abierto con comunidades · árbol tecnológico y dificultad · país ficticio Valdoria ([`PAIS-PROPUESTA.md`](PAIS-PROPUESTA.md), aprobado) |
 | **Bloques 1…n** | Uno por uno, diseñados y aprobados por el director creativo |
-| *Ideas de v0.1, sin aprobar:* **Expediciones** | Mapa de Aragón jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
+| *Ideas de v0.1, sin aprobar:* **Expediciones** | Mapa de Altomira jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
 | **Vertical slice** | 15 habitantes con historia, 3 llegadas escritas, 2 facciones, primer funeral, primera asamblea |
 | **Producción** | Arte final, animación por huesos, voces (frases cortas en el idioma de origen de cada personaje), música adaptativa |

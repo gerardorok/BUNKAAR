@@ -101,13 +101,38 @@ BK.TIER = { mult: [1, 1.4, 1.8], costMult: [0, 0.8, 1.4], timeMult: [0, 1, 1.5],
 BK.EXCAVATE = { mat: 6, deepMat: 12, hours: 0.75 };
 
 /* ---------- Obras simultáneas ----------
-   No dependen de un nivel: dependen de la infraestructura (talleres operativos y Centro de mando III). */
+   Dependen de la infraestructura (talleres operativos y Centro de mando III) y del nivel IV del refugio. */
 BK.PARALLEL = (S) => {
   if (!S) return 1;
   const talleres = S.rooms.filter((r) => r.type === 'taller' && r.state === 'ok').length;
-  return 1 + Math.min(2, talleres) + (S.rooms.some((r) => r.type === 'mando' && r.tier >= 3 && r.state === 'ok') ? 1 : 0);
+  return 1 + Math.min(2, talleres) + (S.rooms.some((r) => r.type === 'mando' && r.tier >= 3 && r.state === 'ok') ? 1 : 0) + ((S.level || 1) >= 4 ? 1 : 0);
 };
-BK.TIER_REQ = [null, null, [{ built: ['taller'] }]];   // requisito extra para mejorar a nivel II / III
+BK.TIER_REQ = [null, null, [{ built: ['taller'] }, { shelter: 3 }]];   // requisito extra para mejorar a nivel II / III
+
+/* ---------- Nivel del refugio ----------
+   La progresión general del refugio. Cada nivel se gana cumpliendo hitos reales (gente, salas operativas,
+   mejoras, investigación) y pagando una obra de consolidación. Desbloquea instalaciones (campo «slv» de
+   cada sala, ver SHELTER_UNLOCK) y capacidades. La campaña sigue mandando en la historia. */
+BK.SHELTER = [
+  null,
+  { n: 'Búnker improvisado', d: 'Un búnker a medio terminar: frío, oscuro y con lo justo para pasar la noche.',
+    gives: ['Salas básicas: mando, dormitorios provisionales, almacén, pozo, generador, cocina, comedor, enfermería y taller', 'Mejoras de sala hasta el nivel II'] },
+  { n: 'Refugio estable', d: 'Las paredes aguantan, hay turnos y comida caliente. Ya no se vive al día.',
+    req: [{ pop: 6 }, { roomsOk: 6 }, { tierCount: [2, 1] }], cost: { mat: 120 }, hours: 8,
+    gives: ['Purificación de agua, esclusa, dormitorios de verdad, invernadero, armería, sala de entrenamiento, biblioteca y sala de reuniones'] },
+  { n: 'Comunidad organizada', d: 'Hay normas, oficios y gente que enseña a otra gente. El refugio funciona sin ti.',
+    req: [{ pop: 9 }, { roomsOk: 10 }, { researchCount: 3 }, { tierCount: [2, 3] }], cost: { mat: 260 }, hours: 12,
+    gives: ['Planta eléctrica, ascensor, laboratorio, comunicaciones, centro de investigación, ventilación y gran almacén', 'Mejoras de sala hasta el nivel III'] },
+  { n: 'Fortaleza subterránea', d: 'Un lugar del que otros hablan por la radio. Se puede defender y se puede crecer.',
+    req: [{ pop: 12 }, { roomsOk: 15 }, { researchCount: 6 }, { tierCount: [3, 2] }], cost: { mat: 420, ammo: 40 }, hours: 16,
+    gives: ['Banco de baterías y puesto de defensa', '+1 obra simultánea'] }
+];
+BK.SHELTER_UNLOCK = {
+  purificacion: 2, esclusa: 2, dormitorio: 2, invernadero: 2, armeria: 2, gimnasio: 2, biblioteca: 2, reuniones: 2,
+  planta: 3, ascensor: 3, laboratorio: 3, comunicaciones: 3, investigacion: 3, ventilacion: 3, almacen_g: 3,
+  baterias: 4, defensa: 4
+};
+for (const [k, v] of Object.entries(BK.SHELTER_UNLOCK)) BK.CATALOG[k].slv = v;
 
 /* ---------- Investigación ----------
    req: condiciones previas (otras investigaciones o infraestructura). hidden: solo aparece si se cumple «show». */
@@ -127,19 +152,19 @@ BK.RESEARCH = {
    Salidas al exterior a por recursos y objetos. Son gestión, no campaña: la campaña puede usarlas como objetivo.
    req: condiciones · place: lugar del mapa que se descubre · rew: botín si sale bien. */
 BK.EXPEDITIONS = [
-  { id: 'gasolinera', n: 'Gasolinera de la N-232', region: 'Bajo Aragón', place: 'gasolinera', hours: 3, risk: 1, team: [1, 3],
+  { id: 'gasolinera', n: 'Gasolinera de la Ruta 32', region: 'Bajo Altomira', place: 'gasolinera', hours: 3, risk: 1, team: [1, 3],
     d: 'Una gasolinera saqueada a media hora a pie. Puede quedar comida en el almacén y chatarra en el taller.', rew: { mat: 60, food: 25 } },
-  { id: 'chatarra', n: 'Rebuscar en Alcañiz', region: 'Bajo Aragón', place: 'alcaniz', hours: 4, risk: 1, team: [1, 3], repeat: true,
+  { id: 'chatarra', n: 'Rebuscar en Alcarria Vieja', region: 'Bajo Altomira', place: 'alcaniz', hours: 4, risk: 1, team: [1, 3], repeat: true,
     req: [{ expedition: 'gasolinera' }], d: 'Recolección por los barrios del sur. Repetible.', rew: { mat: 40, food: 12 } },
-  { id: 'caspe', n: 'Polígono industrial de Caspe', region: 'Aragón', place: 'caspe', hours: 6, risk: 2, team: [2, 4],
+  { id: 'caspe', n: 'Polígono industrial de Puente Caspio', region: 'Altomira', place: 'caspe', hours: 6, risk: 2, team: [2, 4],
     req: [{ built: ['taller'] }], d: 'Naves industriales con maquinaria intacta. Corredores en la zona. Hacen falta herramientas para desmontar.', rew: { mat: 90, items: { componentes: 2 } } },
-  { id: 'instituto', n: 'Instituto de Alcañiz', region: 'Bajo Aragón', place: 'alcaniz', hours: 5, risk: 2, team: [2, 4],
+  { id: 'instituto', n: 'Instituto de Alcarria Vieja', region: 'Bajo Altomira', place: 'alcaniz', hours: 5, risk: 2, team: [2, 4],
     req: [{ expedition: 'chatarra' }], d: 'El laboratorio de ciencias quedó cerrado con llave.', rew: { med: 6, research: 10, items: { equipo: 1 } } },
-  { id: 'desguace', n: 'Desguace de la carretera de Teruel', region: 'Aragón', place: 'desguace', hours: 6, risk: 2, team: [2, 4],
+  { id: 'desguace', n: 'Desguace de la carretera de Peñalba', region: 'Altomira', place: 'desguace', hours: 6, risk: 2, team: [2, 4],
     req: [{ built: ['taller'] }, { pop: 7 }], d: 'Un desguace con montacargas y grúas. Ideal para un motor de ascensor.', rew: { mat: 70, items: { motor: 1 } } },
-  { id: 'repetidor', n: 'Repetidor de la sierra', region: 'Aragón', place: 'repetidor', hours: 8, risk: 3, team: [2, 4],
+  { id: 'repetidor', n: 'Repetidor de la sierra', region: 'Altomira', place: 'repetidor', hours: 8, risk: 3, team: [2, 4],
     req: [{ built: ['armeria'] }], d: 'Un repetidor en lo alto de la sierra. Susurrantes en el bosque: conviene ir armados.', rew: { items: { antena: 1 }, ammo: 30 } },
-  { id: 'mequinenza', n: 'Embalse de Mequinenza', region: 'Aragón', place: 'mequinenza', hours: 8, risk: 3, team: [2, 4],
+  { id: 'mequinenza', n: 'Embalse de Las Tejas', region: 'Altomira', place: 'mequinenza', hours: 8, risk: 3, team: [2, 4],
     req: [{ person: 'nadia' }], d: 'Ahogados en el agua. Nadia quiere capturar un espécimen vivo.', rew: { food: 40, med: 4 }, flag: { k7: 'nadia' } }
 ];
 BK.APPROACHES = [{ n: 'Sigilo', m: 6 }, { n: 'Asalto', m: -4, ammo: 30 }, { n: 'Negociar', m: 0 }];
@@ -147,15 +172,15 @@ BK.APPROACHES = [{ n: 'Sigilo', m: 6 }, { n: 'Asalto', m: -4, ammo: 30 }, { n: '
 /* ---------- Lugares del mapa (coordenadas lon/lat) ---------- */
 BK.MAP_PLACES = {
   refugio: { n: 'Refugio', p: [-.13, 41.05], k: 'home', known: true, o: [-52, 14] },
-  gasolinera: { n: 'Gasolinera N-232', p: [-.05, 41.12], o: [2, -8] },
-  alcaniz: { n: 'Alcañiz', p: [-.13, 41.0], o: [6, 14] },
-  caspe: { n: 'Caspe', p: [-.04, 41.23] },
+  gasolinera: { n: 'Gasolinera Ruta 32', p: [-.05, 41.12], o: [2, -8] },
+  alcaniz: { n: 'Alcarria Vieja', p: [-.13, 41.0], o: [6, 14] },
+  caspe: { n: 'Puente Caspio', p: [-.04, 41.23] },
   desguace: { n: 'Desguace', p: [-.6, 40.75] },
   repetidor: { n: 'Repetidor', p: [-.45, 40.9] },
-  mequinenza: { n: 'Mequinenza', p: [.3, 41.37] },
-  zaragoza: { n: 'Zaragoza', p: [-.88, 41.65] },
-  teruel: { n: 'Teruel', p: [-1.1, 40.34] },
-  lleida: { n: 'Lleida', p: [.62, 41.62] }
+  mequinenza: { n: 'Las Tejas', p: [.3, 41.37] },
+  zaragoza: { n: 'San Lorenzo del Talamí', p: [-.88, 41.65] },
+  teruel: { n: 'Peñalba', p: [-1.1, 40.34] },
+  lleida: { n: 'Montserrat del Norte', p: [.62, 41.62] }
 };
 
 /* ---------- Amenazas al refugio (sistema, no campaña) ---------- */
@@ -174,11 +199,11 @@ BK.START = {
 
 /* Nuevas personas (grupo de la puerta norte) */
 BK.PEOPLE.push(
-  { id: 'marta', name: 'Marta', surname: 'Ibáñez', age: 38, gender: 'Mujer', nat: 'Española', origin: 'Caspe, España', job: 'Maestra (según ella)', role: 'Recién llegada', importance: 'Recurrente',
+  { id: 'marta', name: 'Marta', surname: 'Ibáñez', age: 38, gender: 'Mujer', nat: 'Valdoriana', origin: 'Puente Caspio, Valdoria', job: 'Maestra (según ella)', role: 'Recién llegada', importance: 'Recurrente',
     look: { skin: '#dcae8e', hair: '#3a2418', hs: 'long', shirt: '#6a5048', pants: '#33302c', acc: [] }, psych: 'Alerta', status: 'Protege a Noa', skills: { combate: 3, inteligencia: 7, liderazgo: 6, medicina: 2, ingenieria: 2, negociacion: 8, exploracion: 4, investigacion: 4 } },
-  { id: 'noa', name: 'Noa', surname: 'Ibáñez', age: 9, gender: 'Niña', nat: 'Española', origin: 'Caspe, España', job: 'Niña', role: 'Menor', importance: 'Secundario', child: true,
+  { id: 'noa', name: 'Noa', surname: 'Ibáñez', age: 9, gender: 'Niña', nat: 'Valdoriana', origin: 'Puente Caspio, Valdoria', job: 'Niña', role: 'Menor', importance: 'Secundario', child: true,
     look: { skin: '#e5b998', hair: '#3a2418', hs: 'ponytail', shirt: '#b0703a', pants: '#3a3540', acc: [] }, psych: 'Asustada', status: 'Con su radio de juguete', skills: { combate: 0, inteligencia: 5, liderazgo: 0, medicina: 0, ingenieria: 0, negociacion: 2, exploracion: 1, investigacion: 1 } },
-  { id: 'bilal', name: 'Bilal', surname: 'Nasser', age: 45, gender: 'Hombre', nat: 'Libanesa', origin: 'Beirut · Zaragoza', job: 'Taxista', role: 'Recién llegado', importance: 'Secundario',
+  { id: 'bilal', name: 'Bilal', surname: 'Nasser', age: 45, gender: 'Hombre', nat: 'Libanesa', origin: 'Beirut · San Lorenzo del Talamí', job: 'Taxista', role: 'Recién llegado', importance: 'Secundario',
     look: { skin: '#a97a58', hair: '#1a1a1a', hs: 'buzz', shirt: '#3c4a52', pants: '#2a2a2a', acc: ['beard'] }, psych: 'Dolorido', status: 'Herida de bala', skills: { combate: 5, inteligencia: 5, liderazgo: 4, medicina: 2, ingenieria: 4, negociacion: 6, exploracion: 7, investigacion: 2 } },
   { id: 'chico', name: 'El chico', surname: '', age: 17, gender: 'Hombre', nat: '¿?', origin: '¿?', job: '¿?', role: 'Recién llegado', importance: 'Secundario',
     look: { skin: '#d0a080', hair: '#111', hs: 'hood', shirt: '#2f3a2f', pants: '#252a25', acc: [] }, psych: 'Mudo', status: 'No habla', skills: { combate: 6, inteligencia: 6, liderazgo: 1, medicina: 1, ingenieria: 3, negociacion: 1, exploracion: 8, investigacion: 2 } }
@@ -191,7 +216,7 @@ BK.CHATTER = [
   { who: ['yusuf', 'samira'], lines: [['yusuf', 'Comino, hija. Sin comino no hay alma.'], ['samira', 'No queda comino, papá.']] },
   { who: ['lucia', 'mateo'], lines: [['lucia', 'Mateo, ¿qué dibujas?'], ['mateo', 'Nada.'], ['lucia', '¿Me lo enseñas luego?']] },
   { who: ['irene', 'tomasz'], lines: [['tomasz', '¿Tampoco duermes?'], ['irene', 'Juega. Te toca mover.']] },
-  { who: ['irene', 'nadia'], lines: [['nadia', 'Yo te he visto antes. En Zaragoza.'], ['irene', 'Te equivocas.']] },
+  { who: ['irene', 'nadia'], lines: [['nadia', 'Yo te he visto antes. En San Lorenzo del Talamí.'], ['irene', 'Te equivocas.']] },
   { who: ['tomasz', 'mateo'], lines: [['tomasz', 'Así no, muchacho. Suelda despacio.'], ['mateo', '¿Así?'], ['tomasz', 'Mejor.']] },
   { who: ['hana'], lines: [['hana', 'Ganbatte, pequeñas. Crezcan.']] },
   { who: ['raul'], lines: [['raul', '…¿Oyeron eso? Viene de abajo.']] }

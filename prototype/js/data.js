@@ -7,8 +7,8 @@ window.BK = window.BK || {};
    act: walk | work | sit | sleep | talk | patient | guard | elevator  */
 BK.PEOPLE = [
   {
-    id: 'irene', name: 'Irene', surname: 'Valcárcel Mora', age: 41, gender: 'Mujer', nat: 'Española',
-    origin: 'Zaragoza, España', job: 'Enfermera (según ella)', role: 'Enfermería', importance: 'Protagonista',
+    id: 'irene', name: 'Irene', surname: 'Valcárcel Mora', age: 41, gender: 'Mujer', nat: 'Valdoriana',
+    origin: 'San Lorenzo del Talamí, Valdoria', job: 'Enfermera (según ella)', role: 'Enfermería', importance: 'Protagonista',
     room: 'enfermeria', act: 'work', at: 0.62, arrived: 'Día 377',
     look: { skin: '#d9a98a', hair: '#3b2a22', hs: 'bun', shirt: '#6f8f93', pants: '#3d4a52', coat: null, acc: ['scar'] },
     appearance: 'Delgada, ojeras profundas, una cicatriz de quemadura en el antebrazo izquierdo que tapa siempre con la manga.',
@@ -32,10 +32,10 @@ BK.PEOPLE = [
       { id: 'mateo', type: 'Afecto', v: 55, note: 'Le recuerda a su hija. Le cura las manos cortadas del taller.' }
     ],
     chapters: [
-      { t: 'I · La enfermera de la gasolinera', open: true, text: 'Llegó sola, a pie, con un botiquín de campaña perfectamente ordenado y una mentira pequeña: dijo que venía de Huesca. En su primera noche suturó a Óscar a la luz de una linterna sin que le temblara el pulso.' },
-      { t: 'II · Alba', open: true, text: 'En una conversación con Tomasz, a las 4 de la madrugada, habló de su hija. Alba tenía 12 años en el primer brote. Irene la dejó con su exmarido en Teruel «para tres días». Fue la última vez.' },
+      { t: 'I · La enfermera de la gasolinera', open: true, text: 'Llegó sola, a pie, con un botiquín de campaña perfectamente ordenado y una mentira pequeña: dijo que venía de Valdecruz. En su primera noche suturó a Óscar a la luz de una linterna sin que le temblara el pulso.' },
+      { t: 'II · Alba', open: true, text: 'En una conversación con Tomasz, a las 4 de la madrugada, habló de su hija. Alba tenía 12 años en el primer brote. Irene la dejó con su exmarido en Peñalba «para tres días». Fue la última vez.' },
       { t: 'III · La quemadura', open: true, text: 'Mateo dibujó a Irene sin manga. Ella rompió el dibujo. Después le pidió perdón y le contó que la quemadura se la hizo «apagando un incendio en un lugar donde no debía estar».' },
-      { t: 'IV · La Cosecha', open: false, hint: 'Ganar su confianza (>60) o encontrar su brazalete en la expedición al Ebro.' },
+      { t: 'IV · La Cosecha', open: false, hint: 'Ganar su confianza (>60) o encontrar su brazalete en la expedición al río Talamí.' },
       { t: 'V · Planta 4, San Lázaro', open: false, hint: 'Misión principal: «Lo que quedó en San Lázaro».' },
       { t: 'VI · ¿?', open: false, hint: 'Depende de cómo termine el capítulo V.' }
     ],
@@ -45,14 +45,14 @@ BK.PEOPLE = [
       { n: 'Brazalete rojo de tela', d: '—', found: false },
       { n: 'Grabación de voz', d: '—', found: false }
     ],
-    missions: [{ n: 'Lo que quedó en San Lázaro', s: 'Disponible' }, { n: 'La señal de Teruel', s: 'Bloqueada' }],
+    missions: [{ n: 'Lo que quedó en San Lázaro', s: 'Disponible' }, { n: 'La señal de Peñalba', s: 'Bloqueada' }],
     timeline: [
       { d: 'Colapso · día 0', t: 'Turno de noche en el Hospital Clínico San Lázaro. Ingresa el paciente 0417.' },
-      { d: 'Colapso · día 31', t: 'Deja a Alba con su padre en Teruel «para tres días».' },
+      { d: 'Colapso · día 31', t: 'Deja a Alba con su padre en Peñalba «para tres días».' },
       { d: 'Años 1–3', t: 'Laguna. Ella dice que «vagó». Otros dicen otra cosa.' },
       { d: 'Refugio · día 377', t: 'Llega al refugio. Aceptada con condiciones.' },
       { d: 'Refugio · día 401', t: 'Salva la pierna de Óscar tras la emboscada del polígono.' },
-      { d: 'Refugio · día 412', t: 'Evita responder a Nadia sobre Zaragoza.' }
+      { d: 'Refugio · día 412', t: 'Evita responder a Nadia sobre San Lorenzo del Talamí.' }
     ]
   },
   {
@@ -61,7 +61,7 @@ BK.PEOPLE = [
     room: 'lab', act: 'work', at: 0.66, arrived: 'Día 290',
     look: { skin: '#f0cdb8', hair: '#d8c290', hs: 'short', shirt: '#55606a', pants: '#2f3438', coat: '#d9dcd6', acc: ['glasses'] },
     appearance: 'Alta, pelo rubio cortado a cuchillo, manos agrietadas de lejía.', clothes: 'Bata de laboratorio remendada con cinta americana.',
-    voice: 'Español correcto con acento nórdico; frases cortas; humor muy seco.',
+    voice: 'Habla bien español, con acento nórdico; frases cortas; humor muy seco.',
     traits: ['Brillante', 'Obsesiva', 'Honesta', 'Fría'], strengths: 'Entiende el virus mejor que nadie vivo en 300 km.', weaknesses: 'Antepone el estudio a las personas.',
     fears: 'Morir antes de terminar.', phobia: 'Ninguna declarada.', values: 'La verdad, aunque destruya.', beliefs: 'Luterana no practicante.',
     aspiration: 'Una vacuna. O al menos, entender por qué K-7 no la mira como a los demás.', secret: 'Lleva 3 semanas exponiéndose a muestras de K-7 sin protección para medir su reacción.',
@@ -71,13 +71,13 @@ BK.PEOPLE = [
     psych: 'Obsesión', status: 'Concentrada',
     relations: [{ id: 'irene', type: 'Sospecha', v: -35, note: 'Está segura de haberla visto en San Lázaro.' }, { id: 'hana', type: 'Respeto', v: 40, note: 'Comparten el café de achicoria y el silencio.' }],
     chapters: [
-      { t: 'I · La científica del ferry', open: true, text: 'Llegó en un grupo que huía de Barcelona por la costa. Pidió un microscopio antes que una cama.' },
-      { t: 'II · K-7', open: true, text: 'Capturó ella misma al espécimen K-7 en la expedición a Mequinenza. K-7 lleva un anillo de casada.' },
+      { t: 'I · La científica del ferry', open: true, text: 'Llegó en un grupo que huía de Puerto Levante por la costa. Pidió un microscopio antes que una cama.' },
+      { t: 'II · K-7', open: true, text: 'Capturó ella misma al espécimen K-7 en la expedición a Las Tejas. K-7 lleva un anillo de casada.' },
       { t: 'III · La reunión de Ginebra', open: false, hint: 'Descifrar su cuaderno en el Centro de investigación.' }
     ],
     memories: [{ n: 'Cuaderno de campo', d: 'Notas en sueco. Un nombre se repite: «San Lázaro».', found: true }],
     missions: [{ n: 'Muestras de la variante Bilis', s: 'Disponible' }],
-    timeline: [{ d: 'Colapso · mes 2', t: 'Asiste en Ginebra a la reunión de emergencia de la OMS.' }, { d: 'Refugio · día 290', t: 'Llega al refugio.' }, { d: 'Refugio · día 333', t: 'Captura a K-7 en Mequinenza.' }]
+    timeline: [{ d: 'Colapso · mes 2', t: 'Asiste en Ginebra a la reunión de emergencia de la OMS.' }, { d: 'Refugio · día 290', t: 'Llega al refugio.' }, { d: 'Refugio · día 333', t: 'Captura a K-7 en Las Tejas.' }]
   },
   {
     id: 'tomasz', name: 'Tomasz', surname: 'Wójcik', age: 58, gender: 'Hombre', nat: 'Polaca',
@@ -99,8 +99,8 @@ BK.PEOPLE = [
     missions: [{ n: 'Turbina de Ribarroja', s: 'Bloqueada' }], timeline: [{ d: 'Colapso · día 9', t: 'Última llamada con Ewa, en Katowice.' }, { d: 'Refugio · día 1', t: 'Encuentra el búnker abandonado.' }, { d: 'Refugio · día 12', t: 'Enciende el generador.' }]
   },
   {
-    id: 'mateo', name: 'Mateo', surname: 'Ferrer Solís', age: 16, gender: 'Hombre', nat: 'Española',
-    origin: 'Lleida, España', job: 'Estudiante', role: 'Aprendiz de taller', importance: 'Protagonista',
+    id: 'mateo', name: 'Mateo', surname: 'Ferrer Solís', age: 16, gender: 'Hombre', nat: 'Valdoriana',
+    origin: 'Montserrat del Norte, Valdoria', job: 'Estudiante', role: 'Aprendiz de taller', importance: 'Protagonista',
     room: 'biblio', act: 'sit', at: 0.55, arrived: 'Día 140',
     look: { skin: '#e2b08c', hair: '#1f1a17', hs: 'messy', shirt: '#8a3b2e', pants: '#3a4150', coat: null, acc: ['hoodie'] },
     appearance: 'Flaco, pelo en los ojos, dedos manchados de grafito.', clothes: 'Sudadera granate con la capucha rota.',
@@ -118,7 +118,7 @@ BK.PEOPLE = [
     missions: [{ n: 'Lo que hay detrás de la Sección C', s: 'Oculta' }], timeline: [{ d: 'Colapso · día 20', t: 'Pierde a su padre. No recuerda cómo.' }, { d: 'Refugio · día 140', t: 'Llega con su madre.' }, { d: 'Refugio · día 410', t: 'Ve morir a Sergio Leal en el pozo del ascensor.' }]
   },
   {
-    id: 'lucia', name: 'Lucía', surname: 'Solís Bru', age: 44, gender: 'Mujer', nat: 'Española', origin: 'Lleida, España', job: 'Profesora de historia', role: 'Biblioteca', importance: 'Recurrente',
+    id: 'lucia', name: 'Lucía', surname: 'Solís Bru', age: 44, gender: 'Mujer', nat: 'Valdoriana', origin: 'Montserrat del Norte, Valdoria', job: 'Profesora de historia', role: 'Biblioteca', importance: 'Recurrente',
     room: 'biblio', act: 'work', at: 0.2, arrived: 'Día 140',
     look: { skin: '#e8bc9b', hair: '#5a3a26', hs: 'long', shirt: '#5f6d4a', pants: '#2e2c2a', coat: '#7b6a55', acc: ['glasses'] },
     appearance: 'Pelo largo con canas, lentes pegados con cinta adhesiva.', clothes: 'Cárdigan marrón y pañuelo.', voice: 'Pausada, didáctica.',
@@ -129,7 +129,7 @@ BK.PEOPLE = [
     relations: [{ id: 'mateo', type: 'Hijo', v: 90, note: '' }], chapters: [{ t: 'I · La profesora', open: true, text: 'Organizó la primera asamblea del refugio con una pizarra y tiza de yeso.' }], memories: [], missions: [], timeline: []
   },
   {
-    id: 'ramiro', name: 'Ramiro', surname: 'Castell Ugarte', age: 52, gender: 'Hombre', nat: 'Española', origin: 'Tudela, España', job: 'Ex guardia civil', role: 'Jefe de seguridad', importance: 'Recurrente',
+    id: 'ramiro', name: 'Ramiro', surname: 'Castell Ugarte', age: 52, gender: 'Hombre', nat: 'Valdoriana', origin: 'Ribera Baja, Valdoria', job: 'Ex guardia civil', role: 'Jefe de seguridad', importance: 'Recurrente',
     room: 'armeria', act: 'talk', at: 0.4, dir: 1, arrived: 'Día 30',
     look: { skin: '#cfa07e', hair: '#2b2b2b', hs: 'buzz', shirt: '#3f4a3a', pants: '#2a2e2a', coat: null, acc: ['moustache', 'holster'] },
     appearance: 'Bigote, espalda recta, cojea de la pierna derecha.', clothes: 'Camisa verde oliva sin insignias.', voice: 'Seco, frases imperativas.',
@@ -137,10 +137,10 @@ BK.PEOPLE = [
     fears: 'El caos.', phobia: 'Ninguna.', values: 'Orden, ley, jerarquía.', beliefs: 'Católico.', aspiration: 'Que el refugio sea un cuartel.', secret: 'Esconde una pistola fuera del inventario.',
     conflict: 'Diego le recuerda a todos los que detuvo.', extreme: 'Usa la fuerza.', skills: { combate: 8, inteligencia: 6, liderazgo: 7, medicina: 3, ingenieria: 2, negociacion: 4, exploracion: 6, investigacion: 4 },
     needs: { hambre: 60, sed: 58, sueno: 64, higiene: 70, salud: 72, estres: 68, moral: 50, social: 40, privacidad: 55, seguridad: 30, pertenencia: 55 }, psych: 'Irritable', status: 'Discutiendo',
-    relations: [{ id: 'diego', type: 'Rivalidad', v: -62, note: 'La llave del arsenal.' }], chapters: [{ t: 'I · El último agente', open: true, text: 'Mantuvo un control de carretera en Tudela 19 días después de que dejaran de contestar por radio.' }], memories: [], missions: [], timeline: []
+    relations: [{ id: 'diego', type: 'Rivalidad', v: -62, note: 'La llave del arsenal.' }], chapters: [{ t: 'I · El último agente', open: true, text: 'Mantuvo un control de carretera en Ribera Baja 19 días después de que dejaran de contestar por radio.' }], memories: [], missions: [], timeline: []
   },
   {
-    id: 'diego', name: 'Diego', surname: '«Gancho» Arribas', age: 38, gender: 'Hombre', nat: 'Española', origin: 'Valencia, España', job: 'Mecánico · ex presidiario', role: 'Taller', importance: 'Recurrente',
+    id: 'diego', name: 'Diego', surname: '«Gancho» Arribas', age: 38, gender: 'Hombre', nat: 'Valdoriana', origin: 'Huertas de Levantina, Valdoria', job: 'Mecánico · ex presidiario', role: 'Taller', importance: 'Recurrente',
     room: 'armeria', act: 'talk', at: 0.62, dir: -1, arrived: 'Día 88',
     look: { skin: '#c48f6a', hair: '#151515', hs: 'cap', shirt: '#6b6f72', pants: '#30343a', coat: null, acc: ['tattoo'] },
     appearance: 'Brazos tatuados, gorra grasienta.', clothes: 'Camiseta de tirantes y pantalón cargo.', voice: 'Rápido, sarcástico, generoso con los críos.',
@@ -148,10 +148,10 @@ BK.PEOPLE = [
     fears: 'Volver a estar encerrado.', phobia: 'Las celdas (la esclusa le provoca ataques).', values: 'Lealtad entre iguales.', beliefs: 'Ninguna.', aspiration: 'Un taller propio. Una familia.', secret: 'Pasó la cuarentena de la esclusa con un ataque de pánico que nadie vio.',
     conflict: 'Ramiro.', extreme: 'Explota.', skills: { combate: 6, inteligencia: 6, liderazgo: 4, medicina: 2, ingenieria: 8, negociacion: 5, exploracion: 7, investigacion: 2 },
     needs: { hambre: 50, sed: 48, sueno: 60, higiene: 30, salud: 80, estres: 72, moral: 45, social: 62, privacidad: 50, seguridad: 50, pertenencia: 40 }, psych: 'Tenso', status: 'Discutiendo',
-    relations: [{ id: 'ramiro', type: 'Rivalidad', v: -62, note: '' }, { id: 'mateo', type: 'Amistad', v: 50, note: 'Le deja usar la moto.' }], chapters: [{ t: 'I · Gancho', open: true, text: 'Salió de Picassent el día que abrieron todas las puertas. No sabe si fue un indulto o un abandono.' }], memories: [], missions: [], timeline: []
+    relations: [{ id: 'ramiro', type: 'Rivalidad', v: -62, note: '' }, { id: 'mateo', type: 'Amistad', v: 50, note: 'Le deja usar la moto.' }], chapters: [{ t: 'I · Gancho', open: true, text: 'Salió de Picachos el día que abrieron todas las puertas. No sabe si fue un indulto o un abandono.' }], memories: [], missions: [], timeline: []
   },
   {
-    id: 'hana', name: 'Hana', surname: 'Sato', age: 67, gender: 'Mujer', nat: 'Japonesa', origin: 'Kioto, Japón · vivía en Barcelona', job: 'Botánica jubilada', role: 'Invernadero', importance: 'Recurrente',
+    id: 'hana', name: 'Hana', surname: 'Sato', age: 67, gender: 'Mujer', nat: 'Japonesa', origin: 'Kioto, Japón · vivía en Puerto Levante', job: 'Botánica jubilada', role: 'Invernadero', importance: 'Recurrente',
     room: 'invernadero', act: 'work', at: 0.3, arrived: 'Día 290',
     look: { skin: '#ecc9a8', hair: '#c9c6c0', hs: 'bob', shirt: '#7c8a5a', pants: '#3b3a33', coat: null, acc: ['apron'] },
     appearance: 'Menuda, pelo blanco, sombrero de paja colgado a la espalda.', clothes: 'Delantal de jardinera.', voice: 'Habla a las plantas en japonés.',
@@ -173,40 +173,40 @@ BK.PEOPLE = [
   },
   { id: 'samira', name: 'Samira', surname: 'Haddad', age: 19, gender: 'Mujer', nat: 'Francesa', origin: 'Marsella, Francia', job: 'Estudiante de enfermería', role: 'Cocina', importance: 'Secundario', room: 'cocina', act: 'work', at: 0.72,
     look: { skin: '#c99470', hair: '#1c1412', hs: 'scarf', shirt: '#7b4f5e', pants: '#2c2a30', coat: null, acc: ['apron'] }, psych: 'Estable', status: 'Pelando papas', skills: { combate: 2, inteligencia: 7, liderazgo: 3, medicina: 5, ingenieria: 2, negociacion: 5, exploracion: 3, investigacion: 4 } },
-  { id: 'oscar', name: 'Óscar', surname: 'Benítez', age: 24, gender: 'Hombre', nat: 'Española', origin: 'Getafe, España', job: 'Repartidor', role: 'Explorador', importance: 'Secundario', room: 'comedor', act: 'talk', at: 0.35, dir: 1,
+  { id: 'oscar', name: 'Óscar', surname: 'Benítez', age: 24, gender: 'Hombre', nat: 'Valdoriana', origin: 'Getares, Valdoria', job: 'Repartidor', role: 'Explorador', importance: 'Secundario', room: 'comedor', act: 'talk', at: 0.35, dir: 1,
     look: { skin: '#d6a47f', hair: '#3a2a1c', hs: 'messy', shirt: '#2f5c6e', pants: '#3a3a3a', coat: null, acc: ['bandage'] }, psych: 'Enamorado', status: 'Con Valentina', skills: { combate: 5, inteligencia: 5, liderazgo: 3, medicina: 1, ingenieria: 3, negociacion: 4, exploracion: 8, investigacion: 2 } },
-  { id: 'vale', name: 'Valentina', surname: 'Ruiz Aceves', age: 30, gender: 'Mujer', nat: 'Mexicana', origin: 'Puebla, México · Madrid', job: 'Bombera', role: 'Entrenamiento', importance: 'Secundario', room: 'comedor', act: 'talk', at: 0.52, dir: -1,
+  { id: 'vale', name: 'Valentina', surname: 'Ruiz Aceves', age: 30, gender: 'Mujer', nat: 'Mexicana', origin: 'Puebla, México · Puerto Albar', job: 'Bombera', role: 'Entrenamiento', importance: 'Secundario', room: 'comedor', act: 'talk', at: 0.52, dir: -1,
     look: { skin: '#c28c66', hair: '#1a1210', hs: 'ponytail', shirt: '#a0532e', pants: '#2b3036', coat: null, acc: [] }, psych: 'Animada', status: 'Con Óscar', skills: { combate: 7, inteligencia: 6, liderazgo: 6, medicina: 5, ingenieria: 4, negociacion: 5, exploracion: 7, investigacion: 3 } },
-  { id: 'kofi', name: 'Kofi', surname: 'Mensah', age: 40, gender: 'Hombre', nat: 'Ghanesa', origin: 'Kumasi, Ghana · Bilbao', job: 'Ingeniero hidráulico', role: 'Purificación', importance: 'Secundario', room: 'agua', act: 'work', at: 0.45,
+  { id: 'kofi', name: 'Kofi', surname: 'Mensah', age: 40, gender: 'Hombre', nat: 'Ghanesa', origin: 'Kumasi, Ghana · Bahía Gris', job: 'Ingeniero hidráulico', role: 'Purificación', importance: 'Secundario', room: 'agua', act: 'work', at: 0.45,
     look: { skin: '#6e4630', hair: '#141010', hs: 'buzz', shirt: '#2e5a78', pants: '#25282c', coat: null, acc: ['glasses'] }, psych: 'Preocupado', status: 'Cambiando filtros', skills: { combate: 3, inteligencia: 8, liderazgo: 4, medicina: 2, ingenieria: 9, negociacion: 5, exploracion: 3, investigacion: 6 } },
   { id: 'amara', name: 'Amara', surname: 'Okafor', age: 33, gender: 'Mujer', nat: 'Nigeriana-británica', origin: 'Lagos · Lisboa', job: 'Controladora aérea', role: 'Comunicaciones', importance: 'Recurrente', room: 'comms', act: 'work', at: 0.45,
     look: { skin: '#5e3b2a', hair: '#120c0a', hs: 'afro', shirt: '#4a3f5e', pants: '#26252b', coat: null, acc: ['headset'] }, psych: 'Alerta', status: 'Escuchando la banda 7', skills: { combate: 3, inteligencia: 8, liderazgo: 6, medicina: 2, ingenieria: 6, negociacion: 7, exploracion: 3, investigacion: 6 } },
-  { id: 'pau', name: 'Pau', surname: 'Roig', age: 31, gender: 'Hombre', nat: 'Española', origin: 'Girona, España', job: 'Informático', role: 'Centro de mando', importance: 'Secundario', room: 'mando', act: 'work', at: 0.3,
+  { id: 'pau', name: 'Pau', surname: 'Roig', age: 31, gender: 'Hombre', nat: 'Valdoriana', origin: 'Santa Eulalia de Arnés, Valdoria', job: 'Informático', role: 'Centro de mando', importance: 'Secundario', room: 'mando', act: 'work', at: 0.3,
     look: { skin: '#e9c0a0', hair: '#7a4b2a', hs: 'short', shirt: '#394a5a', pants: '#2a2a2a', coat: null, acc: ['beard'] }, psych: 'Nervioso', status: 'Vigilando cámaras', skills: { combate: 3, inteligencia: 8, liderazgo: 3, medicina: 1, ingenieria: 7, negociacion: 3, exploracion: 2, investigacion: 7 } },
-  { id: 'elena', name: 'Elena', surname: 'Navarro', age: 29, gender: 'Mujer', nat: 'Española', origin: 'Teruel, España', job: 'Veterinaria', role: 'Embarazada · 7 meses', importance: 'Recurrente', room: 'dorm2', act: 'sit', at: 0.6,
+  { id: 'elena', name: 'Elena', surname: 'Navarro', age: 29, gender: 'Mujer', nat: 'Valdoriana', origin: 'Peñalba, Valdoria', job: 'Veterinaria', role: 'Embarazada · 7 meses', importance: 'Recurrente', room: 'dorm2', act: 'sit', at: 0.6,
     look: { skin: '#e2b494', hair: '#8b5a2b', hs: 'long', shirt: '#8a7a9a', pants: '#3a3540', coat: null, acc: ['pregnant'] }, psych: 'Esperanza', status: 'Descansando', skills: { combate: 2, inteligencia: 7, liderazgo: 4, medicina: 6, ingenieria: 2, negociacion: 5, exploracion: 3, investigacion: 5 } },
   { id: 'jonas', name: 'Jonas', surname: 'Becker', age: 45, gender: 'Hombre', nat: 'Alemana', origin: 'Leipzig, Alemania', job: 'Camionero', role: 'Turno de noche', importance: 'Secundario', room: 'dorm1', act: 'sleep', at: 0.18,
     look: { skin: '#e8c3a6', hair: '#b08a5a', hs: 'short', shirt: '#5a4a3a', pants: '#333', coat: null, acc: [] }, psych: 'Cansado', status: 'Durmiendo', skills: { combate: 5, inteligencia: 4, liderazgo: 3, medicina: 1, ingenieria: 5, negociacion: 3, exploracion: 6, investigacion: 1 } },
-  { id: 'ines', name: 'Inés', surname: 'Calvo', age: 27, gender: 'Mujer', nat: 'Española', origin: 'Soria, España', job: 'Atleta · fisioterapeuta', role: 'Gimnasio', importance: 'Secundario', room: 'gimnasio', act: 'work', at: 0.45,
+  { id: 'ines', name: 'Inés', surname: 'Calvo', age: 27, gender: 'Mujer', nat: 'Valdoriana', origin: 'Pinares, Valdoria', job: 'Atleta · fisioterapeuta', role: 'Gimnasio', importance: 'Secundario', room: 'gimnasio', act: 'work', at: 0.45,
     look: { skin: '#ddb091', hair: '#2a1d14', hs: 'ponytail', shirt: '#334a3a', pants: '#1e2226', coat: null, acc: [] }, psych: 'Estable', status: 'Entrenando', skills: { combate: 6, inteligencia: 5, liderazgo: 4, medicina: 4, ingenieria: 2, negociacion: 4, exploracion: 6, investigacion: 2 } },
   { id: 'raul', name: 'Raúl', surname: 'Ortega', age: 34, gender: 'Hombre', nat: 'Chilena', origin: 'Valparaíso, Chile', job: 'Minero', role: 'Excavación', importance: 'Secundario', room: 'excav', act: 'work', at: 0.55,
     look: { skin: '#c2906c', hair: '#1a1a1a', hs: 'helmet', shirt: '#6a5a3a', pants: '#34302a', coat: null, acc: [] }, psych: 'Inquieto', status: 'Oye golpes', skills: { combate: 5, inteligencia: 4, liderazgo: 3, medicina: 1, ingenieria: 6, negociacion: 2, exploracion: 5, investigacion: 1 } },
-  { id: 'bea', name: 'Beatriz', surname: 'Montes', age: 50, gender: 'Mujer', nat: 'Española', origin: 'Huesca, España', job: 'Jueza de paz', role: 'Investigación', importance: 'Secundario', room: 'investigacion', act: 'work', at: 0.5,
+  { id: 'bea', name: 'Beatriz', surname: 'Montes', age: 50, gender: 'Mujer', nat: 'Valdoriana', origin: 'Valdecruz, Valdoria', job: 'Jueza de paz', role: 'Investigación', importance: 'Secundario', room: 'investigacion', act: 'work', at: 0.5,
     look: { skin: '#e6bea0', hair: '#4b4b4b', hs: 'bob', shirt: '#5b4b3b', pants: '#2b2b2b', coat: '#d9dcd6', acc: ['glasses'] }, psych: 'Estable', status: 'Descifrando cuaderno', skills: { combate: 2, inteligencia: 9, liderazgo: 7, medicina: 1, ingenieria: 3, negociacion: 8, exploracion: 2, investigacion: 8 } },
   { id: 'guard', name: 'Lars', surname: 'Ødegaard', age: 39, gender: 'Hombre', nat: 'Noruega', origin: 'Bergen, Noruega', job: 'Pescador', role: 'Vigía de superficie', importance: 'Secundario', room: 'surface', act: 'guard', at: 0,
     look: { skin: '#eac4a8', hair: '#c88a4a', hs: 'beanie', shirt: '#4a4f3a', pants: '#2a2a2a', coat: '#3c4434', acc: ['beard', 'rifle'] }, psych: 'Alerta', status: 'Vigilando la puerta norte', skills: { combate: 7, inteligencia: 5, liderazgo: 3, medicina: 2, ingenieria: 3, negociacion: 2, exploracion: 7, investigacion: 2 } },
-  { id: 'chema', name: 'Chema', surname: 'Ruiz', age: 61, gender: 'Hombre', nat: 'Española', origin: 'Calatayud, España', job: 'Electricista', role: 'Ascensor', importance: 'Secundario', room: 'shaft', act: 'elevator', at: 0,
+  { id: 'chema', name: 'Chema', surname: 'Ruiz', age: 61, gender: 'Hombre', nat: 'Valdoriana', origin: 'Cerro Moreno, Valdoria', job: 'Electricista', role: 'Ascensor', importance: 'Secundario', room: 'shaft', act: 'elevator', at: 0,
     look: { skin: '#d8a888', hair: '#e8e4dc', hs: 'bald', shirt: '#5a5236', pants: '#2b2b2b', coat: null, acc: ['moustache'] }, psych: 'Cansado', status: 'Subiendo filtros', skills: { combate: 3, inteligencia: 5, liderazgo: 2, medicina: 1, ingenieria: 7, negociacion: 3, exploracion: 2, investigacion: 2 } },
-  { id: 'aitor', name: 'Aitor', surname: 'Etxeberria', age: 22, gender: 'Hombre', nat: 'Española', origin: 'Pamplona, España', job: 'Estudiante de Medicina', role: 'Paciente', importance: 'Secundario', room: 'enfermeria', act: 'patient', at: 0.25,
+  { id: 'aitor', name: 'Aitor', surname: 'Etxeberria', age: 22, gender: 'Hombre', nat: 'Valdoriana', origin: 'Iruñea Alta, Valdoria', job: 'Estudiante de Medicina', role: 'Paciente', importance: 'Secundario', room: 'enfermeria', act: 'patient', at: 0.25,
     look: { skin: '#e8c0a0', hair: '#4a3020', hs: 'short', shirt: '#9aa3a0', pants: '#555', coat: null, acc: ['bandage'] }, psych: 'Fiebre', status: 'Herido · fiebre 39,2', skills: { combate: 3, inteligencia: 7, liderazgo: 3, medicina: 6, ingenieria: 2, negociacion: 3, exploracion: 4, investigacion: 5 } },
-  { id: 'tizon', name: 'Tizón', surname: '', age: 4, gender: 'Perro', nat: '—', origin: 'Polígono de Plaza', job: 'Perro', role: 'De todos', importance: 'Secundario', room: 'biblio', act: 'dog', at: 0.7,
+  { id: 'tizon', name: 'Tizón', surname: '', age: 4, gender: 'Perro', nat: '—', origin: 'Polígono La Plaza', job: 'Perro', role: 'De todos', importance: 'Secundario', room: 'biblio', act: 'dog', at: 0.7,
     look: { skin: '#2a2420' }, psych: 'Feliz', status: 'Junto a Mateo', skills: { combate: 3, inteligencia: 3, liderazgo: 0, medicina: 0, ingenieria: 0, negociacion: 0, exploracion: 9, investigacion: 0 } }
 ];
 
 /* Diálogos espontáneos (pares en la misma sala) */
 BK.CHATTER = {
   armeria: [['ramiro', 'La llave se queda conmigo. Fin.'], ['diego', '¿Y quién te ha nombrado sheriff?'], ['ramiro', 'El director.'], ['diego', 'El director no está aquí abajo con nosotros.']],
-  comedor: [['oscar', 'Mañana salgo con Marco a Caspe.'], ['vale', 'Vuelve. Es una orden.'], ['oscar', '¿Desde cuándo das órdenes?'], ['vale', 'Desde ahora.']],
+  comedor: [['oscar', 'Mañana salgo con Marco a Puente Caspio.'], ['vale', 'Vuelve. Es una orden.'], ['oscar', '¿Desde cuándo das órdenes?'], ['vale', 'Desde ahora.']],
   cocina: [['yusuf', 'Comino, hermana. Sin comino no hay alma.'], ['samira', 'No queda comino desde el día 200, papá.']],
   biblio: [['lucia', 'Mateo, ¿qué dibujas?'], ['mateo', 'Nada.'], ['lucia', '¿Otra vez el ascensor?']],
   enfermeria: [['aitor', '¿Dónde aprendiste a suturar así?'], ['irene', 'Duerme, Aitor.']],

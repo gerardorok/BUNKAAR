@@ -562,7 +562,7 @@ SHEETS.shelter = () => {
   const ind = (l, v, max, txt, warn) => `<div class="ind ${warn ? 'warn' : ''}"><span>${l}</span><div><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><b>${txt}</b></div>`;
   return {
     title: 'Refugio',
-    html: `<p class="lead">Indicadores de desarrollo del refugio. <b>No son progreso de la historia</b>: la historia avanza en la Campaña.</p>
+    html: `<p class="lead">Nivel e indicadores de desarrollo del refugio. El nivel abre nuevas instalaciones; <b>la historia avanza en la Campaña</b>.</p>
       <div class="inds">
         ${ind('Población', BK.pop(), Math.max(BK.totalBeds(), BK.pop(), 1), `${BK.pop()} / ${BK.totalBeds()} camas`, BK.pop() > BK.totalBeds())}
         ${ind('Aire respirable', BK.air(), Math.max(BK.air(), BK.pop(), 1), `para ${Math.round(BK.air())}`, BK.pop() > BK.air())}
@@ -573,9 +573,9 @@ SHEETS.shelter = () => {
         ${ind('Amenaza exterior', w.threat, 10, fmt(w.threat), w.threat > 4)}
         ${ind('Guardias', guards, 4, `${guards} en Armería o Defensa`, !guards && BK.day() >= BK.THREAT.firstDay)}
       </div>
-      <div class="acts"><button class="act" id="shJobs"><b>Obras en curso (${s.jobs.length}/${BK.PARALLEL(s)})</b><span>Cuadrillas de obra simultáneas</span></button></div>
+      <div class="acts"><button class="act" id="shLvl"><b>Nivel del refugio: ${['', 'I', 'II', 'III', 'IV'][s.level || 1]} · ${esc(BK.SHELTER[s.level || 1].n)}</b><span>${(() => { const i = BK.shelterInfo(); return i.max ? 'Nivel máximo' : i.busy ? 'Consolidación en curso' : i.reqOk ? 'Listo para subir de nivel' : 'Siguiente: ' + esc(i.def.n) + ' · ' + i.reqs.filter((r) => r.ok).length + '/' + i.reqs.length + ' hitos'; })()}</span></button><button class="act" id="shJobs"><b>Obras en curso (${s.jobs.length}/${BK.PARALLEL(s)})</b><span>Cuadrillas de obra simultáneas</span></button></div>
       <h3>Registro del refugio</h3><div class="evs">${s.log.slice(0, 40).map((e) => `<div class="ev ${e.c}"><span class="h">${BK.fmtTime(e.t)}</span><div>${e.msg}</div></div>`).join('')}</div>`,
-    after(b) { $('#shJobs', b).onclick = () => openSheet('jobs'); }
+    after(b) { $('#shJobs', b).onclick = () => openSheet('jobs'); $('#shLvl', b).onclick = () => openSheet('level'); }
   };
 };
 

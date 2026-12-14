@@ -49,9 +49,9 @@ BK.registerBlock({
         { t: 'Que ningún adulto se quede sin puesto (construye otro lugar de trabajo si hace falta)', cond: { idleMax: 0 } }
       ] },
     { id: 'b0m4', n: 'La gasolinera', who: ['ramiro'], guide: true,
-      brief: 'Ramiro: «Si no salimos, acabaremos comiéndonos las latas del perro». La gasolinera de la N-232 está a media hora a pie.',
+      brief: 'Ramiro: «Si no salimos, acabaremos comiéndonos las latas del perro». La gasolinera de la Ruta 32 está a media hora a pie.',
       objectives: [
-        { t: 'Envía una expedición a la Gasolinera de la N-232', cond: { expeditionSent: 'gasolinera' }, hl: '#bar [data-p="expeditions"]' },
+        { t: 'Envía una expedición a la Gasolinera de la Ruta 32', cond: { expeditionSent: 'gasolinera' }, hl: '#bar [data-p="expeditions"]' },
         { t: 'Espera su regreso (acelera el tiempo si quieres)', cond: { expReturned: 'gasolinera' } }
       ] },
     { id: 'b0m5', n: 'Una mujer en la puerta', who: ['irene', 'ramiro'],

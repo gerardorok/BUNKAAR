@@ -204,6 +204,7 @@ const EMO_TXT = { joy: 'contento', anger: 'enojado', fear: 'con miedo', sad: 'tr
 const emoTxt = (p) => { const e = BK.emoOf && BK.emoOf(p); return e ? EMO_TXT[e] : ''; };
 const stateTxt = (p) => p.away ? (p.leaving ? 'Saliendo de expedición' : 'En expedición') : p.quarantine > S().time ? 'En cuarentena' : (p.path && p.path.length && p._act ? 'Va a: ' : '') + ((BK.lifeText && BK.lifeText(p)) || ({ work: 'Trabajando', sleep: 'Durmiendo', walk: 'Caminando', climb: 'Subiendo / bajando', patient: 'En la enfermería', idle: 'Sin tarea' }[p.state] || 'Sin tarea')).replace('Va a: ', 'De camino · ');
 
+const ROM = ['', 'I', 'II', 'III', 'IV'];
 const SHEETS = {
   /* ---- sala ---- */
   room(id) {
@@ -235,6 +236,7 @@ const SHEETS = {
       }
     }
     html += `<div class="acts">`;
+    if (r.type === 'mando') { const si = BK.shelterInfo(); html += `<button class="act" data-a="shelter"><b>Nivel del refugio: ${ROM[si.lv]}</b><span>${esc(BK.SHELTER[si.lv].n)}${si.max ? '' : si.busy ? ' · consolidación en curso' : si.reqOk ? ' · listo para subir' : ' · siguiente: ' + esc(BK.SHELTER[si.next].n)}</span></button>`; }
     const u = BK.upgradeInfo(r);
     if (u) {
       const why = r.state !== 'ok' ? 'Obra en curso' : !u.reqOk ? `Requiere: ${u.reqTxt}` : BK.jobsFree() <= 0 ? 'Sin cuadrillas libres' : '';
@@ -254,6 +256,7 @@ const SHEETS = {
         $$('.act[data-a]', b).forEach((x) => (x.onclick = () => {
           if (x.dataset.why) return toast(esc(x.dataset.why), 'bad');
           const a = x.dataset.a;
+          if (a === 'shelter') return openSheet('level');
           if (a === 'upgrade') BK.upgrade(r.id);
           if (a === 'expand') BK.expand(r.id, x.dataset.side);
           if (a === 'move') enterMove(r);
@@ -296,13 +299,35 @@ const SHEETS = {
       }
     };
   },
+  /* ---- nivel del refugio ---- */
+  level() {
+    const s = S(), i = BK.shelterInfo(), cur = BK.SHELTER[i.lv];
+    const list = BK.SHELTER.map((d, n) => !d ? '' : `<li class="${n === i.lv ? 'cur' : n < i.lv ? 'done' : ''}"><b>${ROM[n]} · ${esc(d.n)}</b>${n === i.lv ? ' <span class="tag">actual</span>' : n < i.lv ? ' <span class="tag">conseguido</span>' : ''}<small>${esc(d.gives.join(' · '))}</small></li>`).join('');
+    let next = '';
+    if (i.max) next = '<p class="lead">El refugio está en su nivel máximo.</p>';
+    else {
+      const j = s.jobs.find((x) => x.kind === 'level');
+      const why = i.busy ? 'Consolidación en curso' : !i.reqOk ? 'Faltan hitos' : !i.afford ? 'Recursos insuficientes' : BK.jobsFree() <= 0 ? 'Sin cuadrillas libres' : '';
+      next = `<h3>Siguiente: nivel ${ROM[i.next]} · ${esc(i.def.n)}</h3><p class="lead">${esc(i.def.d)}</p>
+        <ul class="chk">${i.reqs.map((r) => `<li class="${r.ok ? 'ok' : ''}">${esc(r.t)}</li>`).join('')}<li class="${i.afford ? 'ok' : ''}">Obra de consolidación: ${esc(BK.costTxt(i.def.cost))} · ${i.def.hours} h</li></ul>
+        ${j ? `<div class="prog"><div class="pl">Consolidando · <span data-live="lvj"></span></div><div class="pb"><i data-live="lvjb"></i></div></div>` : `<div class="acts"><button class="act" id="lvGo" ${why ? 'data-why="' + esc(why) + '"' : ''}><b>Consolidar el refugio</b><span>${costHTML(i.def.cost)} · ${i.def.hours} h${why ? ' · ' + esc(why) : ''}</span><em>Ocupa una cuadrilla de obra mientras dura</em></button></div>`}`;
+    }
+    return {
+      title: `Refugio <em>nivel ${ROM[i.lv]}</em>`,
+      html: `<p class="lead"><b>${esc(cur.n)}.</b> ${esc(cur.d)}</p>${next}<h3>Niveles</h3><ul class="lvl-list">${list}</ul><p class="hint">El nivel del refugio abre nuevas instalaciones y mejoras. La historia sigue avanzando por la campaña.</p>`,
+      after(b) {
+        const go = $('#lvGo', b); if (go) go.onclick = () => { if (go.dataset.why) return toast(esc(go.dataset.why), 'bad'); if (BK.levelUp().ok) openSheet('level'); };
+        live.push(() => { const j = s.jobs.find((x) => x.kind === 'level'); const e = $('[data-live="lvj"]'), bb = $('[data-live="lvjb"]'); if (!j) return; if (e) e.textContent = 'quedan ' + hrs(j.total - j.t); if (bb) bb.style.width = (j.t / j.total) * 100 + '%'; });
+      }
+    };
+  },
   /* ---- obras ---- */
   jobs() {
     const s = S(), par = BK.PARALLEL(s);
-    const rows = s.jobs.map((j, i) => { const r = j.room && BK.room(j.room); return `<div class="prog"><div class="pl">${j.kind === 'dig' ? `Excavación · ${j.cells.length} celda(s)` : `${{ build: 'Construcción', upgrade: 'Mejora', expand: 'Ampliación', move: 'Traslado' }[j.kind]} · ${esc(CAT[r.type].n)}`} · <span data-live="j${i}"></span></div><div class="pb"><i data-live="jb${i}"></i></div></div>`; }).join('');
+    const rows = s.jobs.map((j, i) => { const r = j.room && BK.room(j.room); return `<div class="prog"><div class="pl">${j.kind === 'level' ? `Consolidación del refugio · nivel ${ROM[j.to]}` : j.kind === 'dig' ? `Excavación · ${j.cells.length} celda(s)` : `${{ build: 'Construcción', upgrade: 'Mejora', expand: 'Ampliación', move: 'Traslado' }[j.kind]} · ${esc(CAT[r.type].n)}`} · <span data-live="j${i}"></span></div><div class="pb"><i data-live="jb${i}"></i></div></div>`; }).join('');
     return {
       title: `Obras <em>${s.jobs.length}/${par}</em>`,
-      html: `<p class="lead">Cuadrillas de obra simultáneas: <b>${par}</b>. Dependen de la infraestructura: +1 por cada Taller mecánico operativo (máx. 2) y +1 con el Centro de mando mejorado a III. Las obras avanzan con el tiempo de juego: acelera con ▶▶.</p>${rows || '<p class="empty">No hay obras en curso.</p>'}`,
+      html: `<p class="lead">Cuadrillas de obra simultáneas: <b>${par}</b>. Dependen de la infraestructura: +1 por cada Taller mecánico operativo (máx. 2) y +1 con el Centro de mando mejorado a III y +1 con el refugio en nivel IV. Las obras avanzan con el tiempo de juego: acelera con ▶▶.</p>${rows || '<p class="empty">No hay obras en curso.</p>'}`,
       after() { s.jobs.forEach((j, i) => live.push(() => { const e = $(`[data-live="j${i}"]`), b = $(`[data-live="jb${i}"]`); if (e) e.textContent = 'quedan ' + hrs(j.total - j.t); if (b) b.style.width = (j.t / j.total) * 100 + '%'; })); }
     };
   },
@@ -319,8 +344,8 @@ const SHEETS = {
       <button class="act danger" data-a="new"><b>Nueva partida</b><span>Borra la partida guardada</span></button>
     </div>
     ${fold('menu-keys', 'Controles y atajos', `<dl class="kv"><dt>Mover</dt><dd>Arrastra con un dedo (o el ratón / flechas)</dd><dt>Zoom</dt><dd>Pellizca con dos dedos (o rueda)</dd><dt>Seleccionar</dt><dd>Toca una sala o a una persona</dd><dt>Tiempo</dt><dd>❚❚ pausa · ▶ normal · ▶▶ rápido (×3)</dd><dt>Teclado</dt><dd>1–9 secciones · B construir · P o Espacio pausa · F rápido · M menú · +/− zoom · Esc cerrar</dd></dl>`, true, true)}
-    ${fold('menu-state', 'Estado del prototipo v0.6', `<ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
-    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li class="ok">Interfaz v0.5: distribución compacta para Android (barra lateral, recursos secundarios y secciones en desplegables, paneles plegables) y distribución propia para PC (panel lateral con supervivientes, misión fija y atajos de teclado)</li><li class="ok">Personajes v0.5: retratos en tres cuartos con luz y sombra de cómic; figuras articuladas con la misma cara que el retrato, ropa por personaje y animaciones de andar, correr, trabajar según la sala, descansar, sentarse, hablar y subir escaleras</li><li class="ok">Vida v0.6: cada habitante decide solo qué hacer (dormir según su horario, comer, trabajar en su turno, echar una mano, conversar, reunirse, visitar enfermos, aficiones de su ficha, estar a solas) según necesidades, personalidad y relaciones; conversaciones según lo que pasa en el refugio; emociones visibles en cara y cuerpo</li><li class="ok">Llegadas sin plazo: esperan en la puerta hasta que decides, y llegan más espaciadas</li><li>Pendiente (fases siguientes): niveles de refugio y salas que cambian al mejorarse, tipos de infección y mordeduras, mundo abierto con comunidades, árbol tecnológico y dificultad. País ficticio: propuesta en docs/PAIS-PROPUESTA.md, sin aplicar.</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`, false, false)}`;
+    ${fold('menu-state', 'Estado del prototipo v0.7', `<ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
+    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li class="ok">Interfaz v0.5: distribución compacta para Android (barra lateral, recursos secundarios y secciones en desplegables, paneles plegables) y distribución propia para PC (panel lateral con supervivientes, misión fija y atajos de teclado)</li><li class="ok">Personajes v0.5: retratos en tres cuartos con luz y sombra de cómic; figuras articuladas con la misma cara que el retrato, ropa por personaje y animaciones de andar, correr, trabajar según la sala, descansar, sentarse, hablar y subir escaleras</li><li class="ok">Vida v0.6: cada habitante decide solo qué hacer (dormir según su horario, comer, trabajar en su turno, echar una mano, conversar, reunirse, visitar enfermos, aficiones de su ficha, estar a solas) según necesidades, personalidad y relaciones; conversaciones según lo que pasa en el refugio; emociones visibles en cara y cuerpo</li><li class="ok">Llegadas sin plazo: esperan en la puerta hasta que decides, y llegan más espaciadas</li><li class="ok">Refugio v0.7: cuatro niveles de refugio con hitos reales y obra de consolidación que abren instalaciones; cada sala se ve distinta en sus niveles I, II y III (deteriorada, arreglada, terminada)</li><li class="ok">Ambientación: Valdoria, país ficticio, con mapa propio</li><li>Pendiente (fases siguientes): personalización estética del refugio, tipos de infección y mordeduras, mundo abierto con comunidades, árbol tecnológico y dificultad.</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`, false, false)}`;
     return {
       title: 'Menú', html,
       after(b) {
@@ -346,7 +371,7 @@ const SHEETS = {
         ${d.power ? `<dt>Energía</dt><dd>${d.power < 0 ? 'produce ' + -d.power : 'consume ' + d.power} kW</dd>` : ''}${d.slots ? `<dt>Puestos</dt><dd>${d.slots}${d.skill ? ' · capacidad: ' + SKN[d.skill] : ''}</dd>` : ''}
         ${d.benefit ? `<dt>Beneficio</dt><dd>${esc(d.benefit)}</dd>` : ''}<dt>Mejoras</dt><dd>${d.connector ? 'No se mejora' : esc(d.upgrade || 'Niveles II y III: +40 % y +80 % de rendimiento')}</dd></dl>
         <h3>Requisitos</h3><ul class="chk">${st.reqs.map((r) => `<li class="${r.ok ? 'ok' : ''}">${esc(r.t)}</li>`).join('')}<li class="${st.afford ? 'ok' : ''}">Recursos: ${esc(BK.costTxt(d.cost) || 'ninguno')}</li></ul>
-        <p class="hint">Las instalaciones no dependen de un nivel: dependen de lo que el refugio ha conseguido (investigación, otras salas, objetos de expediciones, personas con la capacidad necesaria o la campaña).</p>
+        <p class="hint">Cada instalación depende del nivel del refugio y de lo que ya se consiguió: investigación, otras salas, objetos de expediciones, personas con la capacidad necesaria o la campaña.</p>
         ${st.unlocked ? `<button class="btn pri wide" id="placeBtn">Elegir ubicación</button>` : '<p class="bad">Aún no se dan los requisitos.</p>'}`,
       after(b) { const pb = $('#placeBtn', b); if (pb) pb.onclick = () => { closeSheet(); if (!V().mode) enterBuild(); pickType(type); }; }
     };
@@ -408,6 +433,10 @@ function renderBuildBar() {
   }).join('');
   $('#cat').innerHTML = `<div class="card dig ${v.mode === 'dig' ? 'on' : ''}"><button class="cb" data-k="dig"><b>Excavar</b><span class="dim">1 celda</span><span class="cs">${costHTML({ mat: BK.EXCAVATE.mat })}/celda</span></button></div>` + cards;
   $('#bInfo').textContent = `Obras ${s.jobs.length}/${BK.PARALLEL(s)}`;
+  const si = BK.shelterInfo(), lb = $('#bLvl');
+  lb.textContent = `Refugio ${ROM[si.lv]}${si.busy ? ' · subiendo' : ''}`;
+  lb.classList.toggle('ready', !si.max && !si.busy && si.reqOk);
+  lb.onclick = () => openSheet('level');
   $$('#cat .cb').forEach((b) => (b.onclick = () => {
     const k = b.dataset.k;
     if (k !== 'dig' && !BK.typeStatus(k).unlocked) return openSheet('cat', k);
@@ -519,6 +548,14 @@ addEventListener('resize', () => { checkRotate(); BK.world.resize(); });
 $('#sheetX').onclick = closeSheet;
 $('#modal').addEventListener('click', (e) => { if (e.target === $('#modal') && !modalSticky) closeModal(); });
 $('#bExit').onclick = exitMode;
+// aviso (una vez por nivel) cuando el refugio cumple los hitos del siguiente nivel
+setInterval(() => {
+  const s = S(); if (!s || !BK.shelterInfo) return;
+  const i = BK.shelterInfo();
+  if (i.max || i.busy || !i.reqOk || s.flags['lvready_' + i.next]) return;
+  s.flags['lvready_' + i.next] = true;
+  toast(`El refugio puede subir a nivel ${ROM[i.next]}: <b>${esc(i.def.n)}</b>. Centro de mando → Nivel del refugio.`, 'good');
+}, 3000);
 $('#cOk').onclick = () => confirmFn && confirmFn();
 $('#cNo').onclick = () => { V().preview = null; V().dig = []; setConfirm(null); };
 /* atajos de teclado (PC): 1–9 secciones, B construir, P o Espacio pausa, F rápido, M menú, +/− zoom, flechas mover */

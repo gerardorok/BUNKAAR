@@ -1,7 +1,8 @@
-# Propuesta de ambientación: país ficticio
+# Ambientación: Valdoria, país ficticio
 
-> **Estado: PROPUESTA PARA APROBAR. No está aplicada en el juego.**
-> El prototipo sigue usando los lugares actuales hasta que la dirección creativa la apruebe o la corrija.
+> **Estado: APROBADA Y APLICADA en v0.7.** La dirección creativa aprobó Valdoria tal como está aquí.
+> Para las preguntas abiertas se siguieron las recomendaciones: existe el norte bilingüe y se mantienen los orígenes extranjeros reales.
+> El mapa del juego ya dibuja la geografía ficticia (Altomira, Cordillera de Arnés, Litoral de Levantina, río Talamí).
 > Esta propuesta no cambia a ninguna persona, nombre propio, edad, relación ni hecho de su historia. Solo sustituye **lugares**.
 
 ## 1. Idea general

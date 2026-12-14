@@ -3,7 +3,7 @@
 **Estado:** borrador. Está implementado y se puede jugar, pero espera la aprobación del director creativo.
 **Archivo:** `prototype/js/content/bloque0.js`
 
-Para no adelantar decisiones narrativas, este bloque solo usa hechos que ya estaban en el diseño: los cinco fundadores, que Tomasz encontró el búnker y encendió la luz, la gasolinera de la N-232 y la llegada de Irene. Sus cuatro primeras misiones son el tutorial: enseñan el juego con acciones reales y se pueden omitir.
+Para no adelantar decisiones narrativas, este bloque solo usa hechos que ya estaban en el diseño: los cinco fundadores, que Tomasz encontró el búnker y encendió la luz, la gasolinera de la Ruta 32 y la llegada de Irene. Sus cuatro primeras misiones son el tutorial: enseñan el juego con acciones reales y se pueden omitir.
 
 | | |
 |---|---|
@@ -20,7 +20,7 @@ Para no adelantar decisiones narrativas, este bloque solo usa hechos que ya esta
 | 1 | Reconocer el búnker *(tutorial)* | Cámara y recursos | Arrastrar y pellizcar · abrir un recurso | Siguiente misión |
 | 2 | Agua antes que nada *(tutorial)* | Construcción, tiempo, asignación | Construir un Pozo donde se quiera · acelerar el tiempo · asignar a alguien al pozo | Producción de agua (el pozo construido) |
 | 3 | Quién hace qué *(tutorial)* | Fichas de personajes, mejoras, puestos | Abrir una historia · mejorar una sala · que ningún adulto quede sin puesto (obliga a construir otro lugar de trabajo) | Refugio organizado; un Taller suma una cuadrilla de obra |
-| 4 | La gasolinera *(tutorial)* | Expediciones | Enviar la expedición a la Gasolinera N-232 · esperar su regreso | Botín, gasolinera en el mapa, abre «Rebuscar en Alcañiz» |
+| 4 | La gasolinera *(tutorial)* | Expediciones | Enviar la expedición a la Gasolinera Ruta 32 · esperar su regreso | Botín, gasolinera en el mapa, abre «Rebuscar en Alcarria Vieja» |
 | 5 | Una mujer en la puerta | Llegadas y decisiones | Decidir qué hacer con Irene (aceptar, investigar, cuarentena o rechazar) | Decisión registrada como `llegada_irene`. Si se acepta, Irene entra. Si se rechaza, se pierde moral y la confianza de quien le tenga aprecio. Si no se decide a tiempo, se pierde. |
 
 Al completar el bloque, la crónica registra: «La decisión sobre Irene queda registrada y la consultarán los bloques futuros». El **Bloque 1 no existe**: la pestaña Campaña lo muestra como «Pendiente de diseño».

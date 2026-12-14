@@ -14,11 +14,12 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 | [`docs/GDD.md`](docs/GDD.md) | Documento de diseño. La sección 12 describe el prototipo (v0.3; el arte de v0.4 está en ARTE.md) |
 | [`docs/ARTE.md`](docs/ARTE.md) | Sistema gráfico (v0.4 y v0.5): retratos, figuras animadas, salas y la distribución de la interfaz en Android y PC |
 | [`docs/CAMPANA.md`](docs/CAMPANA.md) | Sistema de campaña: cómo se añaden bloques, condiciones y consecuencias disponibles |
+| [`docs/REFUGIO.md`](docs/REFUGIO.md) | Niveles del refugio (v0.7) y cómo cambia cada sala al mejorarse |
 | [`docs/VIDA.md`](docs/VIDA.md) | Vida diaria de los habitantes (v0.6): rutinas, personalidad, conversaciones, emociones y llegadas sin plazo |
-| [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md) | **Propuesta de país ficticio, pendiente de aprobación (no aplicada)** |
+| [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md) | Ambientación: Valdoria, el país ficticio del juego (aprobada y aplicada en v0.7), con la tabla de lugares |
 | [`docs/BLOQUE-0-BORRADOR.md`](docs/BLOQUE-0-BORRADOR.md) | **Bloque 0 (prólogo), pendiente de aprobación del director creativo** |
 | [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas de v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
+| [`screenshots/`](screenshots) | Capturas de v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
 
 ## Jugar
 
@@ -34,11 +35,17 @@ Abre `prototype/index.html` en un navegador moderno: en el móvil Android en hor
 - **Teclado:** `1`–`9` secciones · `B` construir · `P` o `Espacio` pausa · `F` rápido · `M` menú · `+`/`−` zoom · flechas · `Esc` cerrar
 - **Menú ☰:** guardar, omitir el tutorial o mostrar sus pistas, pantalla completa, nueva partida y el estado del prototipo
 
-La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco salas y muy pocos recursos. **No hay niveles ni experiencia:** el juego avanza por una campaña narrativa en bloques de misiones, y cada decisión queda registrada para siempre. El prólogo (Bloque 0) es el tutorial: se aprende jugando y se puede omitir. Cada superviviente se descubre poco a poco, sus relaciones cambian y su muerte es permanente.
+La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco salas y muy pocos recursos. **No hay experiencia de personaje:** la historia avanza por una campaña narrativa en bloques de misiones, y cada decisión queda registrada para siempre. El refugio, en cambio, sube de nivel (I a IV) con hitos reales y abre nuevas instalaciones. El prólogo (Bloque 0) es el tutorial: se aprende jugando y se puede omitir. Cada superviviente se descubre poco a poco, sus relaciones cambian y su muerte es permanente.
 
 > **Contenido narrativo en borrador.** Solo existe el Bloque 0, pendiente de aprobación. El Bloque 1 y los siguientes los diseña el director creativo, uno por uno.
 
-Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3, v0.4 y v0.5 cargan en v0.6: los datos nuevos (compañía, emociones) se crean al cargar.
+Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.6 cargan en v0.7: los datos nuevos (compañía, emociones, nivel del refugio) se crean al cargar.
+
+## v0.7 · Niveles del refugio y Valdoria
+
+El refugio tiene cuatro niveles (Búnker improvisado → Refugio estable → Comunidad organizada → Fortaleza subterránea). Cada uno se gana con hitos reales y una obra de consolidación, y abre nuevas instalaciones. Las salas se ven distintas en cada nivel de mejora: una enfermería de catres y suero colgado de un clavo no se parece a una con lámpara quirúrgica y oxígeno. El juego transcurre en **Valdoria**, un país ficticio. Detalles en [`docs/REFUGIO.md`](docs/REFUGIO.md) y [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md).
+
+![Salas en sus niveles I, II y III](screenshots/v07-niveles.png)
 
 ## v0.6 · Vida de los habitantes
 

@@ -35,7 +35,7 @@ function newGame() {
     expeditions: { done: {}, active: [], sent: {} },
     research: { done: [], active: null, prog: {} },
     stats: { expeditions: 0, research: 0, built: 0, deaths: 0, short: false },
-    nextId: 1, cam: null, lastDay: 1
+    level: 1, nextId: 1, cam: null, lastDay: 1
   };
   for (const c of G.SEALED.cols) S.cells[G.SEALED.lvl][c] = 'sealed';
   for (const [l, c] of st.dug) S.cells[l][c] = 'dug';
@@ -88,6 +88,7 @@ function reqList(type) {
     if (q.item) { const have = S.items[q.item] || 0, free = q.once && S.flags['unlock_' + type]; out.push({ ok: free || have >= q.qty, t: `${BK.ITEMS[q.item].n} ×${q.qty} (tienes ${have})${q.once ? ' · solo la primera vez' : ''}`, item: true }); }
     else out.push({ ok: BK.cond(q), t: BK.condText(q) });
   }
+  if (d.slv) out.unshift({ ok: (S.level || 1) >= d.slv, t: BK.condText({ shelter: d.slv }), shelter: d.slv });
   if (d.unique) out.push({ ok: countType(type) === 0, t: 'Solo se puede construir una' });
   return out;
 }
@@ -167,6 +168,34 @@ BK.dig = (cells) => {
   BK.emit('dig-started', cells); changed();
   return { ok: true };
 };
+/* ---------- nivel del refugio ---------- */
+BK.shelterInfo = () => {
+  const lv = S.level || 1, next = BK.SHELTER[lv + 1];
+  if (!next) return { lv, max: true };
+  const reqs = next.req.map((q) => ({ ok: BK.cond(q), t: BK.condText(q) }));
+  const busy = S.jobs.some((j) => j.kind === 'level');
+  return { lv, next: lv + 1, def: next, reqs, reqOk: reqs.every((r) => r.ok), afford: hasRes(next.cost), busy };
+};
+BK.levelUp = () => {
+  const i = BK.shelterInfo();
+  if (i.max) return fail('El refugio ya está en su nivel máximo.');
+  if (i.busy) return fail('La consolidación ya está en marcha.');
+  if (!i.reqOk) return fail('Faltan hitos: ' + i.reqs.filter((r) => !r.ok).map((r) => r.t).join(' · '));
+  if (!i.afford) return fail('Recursos insuficientes: ' + costTxt(i.def.cost));
+  const g = jobGuard(); if (g) return fail(g);
+  pay(i.def.cost);
+  addJob('level', i.def.hours * 60, { to: i.next });
+  log('build', `Consolidación del refugio iniciada: nivel ${['', 'I', 'II', 'III', 'IV'][i.next]}, «${i.def.n}».`);
+  BK.emit('level-started', i.next); changed();
+  return { ok: true };
+};
+// partidas anteriores a los niveles: el nivel se deduce de lo que ya está construido, sin quitar nada
+BK.on('load', () => {
+  if (S.level != null) return;
+  let lv = 1;
+  for (const r of S.rooms) { lv = Math.max(lv, CAT[r.type].slv || 1); if (r.tier >= 3) lv = Math.max(lv, 3); }
+  S.level = lv;
+});
 BK.upgradeInfo = (r) => {
   const d = CAT[r.type];
   if (d.connector || r.tier >= 3 || !d.cost.mat) return null;
@@ -254,6 +283,10 @@ function finishJob(j) {
     }
     rebuild(); BK.emit('dug', j.cells);
     log('build', `Excavación terminada (${j.cells.length} celda(s)).`);
+  } else if (j.kind === 'level') {
+    S.level = j.to; const d = BK.SHELTER[j.to];
+    log('good', `El refugio sube a nivel ${['', 'I', 'II', 'III', 'IV'][j.to]}: <b>${d.n}</b>. ${d.gives.join('. ')}.`);
+    BK.emit('level-up', j.to);
   } else {
     const r = room(j.room); if (!r) return;
     const d = CAT[r.type];

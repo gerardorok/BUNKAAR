@@ -77,6 +77,10 @@ function cond(c, ctx = {}) {
   if (c.any) return c.any.some((x) => cond(x, ctx));
   if (c.not) return !cond(c.not, ctx);
   if (c.pop != null) return s.people.length >= c.pop;
+  if (c.shelter != null) return (s.level || 1) >= c.shelter;
+  if (c.roomsOk != null) return s.rooms.filter((r) => r.state === 'ok' && !CAT[r.type].connector).length >= c.roomsOk;
+  if (c.tierCount) return s.rooms.filter((r) => r.tier >= c.tierCount[0] && !CAT[r.type].connector).length >= c.tierCount[1];
+  if (c.researchCount != null) return s.research.done.length >= c.researchCount;
   if (c.built) return builtAny(c.built);
   if (c.placed) return s.rooms.some((r) => r.type === c.placed);
   if (c.builtCount) return s.rooms.filter((r) => r.type === c.builtCount[0] && r.state !== 'build').length >= c.builtCount[1];
@@ -128,6 +132,10 @@ function condText(c) {
   if (c.any) return c.any.map(condText).join(' o ');
   if (c.not) return 'No: ' + condText(c.not);
   if (c.pop != null) return `${c.pop} habitantes`;
+  if (c.shelter != null) return `Refugio de nivel ${['', 'I', 'II', 'III', 'IV'][c.shelter]}`;
+  if (c.roomsOk != null) return `${c.roomsOk} instalaciones terminadas`;
+  if (c.tierCount) return `${c.tierCount[1]} instalación${c.tierCount[1] > 1 ? 'es' : ''} mejorada${c.tierCount[1] > 1 ? 's' : ''} a nivel ${['', 'I', 'II', 'III'][c.tierCount[0]]}`;
+  if (c.researchCount != null) return `${c.researchCount} investigaciones completadas`;
   if (c.built) return 'Construido: ' + (Array.isArray(c.built) ? c.built : [c.built]).map((b) => CAT[b].n).join(' o ');
   if (c.placed) return 'Obra iniciada: ' + CAT[c.placed].n;
   if (c.builtCount) return `${c.builtCount[1]} × ${CAT[c.builtCount[0]].n}`;
