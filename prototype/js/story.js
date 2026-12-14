@@ -145,7 +145,7 @@ function condText(c) {
   if (c.expeditionSent) return 'Enviar la expedición: ' + (BK.EXPEDITIONS.find((x) => x.id === c.expeditionSent) || {}).n;
   if (c.person) return `${nm(c.person)} vive en el refugio`;
   if (c.inside) return `${nm(c.inside)} está dentro del refugio`;
-  if (c.dead) return `${nm(c.dead)} ha muerto`;
+  if (c.dead) return `${nm(c.dead)} murió`;
   if (c.rel) return `Relación ${nm(c.rel[0])}–${nm(c.rel[1])} ≥ ${c.rel[2]}`;
   if (c.trust) return `Confianza de ${nm(c.trust[0])} ≥ ${c.trust[1]}`;
   if (c.days != null) return `Día ${Math.floor(c.days) + 1}`;
@@ -195,7 +195,8 @@ BK.applyEffects = apply;
 const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 function baseRel(a, b) {
   const ra = (P[a].relations || []).find((r) => r.id === b), rb = (P[b] && (P[b].relations || []).find((r) => r.id === a));
-  return ra ? ra.v : rb ? rb.v : 0;
+  /* la relación se guarda una sola vez por pareja: si los datos dan un valor distinto a cada lado, se parte de la media */
+  return ra && rb ? (ra.v + rb.v) / 2 : ra ? ra.v : rb ? rb.v : 0;
 }
 function rel(a, b) { if (a === b) return 100; const v = ST().rel[rk(a, b)]; return v == null ? baseRel(a, b) : v; }
 function addRel(a, b, d) { if (a === b || !P[a] || !P[b]) return; ST().rel[rk(a, b)] = clamp(rel(a, b) + d, -100, 100); }
@@ -207,6 +208,7 @@ BK.trust = trust; BK.addTrust = addTrust;
 function know(id) { return (ST().know[id] = ST().know[id] || {}); }
 function psych(id, txt) { const l = (ST().psych[id] = ST().psych[id] || []); l.unshift({ t: S().time, txt }); if (l.length > 30) l.length = 30; }
 BK.psychLog = (id) => ST().psych[id] || [];
+BK.psychNote = psych;
 
 /* Perfil por secciones. Cada sección se descubre con una condición (por defecto, genérica; el personaje puede fijar la suya en data.js con reveal:{clave: condición}). */
 BK.PROFILE = [
@@ -341,8 +343,8 @@ function queueEvent(id) {
   if (e.kind === 'arrival') {
     if (st.events.arrival) { st.events.queue.push(id); return; }
     if (e.people.some((p) => present(p) || dead(p) || gone(p))) { st.events.done[id] = 'imposible'; return; }
-    const def = S().rooms.some((r) => r.type === 'defensa' && r.state === 'ok') ? 90 : 0;
-    st.events.arrival = { id, deadline: S().time + (e.window || 150) + def, investigated: false };
+    /* v0.6: sin plazo. Quien llega espera en la puerta hasta que el director decide */
+    st.events.arrival = { id, deadline: null, since: S().time, investigated: false };
     chron('arrive', e.title + '.', { event: id });
     BK.emit('arrival', e);
   } else { st.events.queue.push(id); BK.emit('story-event', e); }
@@ -358,12 +360,14 @@ function checkEvents() {
   for (const e of Object.values(BK.STORY_EVENTS)) {
     if (e.manual || st.events.done[e.id] || st.events.queue.includes(e.id) || (st.events.arrival && st.events.arrival.id === e.id)) continue;
     if (e.when && cond(e.when)) {
-      if (e.kind === 'arrival' && (st.events.arrival || S().time - (st._lastArrival || -1e9) < 240)) continue;
+      /* llegadas espaciadas: varios días entre una y otra, con margen variable */
+      if (e.kind === 'arrival' && (st.events.arrival || S().time - (st._lastArrival || -1e9) < (st._arrGap || 240))) continue;
       queueEvent(e.id);
     }
   }
   const a = st.events.arrival;
-  if (a && S().time > a.deadline) {
+  if (a && a.deadline != null && !a.timed) a.deadline = null; // partidas antiguas: se quita el plazo
+  if (a && a.deadline != null && S().time > a.deadline) {
     const e = BK.STORY_EVENTS[a.id];
     st.events.done[a.id] = 'perdida'; st.events.arrival = null; st._lastArrival = S().time;
     S()._moraleHit = (S()._moraleHit || 0) - 8;
@@ -397,8 +401,8 @@ BK.decideArrival = (choice) => {
   const st = ST(), a = st.events.arrival; if (!a) return BK.fail('No hay ninguna llegada pendiente.');
   const e = BK.STORY_EVENTS[a.id];
   if (choice === 'investigate') {
-    if (a.investigated) return BK.fail('Ya has investigado.');
-    a.investigated = true; a.deadline -= 45;
+    if (a.investigated) return BK.fail('Ya investigaste.');
+    a.investigated = true;
     for (const id of e.people) know(id).investigated = true;
     chron('story', `Se interroga en la puerta a: ${e.people.map(nm).join(', ')}.`, { event: e.id });
     BK.changed(); return { ok: true };
@@ -419,7 +423,7 @@ BK.decideArrival = (choice) => {
     if (choice === 'split') S()._moraleHit = (S()._moraleHit || 0) - 5;
     if (S().people.length > BK.totalBeds()) BK.log('system', `Hay ${S().people.length} habitantes y solo ${BK.totalBeds()} camas: algunos dormirán en el suelo (moral −).`);
   }
-  st.events.done[e.id] = choice; st.events.arrival = null; st._lastArrival = S().time;
+  st.events.done[e.id] = choice; st.events.arrival = null; st._lastArrival = S().time; st._arrGap = (2 + Math.random() * 2.5) * DAY;
   decide('llegada_' + e.id, choice, `${e.title} → ${label}`, { event: e.id, people: e.people });
   const fx = apply(e.on && e.on[choice], { byDecision: true });
   BK.emit('arrival-end', { e, choice, fx }); BK.changed();
@@ -474,7 +478,7 @@ function hourly() {
     if (p.needs.salud <= 0) BK.die(p.id, `en un accidente en ${CAT[r.type].n}`, { kind: 'accidente' });
   }
   // enfermedad
-  for (const p of s.people) if (p.sick) { if (p.state !== 'patient') p.needs.salud = clamp(p.needs.salud - 1.2, 0, 100); if (p.needs.salud >= 90) { p.sick = false; BK.log('good', `<b>${nm(p.id)}</b> se ha recuperado.`); } }
+  for (const p of s.people) if (p.sick) { if (p.state !== 'patient') p.needs.salud = clamp(p.needs.salud - 1.2, 0, 100); if (p.needs.salud >= 90) { p.sick = false; BK.log('good', `<b>${nm(p.id)}</b> se recuperó.`); } }
   // ataques nocturnos
   const h = (s.time % DAY) / 60, d = Math.floor(s.time / DAY) + 1, w = ST().world;
   if ((h >= 23 || h < 5) && d >= BK.THREAT.firstDay && w.lastAttackDay !== d && Math.random() < BK.THREAT.nightChance * w.threat / 6) { w.lastAttackDay = d; attack(); }
@@ -486,7 +490,7 @@ function fight(a, b) {
   addRel(a.id, b.id, -10); a.needs.estres = clamp(a.needs.estres + 15, 0, 100); b.needs.estres = clamp(b.needs.estres + 15, 0, 100);
   psych(a.id, `Pelea con ${nm(b.id)}.`); psych(b.id, `Pelea con ${nm(a.id)}.`);
   chron('conflict', `Pelea entre ${nm(a.id)} y ${nm(b.id)}.`);
-  BK.log('conflict', `<b>${nm(a.id)}</b> y <b>${nm(b.id)}</b> se han peleado. Hay heridos.`);
+  BK.log('conflict', `<b>${nm(a.id)}</b> y <b>${nm(b.id)}</b> se pelearon. Hay heridos.`);
   for (const p of [a, b]) if (p.needs.salud <= 0) BK.die(p.id, `en una pelea con ${nm(p === a ? b.id : a.id)}`, { kind: 'conflicto' });
   if (s.people.length) BK.emit('fight', { a: a.id, b: b.id });
 }
@@ -529,7 +533,7 @@ function daily() {
   // enfermedad por hacinamiento
   if (s.people.length > BK.totalBeds() + 2 || s.people.length > BK.air()) {
     const pool = s.people.filter((p) => !p.away && !p.sick);
-    if (pool.length && Math.random() < 0.3) { const p = pool[Math.floor(Math.random() * pool.length)]; p.sick = true; BK.log('conflict', `<b>${nm(p.id)}</b> ha enfermado. El hacinamiento pasa factura.`); psych(p.id, 'Enferma.'); chron('ill', `${nm(p.id)} enferma por el hacinamiento.`); }
+    if (pool.length && Math.random() < 0.3) { const p = pool[Math.floor(Math.random() * pool.length)]; p.sick = true; BK.log('conflict', `<b>${nm(p.id)}</b> se enfermó. El hacinamiento pasa factura.`); psych(p.id, 'Enferma.'); chron('ill', `${nm(p.id)} enferma por el hacinamiento.`); }
   }
 }
 function wantsToLeave(id) {
@@ -541,7 +545,7 @@ function defineLeave(id) {
   const eid = 'quiere_irse:' + id;
   BK.STORY_EVENTS[eid] = {
     id: eid, kind: 'system', manual: true, who: [id], title: `${nm(id)} quiere marcharse`,
-    text: `${nm(id)} ha recogido sus cosas. Lleva días sin dormir bien, sin ánimo y sin fe en cómo se dirige el refugio.`,
+    text: `${nm(id)} recogió sus cosas. Lleva días sin dormir bien, sin ánimo y sin fe en cómo se dirige el refugio.`,
     choices: [
       { id: 'dejar', t: 'Dejarle ir', d: 'Se marcha para siempre.', effects: [{ leave: [id, 'Lo dejaste marchar.'] }] },
       { id: 'convencer', t: 'Hablar con calma y pedirle que se quede', d: 'Depende de cuánto confíe en ti.', run: () => { if (Math.random() < 0.35 + trust(id) / 100) { addTrust(id, 8); const p = BK.person(id); if (p) p.needs.moral = 40; ST().low[id] = 0; psych(id, 'Decide quedarse, por ahora.'); return [`${nm(id)} se queda`]; } BK.leave(id, 'No hubo forma de convencerle.'); return [`${nm(id)} se marcha igualmente`]; } }

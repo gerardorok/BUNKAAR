@@ -12,7 +12,7 @@ BK.PEOPLE = [
     room: 'enfermeria', act: 'work', at: 0.62, arrived: 'Día 377',
     look: { skin: '#d9a98a', hair: '#3b2a22', hs: 'bun', shirt: '#6f8f93', pants: '#3d4a52', coat: null, acc: ['scar'] },
     appearance: 'Delgada, ojeras profundas, una cicatriz de quemadura en el antebrazo izquierdo que tapa siempre con la manga.',
-    clothes: 'Pijama sanitario verde azulado bajo un jersey de lana de hombre, dos tallas más grande.',
+    clothes: 'Pijama sanitario verde azulado bajo un suéter de lana de hombre, dos tallas más grande.',
     voice: 'Habla bajo y rápido, con vocabulario clínico. Cuando miente, se vuelve más precisa.',
     traits: ['Competente', 'Reservada', 'Protectora', 'Culpable'],
     strengths: 'Sangre fría ante heridas graves; triage excelente.', weaknesses: 'Insomnio, desconfianza, no delega.',
@@ -85,7 +85,7 @@ BK.PEOPLE = [
     room: 'electrica', act: 'work', at: 0.25, arrived: 'Día 1 · fundador',
     look: { skin: '#e3b796', hair: '#9a948a', hs: 'bald', shirt: '#46523a', pants: '#2d2a25', coat: null, acc: ['beard', 'vest'] },
     appearance: 'Corpulento, barba gris, una mano con dos dedos menos.', clothes: 'Mono de trabajo y chaleco reflectante descolorido.',
-    voice: 'Lento, bromista, mezcla polaco cuando se enfada.',
+    voice: 'Lento, bromista, mezcla polaco cuando se enoja.',
     traits: ['Paciente', 'Testarudo', 'Leal'], strengths: 'Puede mantener vivo cualquier motor.', weaknesses: 'Bebe a escondidas el alcohol de la enfermería.',
     fears: 'Que la planta falle por su culpa.', phobia: 'Claustrofobia (lleva 30 años bajo tierra y la oculta).', values: 'El trabajo bien hecho.', beliefs: 'Católico.',
     aspiration: 'Enseñar el oficio a Mateo antes de que le falle el corazón.', secret: 'Tiene una angina de pecho que no ha contado.',
@@ -121,7 +121,7 @@ BK.PEOPLE = [
     id: 'lucia', name: 'Lucía', surname: 'Solís Bru', age: 44, gender: 'Mujer', nat: 'Española', origin: 'Lleida, España', job: 'Profesora de historia', role: 'Biblioteca', importance: 'Recurrente',
     room: 'biblio', act: 'work', at: 0.2, arrived: 'Día 140',
     look: { skin: '#e8bc9b', hair: '#5a3a26', hs: 'long', shirt: '#5f6d4a', pants: '#2e2c2a', coat: '#7b6a55', acc: ['glasses'] },
-    appearance: 'Pelo largo con canas, gafas pegadas con esparadrapo.', clothes: 'Cárdigan marrón y pañuelo.', voice: 'Pausada, didáctica.',
+    appearance: 'Pelo largo con canas, lentes pegados con cinta adhesiva.', clothes: 'Cárdigan marrón y pañuelo.', voice: 'Pausada, didáctica.',
     traits: ['Organizada', 'Sobreprotectora', 'Justa'], strengths: 'Mantiene el archivo y las asambleas.', weaknesses: 'Miedo paralizante cuando Mateo no está.',
     fears: 'Perder a Mateo.', phobia: 'Oscuridad total.', values: 'Memoria y educación.', beliefs: 'Católica.', aspiration: 'Una escuela.', secret: 'Mató a su marido infectado delante de Mateo. Él no lo recuerda.',
     conflict: 'Mateo quiere salir.', extreme: 'Bloqueo.', skills: { combate: 2, inteligencia: 8, liderazgo: 6, medicina: 2, ingenieria: 1, negociacion: 7, exploracion: 2, investigacion: 7 },
@@ -172,7 +172,7 @@ BK.PEOPLE = [
     relations: [], chapters: [{ t: 'I · Dos huidas', open: true, text: 'Alepo, 2015. Marsella, día 40. Ha aprendido a cocinar con lo que hay.' }], memories: [], missions: [], timeline: []
   },
   { id: 'samira', name: 'Samira', surname: 'Haddad', age: 19, gender: 'Mujer', nat: 'Francesa', origin: 'Marsella, Francia', job: 'Estudiante de enfermería', role: 'Cocina', importance: 'Secundario', room: 'cocina', act: 'work', at: 0.72,
-    look: { skin: '#c99470', hair: '#1c1412', hs: 'scarf', shirt: '#7b4f5e', pants: '#2c2a30', coat: null, acc: ['apron'] }, psych: 'Estable', status: 'Pelando patatas', skills: { combate: 2, inteligencia: 7, liderazgo: 3, medicina: 5, ingenieria: 2, negociacion: 5, exploracion: 3, investigacion: 4 } },
+    look: { skin: '#c99470', hair: '#1c1412', hs: 'scarf', shirt: '#7b4f5e', pants: '#2c2a30', coat: null, acc: ['apron'] }, psych: 'Estable', status: 'Pelando papas', skills: { combate: 2, inteligencia: 7, liderazgo: 3, medicina: 5, ingenieria: 2, negociacion: 5, exploracion: 3, investigacion: 4 } },
   { id: 'oscar', name: 'Óscar', surname: 'Benítez', age: 24, gender: 'Hombre', nat: 'Española', origin: 'Getafe, España', job: 'Repartidor', role: 'Explorador', importance: 'Secundario', room: 'comedor', act: 'talk', at: 0.35, dir: 1,
     look: { skin: '#d6a47f', hair: '#3a2a1c', hs: 'messy', shirt: '#2f5c6e', pants: '#3a3a3a', coat: null, acc: ['bandage'] }, psych: 'Enamorado', status: 'Con Valentina', skills: { combate: 5, inteligencia: 5, liderazgo: 3, medicina: 1, ingenieria: 3, negociacion: 4, exploracion: 8, investigacion: 2 } },
   { id: 'vale', name: 'Valentina', surname: 'Ruiz Aceves', age: 30, gender: 'Mujer', nat: 'Mexicana', origin: 'Puebla, México · Madrid', job: 'Bombera', role: 'Entrenamiento', importance: 'Secundario', room: 'comedor', act: 'talk', at: 0.52, dir: -1,
@@ -211,6 +211,6 @@ BK.CHATTER = {
   biblio: [['lucia', 'Mateo, ¿qué dibujas?'], ['mateo', 'Nada.'], ['lucia', '¿Otra vez el ascensor?']],
   enfermeria: [['aitor', '¿Dónde aprendiste a suturar así?'], ['irene', 'Duerme, Aitor.']],
   lab: [['nadia', 'Te ha mirado otra vez. Solo a mí.']],
-  excav: [['raul', '…¿Habéis oído eso? Viene de la Sección C.']]
+  excav: [['raul', '…¿Oyeron eso? Viene de la Sección C.']]
 };
 

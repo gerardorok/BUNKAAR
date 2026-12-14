@@ -275,7 +275,7 @@ BK.store = (r) => { const d = CAT[r.type]; return d.store ? Math.round(((d.store
 BK.cap = () => 200 + S.rooms.filter(active).reduce((a, r) => a + BK.store(r), 0);
 const active = (r) => r.state === 'ok';
 BK.workers = (r) => S.people.filter((p) => p.room === r.id && !p.away);
-BK.atWork = (r) => S.people.filter((p) => p.room === r.id && p.state === 'work');
+BK.atWork = (r) => S.people.filter((p) => (p.room === r.id || p._help === r.id) && p.state === 'work' && !p.path.length);
 BK.air = () => 10 + S.rooms.filter((r) => active(r) && CAT[r.type].air && r._powered !== false).reduce((a, r) => a + CAT[r.type].air * tierMult(r), 0);
 BK.totalBeds = () => S.rooms.filter(active).reduce((a, r) => a + BK.beds(r), 0);
 
@@ -284,7 +284,7 @@ function person(id) { return S.people.find((p) => p.id === id); }
 BK.person = person;
 function addPerson(id, spawn, walkIn, founder) {
   const p = { id, room: null, bed: null, lvl: 0, x: BK.CX(ENTRY_COL + 2) + 20 + Math.random() * 120, path: [], state: 'idle', dir: 1, ph: Math.random() * 6,
-    needs: { hambre: 75, sed: 75, sueno: 70, salud: id === 'aitor' || id === 'bilal' ? 40 : 90, estres: 30, moral: 60 }, away: null, joined: S.time, quarantine: 0, founder: !!founder };
+    needs: { hambre: 75, sed: 75, sueno: 70, salud: id === 'aitor' || id === 'bilal' ? 40 : 90, estres: 30, moral: 60, social: 60 }, away: null, joined: S.time, quarantine: 0, founder: !!founder };
   if (walkIn) { p.lvl = -1; p.x = GATE_X; }
   p.y = BK.FLOOR(p.lvl);
   S.people.push(p);
@@ -365,6 +365,8 @@ function goalOf(p) {
   if (p.away) return null;
   const qroom = p.quarantine > S.time && S.rooms.find((r) => r.type === 'esclusa');
   if (qroom) return { r: qroom, kind: 'idle', x: BK.CX(qroom.col) + qroom.w * G.CW - 40 - (S.people.indexOf(p) % 4) * 9 };
+  /* v0.6: cada habitante decide su actividad (sim-life.js); esto queda como respaldo */
+  if (BK.lifeGoal) { const g = BK.lifeGoal(p); if (g) return g; }
   if (isNight() || p.needs.sueno < 12) {
     const r = room(p.bed) || idleRoom();
     if (!r) return null;
@@ -396,7 +398,7 @@ function movePeople(dtReal) {
     if (!p.leaving && !p.returning && S.speed) {
       const g = goalOf(p);
       const gk = g && `${g.r.id}:${g.kind}`;
-      if (g && gk !== p._goal) { p._goal = gk; p.path = makePath(p, g.r.lvl, g.x) || []; p._kind = g.kind; p._gx = g.x; if (!p.path.length) { p.lvl = g.r.lvl; p.x = g.x; } }
+      if (g && gk !== p._goal) { p._goal = gk; p.path = makePath(p, g.r.lvl, g.x) || []; p._kind = g.kind; p._st = g.st || null; p._gx = g.x; if (!p.path.length && g.r.lvl >= 0) { p.lvl = g.r.lvl; p.x = g.x; } }
       if (g && !p.path.length && p._kind === 'idle' && Math.random() < 0.004 * mult) { const x = BK.CX(g.r.col) + 20 + Math.random() * (g.r.w * G.CW - 40); p.path = [{ l: g.r.lvl, x }]; }
     }
     if (p.path.length) {
@@ -413,11 +415,11 @@ function movePeople(dtReal) {
       if (!p.path.length) {
         if (p.leaving) { p.leaving = false; p.state = 'out'; continue; }
         if (p.returning) { p.returning = false; p._goal = null; }
-        p.state = { work: isNight() ? 'idle' : 'work', sleep: 'sleep', patient: 'patient', idle: 'idle' }[p._kind] || 'idle';
+        p.state = p._st || { work: 'work', sleep: 'sleep', patient: 'patient', idle: 'idle' }[p._kind] || 'idle';
         if (p._kind === 'work') p.dir = (S.people.indexOf(p) % 2) ? 1 : -1;
       }
     } else if (!p.away) {
-      p.state = { work: 'work', sleep: 'sleep', patient: 'patient', idle: 'idle' }[p._kind] || 'idle';
+      p.state = p._st || { work: 'work', sleep: 'sleep', patient: 'patient', idle: 'idle' }[p._kind] || 'idle';
     }
   }
 }
@@ -447,7 +449,7 @@ function economy(dtMin) {
     if (!active(r) || !d.prod || r._powered === false) continue;
     const ws = BK.atWork(r);
     if (!ws.length) continue;
-    const f = ws.reduce((a, p) => a + (0.5 + PEOPLE[p.id].skills[d.skill || 'inteligencia'] / 10) * (0.6 + p.needs.moral / 250) * (p.grief > S.time ? 0.7 : 1), 0) * tierMult(r);
+    const f = ws.reduce((a, p) => a + (0.5 + PEOPLE[p.id].skills[d.skill || 'inteligencia'] / 10) * (0.6 + p.needs.moral / 250) * (p.grief > S.time ? 0.7 : 1) * (p._help === r.id && p.room !== r.id ? 0.6 : 1), 0) * tierMult(r);
     if (d.cons) { const short = Object.entries(d.cons).some(([k, v]) => S.res[k] < v * f * h); if (short) { r._short = true; continue; } for (const [k, v] of Object.entries(d.cons)) add(k, -v * f); }
     r._short = false;
     for (const [k, v] of Object.entries(d.prod)) add(k, v * f);
@@ -485,7 +487,7 @@ function needs(h, inf) {
   for (const p of S.people) {
     if (p.away) continue;
     const n = p.needs, asleep = p.state === 'sleep';
-    n.hambre = clamp(n.hambre + (S.res.food > 0.5 ? 10 : -4) * h, 0, 90);
+    n.hambre = clamp(n.hambre + (BK.lifeGoal ? -(asleep ? 2.2 : 4.6) - (S.res.food > 0.5 ? 0 : 1.5) : S.res.food > 0.5 ? 10 : -4) * h, 0, 90);
     n.sed = clamp(n.sed + (S.res.water > 0.5 ? 12 : -6) * h, 0, 90);
     n.sueno = clamp(n.sueno + (asleep ? (p.bed ? 12 : 6) : -3.2) * h, 0, 100);
     let dh = 0;
@@ -506,7 +508,7 @@ function die(p, cause, ctx = {}) {
   S.fallen.push({ id: p.id, day: day(), t: S.time, cause, kind: ctx.kind || 'otra' });
   S.stats.deaths++;
   S._moraleHit = (S._moraleHit || 0) - 12 + (S.rooms.some((r) => r.type === 'reuniones' && r.state === 'ok') ? 6 : 0);
-  log('grief', `<b>${d.name} ${d.surname}</b> ha muerto ${cause}.`);
+  log('grief', `<b>${d.name} ${d.surname}</b> murió ${cause}.`);
   BK.emit('death', { p, id: p.id, cause, ...ctx }); changed();
 }
 BK.die = (id, cause, ctx) => { const p = person(id); if (p) die(p, cause, ctx); };
@@ -514,7 +516,7 @@ BK.leave = (id, why) => {
   const p = person(id); if (!p) return;
   S.people = S.people.filter((x) => x !== p);
   S.gone = S.gone || []; S.gone.push({ id, day: day(), t: S.time, why });
-  log('grief', `<b>${PEOPLE[id].name}</b> se ha marchado del refugio. ${why || ''}`);
+  log('grief', `<b>${PEOPLE[id].name}</b> se fue del refugio. ${why || ''}`);
   BK.emit('left', { id, why }); changed();
 };
 BK.destroyRoom = (id, why) => {
@@ -522,7 +524,7 @@ BK.destroyRoom = (id, why) => {
   S.jobs = S.jobs.filter((j) => j.room !== r.id);
   for (const p of S.people) { if (p.room === r.id) p.room = null; if (p.bed === r.id) p.bed = null; }
   S.rooms = S.rooms.filter((x) => x !== r); rebuild();
-  log('grief', `<b>${CAT[r.type].n}</b> ha quedado destruida. ${why || ''}`);
+  log('grief', `<b>${CAT[r.type].n}</b> quedó destruida. ${why || ''}`);
   BK.emit('destroyed', r); changed();
 };
 

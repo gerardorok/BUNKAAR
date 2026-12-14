@@ -84,7 +84,7 @@ BK.CATALOG = {
   laboratorio: { n: 'Laboratorio científico', w: 3, vis: 'lab', unique: true, cost: { mat: 120 }, time: 5, slots: 1, power: 8, skill: 'medicina', prod: { med: 0.5, research: 1 },
     req: [{ research: 'virologia' }, { item: 'equipo', qty: 1 }], desc: 'Celda de contención y campana de gases.', fn: 'Sintetiza medicamentos y estudia el virus.', benefit: '+0,5 medicamentos y +1 investigación/h' },
   comunicaciones: { n: 'Comunicaciones', w: 3, vis: 'radio', unique: true, cost: { mat: 80 }, time: 4, slots: 1, power: 5, skill: 'liderazgo', prod: { research: 0.5 }, req: [{ item: 'antena', qty: 1 }], desc: 'Radios, osciloscopio y mapa.', fn: 'Escucha frecuencias: más llegadas y misiones lejanas.', benefit: 'Llegadas más frecuentes y la misión principal' },
-  investigacion: { n: 'Centro de investigación', w: 3, vis: 'research', unique: true, cost: { mat: 100 }, time: 4, slots: 2, power: 6, skill: 'investigacion', prod: { research: 2 }, req: [{ built: ['biblioteca'] }, { research: 'redes' }], desc: 'Pizarras, ordenadores y servidores.', fn: 'Investigación avanzada.', benefit: '+2 investigación/h por trabajador' },
+  investigacion: { n: 'Centro de investigación', w: 3, vis: 'research', unique: true, cost: { mat: 100 }, time: 4, slots: 2, power: 6, skill: 'investigacion', prod: { research: 2 }, req: [{ built: ['biblioteca'] }, { research: 'redes' }], desc: 'Pizarras, computadoras y servidores.', fn: 'Investigación avanzada.', benefit: '+2 investigación/h por trabajador' },
   ventilacion: { n: 'Ventilación y filtros', w: 2, vis: 'vent', cost: { mat: 70 }, time: 3, slots: 1, power: 5, skill: 'ingenieria', air: 14,
     req: [{ research: 'filtros' }], desc: 'Ventilador industrial y filtros.', fn: 'Aire respirable para comunidades grandes.', benefit: 'Aire para 14 personas (por unidad)' },
   reuniones: { n: 'Sala de reuniones', w: 3, vis: 'meeting', unique: true, cost: { mat: 60 }, time: 3, power: 1,
@@ -192,9 +192,9 @@ BK.CHATTER = [
   { who: ['lucia', 'mateo'], lines: [['lucia', 'Mateo, ¿qué dibujas?'], ['mateo', 'Nada.'], ['lucia', '¿Me lo enseñas luego?']] },
   { who: ['irene', 'tomasz'], lines: [['tomasz', '¿Tampoco duermes?'], ['irene', 'Juega. Te toca mover.']] },
   { who: ['irene', 'nadia'], lines: [['nadia', 'Yo te he visto antes. En Zaragoza.'], ['irene', 'Te equivocas.']] },
-  { who: ['tomasz', 'mateo'], lines: [['tomasz', 'Así no, chaval. Suelda despacio.'], ['mateo', '¿Así?'], ['tomasz', 'Mejor.']] },
-  { who: ['hana'], lines: [['hana', 'Ganbatte, pequeñas. Creced.']] },
-  { who: ['raul'], lines: [['raul', '…¿Habéis oído eso? Viene de abajo.']] }
+  { who: ['tomasz', 'mateo'], lines: [['tomasz', 'Así no, muchacho. Suelda despacio.'], ['mateo', '¿Así?'], ['tomasz', 'Mejor.']] },
+  { who: ['hana'], lines: [['hana', 'Ganbatte, pequeñas. Crezcan.']] },
+  { who: ['raul'], lines: [['raul', '…¿Oyeron eso? Viene de abajo.']] }
 ];
-BK.SMALLTALK = ['¿Cuánta agua nos queda?', 'Esta noche me toca guardia.', 'Echo de menos el sol.', 'Hay que excavar más.', 'Ese generador hace un ruido raro.', 'Necesitamos más camas.', 'Hoy he soñado con el mar.', '¿Alguien ha visto mis gafas?'];
+BK.SMALLTALK = ['¿Cuánta agua nos queda?', 'Esta noche me toca guardia.', 'Extraño el sol.', 'Hay que excavar más.', 'Ese generador hace un ruido raro.', 'Necesitamos más camas.', 'Hoy soñé con el mar.', '¿Alguien vio mis lentes?'];
 }

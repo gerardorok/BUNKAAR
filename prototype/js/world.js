@@ -212,8 +212,7 @@ function drawSurface(t, dt) {
     glow(gx + 8, gy - 26, 26, 'rgba(255,230,170,.35)', 0.8 + Math.random() * 0.2);
     arr.people.forEach((id, i) => { const d = BK.PERSON[id]; BK.drawPerson(c, gx + i * 17, gy, d.look, { id: d.id, dir: -1, ph: t * 0.7 + i, pose: d.id === 'bilal' || d.id === 'aitor' ? 'sit' : i ? 'stand' : 'talk', s: BK.isChild(id) ? 0.7 : 1 }); });
     BK.marker && BK.marker(c, gx + arr.people.length * 8, gy - 62, 'arrive', t);
-    const left = Math.max(0, arr.st.deadline - S.time) / (arr.window || 150);
-    front = gx + 60 + left * 380;
+    front = gx + 300; // los infectados merodean lejos: ya no hay cuenta atrás
   }
   for (const z of zombies) {
     const target = Math.max(front, 1150);
@@ -822,14 +821,20 @@ function drawPeople(t, dt) {
     const rm = BK.grid.roomAt(p.lvl, BK.colOf(p.x));
     if (pose === 'climb' && rm && CAT[rm.type].connector === 'elevator') pose = 'stand';
     if (pose === 'lie') { y = p.y - (rm && CAT[rm.type].beds ? 32 : p.state === 'patient' ? 26 : 3); }
-    if (pose === 'stand' && rm && rm.type === 'comedor') pose = 'sit';
+    let work = rm && BK.WORKSTYLE ? BK.WORKSTYLE[rm.type] : null, emo = BK.emoOf ? BK.emoOf(p) : null;
+    // v0.6: la actividad que cada cual eligió decide la postura, el gesto y hacia quién mira
+    const lp = BK.lifePose && pose !== 'walk' && pose !== 'climb' && pose !== 'lie' ? BK.lifePose(p) : null;
+    if (lp) {
+      if (lp.pose) pose = lp.pose;
+      if (lp.work !== undefined) work = lp.work;
+      emo = lp.emo || null;
+      const o = lp.face && BK.person(lp.face); if (o && o.lvl === p.lvl && Math.abs(o.x - x) > 2) dir = Math.sign(o.x - x);
+    } else if (pose === 'stand' && rm && rm.type === 'comedor') pose = 'sit';
     // a velocidad ×3 se desplazan tres veces más rápido: la animación pasa a carrera
     if (pose === 'walk' && S.speed === 2) pose = 'run';
-    // conversación en curso: quien habla gesticula y quien escucha se gira hacia él
-    const tk = talkInfo(p);
-    if (tk && (pose === 'stand' || pose === 'sit')) { if (tk.speaking && pose === 'stand') pose = 'talk'; if (tk.toward) dir = Math.sign(tk.toward - x) || dir; }
+    if (pose === 'lie') emo = null;
     p._sx = x; p._sy = y; p._pose = pose;
-    BK.drawPerson(c, x, y, d.look, { id: p.id, dir, ph: p.ph, pose, work: rm && BK.WORKSTYLE ? BK.WORKSTYLE[rm.type] : null, sleep: true, mood: BK.moodOf ? BK.moodOf(p) : null, child: BK.isChild(p.id), s: BK.isChild(p.id) ? PS * 0.95 : PS });
+    BK.drawPerson(c, x, y, d.look, { id: p.id, dir, ph: p.ph, pose, work, emo, sleep: true, mood: BK.moodOf ? BK.moodOf(p) : null, child: BK.isChild(p.id), s: BK.isChild(p.id) ? PS * 0.95 : PS });
     if (p.state === 'sleep') { c.fillStyle = 'rgba(220,220,240,.6)'; c.font = '600 10px Barlow'; for (let i = 0; i < 3; i++) { const ph = (t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - ph; c.fillText('z', x - 30 + ph * 10 + i * 3, y - 12 - ph * 22); } c.globalAlpha = 1; }
   }
   const m = BK.person('mateo');
@@ -860,34 +865,22 @@ function drawOverheads(t) {
   }
 }
 
-/* ---------- conversaciones ---------- */
-let talk = null, talkCool = 2;
+/* ---------- conversaciones: las frases vienen de la vida diaria (sim-life.js) ---------- */
 function drawBubbles(dt) {
   const S = BK.S;
-  if (!S.speed) { if (talk) bubbleFor(talk); return; }
-  talkCool -= dt;
-  if (talk) { talk.t -= dt; if (talk.t <= 0) { talk.i++; talk.t = 3.4; if (talk.i >= talk.lines.length) { talk = null; talkCool = 3 + Math.random() * 4; } } }
-  else if (talkCool <= 0) {
-    const here = S.people.filter((p) => !p.away && p.state !== 'sleep' && p._sx != null);
-    const roomOf = (p) => BK.grid.roomAt(p.lvl, BK.colOf(p.x));
-    const conv = BK.CHATTER.filter((cv2) => { const ps = cv2.who.map((id) => here.find((p) => p.id === id)); return ps.every(Boolean) && ps.every((p) => roomOf(p) && roomOf(p) === roomOf(ps[0])); });
-    if (conv.length && Math.random() < 0.7) { const cv2 = conv[Math.floor(Math.random() * conv.length)]; talk = { lines: cv2.lines, i: 0, t: 3.4 }; }
-    else if (here.length) { const p = here[Math.floor(Math.random() * here.length)]; talk = { lines: [[p.id, BK.SMALLTALK[Math.floor(Math.random() * BK.SMALLTALK.length)]]], i: 0, t: 3.4 }; }
-    talkCool = 4;
+  if (BK.lifeFrame) BK.lifeFrame(dt);
+  const shown = [];
+  for (const tk of BK.lifeTalks || []) {
+    if (tk.done) continue;
+    const ln = tk.lines[Math.min(tk.i, tk.lines.length - 1)]; if (!ln || ln[0][0] === '!') continue;
+    const p = BK.person(ln[0]); if (!p || p._sx == null || p.path.length) continue;
+    shown.push([p, ln[1]]);
   }
-  if (talk) bubbleFor(talk);
-}
-function talkInfo(p) {
-  if (!talk) return null;
-  const ids = [...new Set(talk.lines.map((l) => l[0]))];
-  if (!ids.includes(p.id)) return null;
-  const speaker = talk.lines[Math.min(talk.i, talk.lines.length - 1)][0], other = ids.map((id) => BK.person(id)).find((q) => q && q.id !== p.id && q._sx != null && q.lvl === p.lvl);
-  return { speaking: speaker === p.id, toward: other ? other.x : (speaker !== p.id && BK.person(speaker) && BK.person(speaker).lvl === p.lvl ? BK.person(speaker).x : null) };
-}
-function bubbleFor(tk) {
-  const [who, txt] = tk.lines[Math.min(tk.i, tk.lines.length - 1)], p = BK.person(who);
-  if (!p || p._sx == null) return;
-  bubble(p._sx, headTop(p) - 12, txt);
+  for (const p of S.people) if (p._say && p._sx != null && !shown.some(([q]) => q === p)) shown.push([p, p._say.txt]);
+  // como mucho cuatro bocadillos a la vez, los más cercanos al centro de la vista
+  const mid = cam.x + vw / 2 / cam.z;
+  shown.sort((a, b) => Math.abs(a[0]._sx - mid) - Math.abs(b[0]._sx - mid));
+  for (const [p, txt] of shown.slice(0, 4)) bubble(p._sx, headTop(p) - 12, txt);
 }
 function bubble(x, y, txt) {
   c.font = '500 12.5px Barlow, sans-serif';
@@ -895,7 +888,8 @@ function bubble(x, y, txt) {
   for (const w of words) { const n = cur ? cur + ' ' + w : w; if (c.measureText(n).width > 160 && cur) { lines.push(cur); cur = w; } else cur = n; }
   lines.push(cur);
   const tw = Math.max(...lines.map((l) => c.measureText(l).width)), bw = tw + 14, bh = lines.length * 15 + 8;
-  const bx = Math.min(Math.max(x - bw / 2, 6), W - bw - 6), by = y - bh - 6;
+  const vl = cam.x + insets().left / cam.z + 4, vr = Math.min(W, cam.x + vw / cam.z) - 4;
+  const bx = Math.min(Math.max(x - bw / 2, vl), vr - bw), by = y - bh - 6;
   c.fillStyle = '#e8e1cf'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 1;
   c.beginPath(); c.roundRect(bx, by, bw, bh, 4); c.fill(); c.stroke();
   c.beginPath(); c.moveTo(x - 4, by + bh - 0.5); c.lineTo(x, by + bh + 6); c.lineTo(x + 4, by + bh - 0.5); c.fill();
@@ -997,7 +991,7 @@ function render(dt) {
   for (const d of dust) { d[0] = (d[0] + d[2] * dt * mult * 6) % W; c.fillRect(d[0], d[1] + Math.sin(t + d[0]) * 3, 1.2, 1.2); }
   overlays(t);
   drawOverheads(t);
-  drawBubbles(dt * mult);
+  drawBubbles(dt);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const v = c.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.45, vw / 2, vh / 2, Math.max(vw, vh) * 0.75);
   v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.45)');

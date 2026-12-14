@@ -14,9 +14,11 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 | [`docs/GDD.md`](docs/GDD.md) | Documento de diseño. La sección 12 describe el prototipo (v0.3; el arte de v0.4 está en ARTE.md) |
 | [`docs/ARTE.md`](docs/ARTE.md) | Sistema gráfico (v0.4 y v0.5): retratos, figuras animadas, salas y la distribución de la interfaz en Android y PC |
 | [`docs/CAMPANA.md`](docs/CAMPANA.md) | Sistema de campaña: cómo se añaden bloques, condiciones y consecuencias disponibles |
+| [`docs/VIDA.md`](docs/VIDA.md) | Vida diaria de los habitantes (v0.6): rutinas, personalidad, conversaciones, emociones y llegadas sin plazo |
+| [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md) | **Propuesta de país ficticio, pendiente de aprobación (no aplicada)** |
 | [`docs/BLOQUE-0-BORRADOR.md`](docs/BLOQUE-0-BORRADOR.md) | **Bloque 0 (prólogo), pendiente de aprobación del director creativo** |
 | [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas de v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
+| [`screenshots/`](screenshots) | Capturas de v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
 
 ## Jugar
 
@@ -36,7 +38,13 @@ La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco s
 
 > **Contenido narrativo en borrador.** Solo existe el Bloque 0, pendiente de aprobación. El Bloque 1 y los siguientes los diseña el director creativo, uno por uno.
 
-Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 y v0.4 cargan en v0.5: el formato de guardado no ha cambiado.
+Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3, v0.4 y v0.5 cargan en v0.6: los datos nuevos (compañía, emociones) se crean al cargar.
+
+## v0.6 · Vida de los habitantes
+
+Los habitantes ya no esperan órdenes para vivir: duermen en su horario, comen a sus horas, trabajan en su turno, echan una mano donde falta gente, conversan sobre lo que pasa en el refugio, se reúnen por la tarde, visitan a los enfermos y se dedican a lo que les gusta según su ficha. Su personalidad (sacada de sus rasgos) cambia sus decisiones y evoluciona con lo que viven. Las emociones se ven en la cara y en el cuerpo. Las llegadas ya no tienen plazo. Detalles y límites en [`docs/VIDA.md`](docs/VIDA.md).
+
+![Vida diaria en el refugio](screenshots/v06-vida.png)
 
 ## Capturas v0.5 (interfaz y personajes)
 

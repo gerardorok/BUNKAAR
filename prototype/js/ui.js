@@ -191,16 +191,18 @@ function renderSheet(keep) {
   paintPortraits(body);
   body.scrollTop = st;
 }
-/* secciones plegables: en móvil la información secundaria empieza plegada; en PC, desplegada.
+/* secciones plegables: en celular la información secundaria empieza plegada; en PC, desplegada.
    El estado elegido se recuerda aunque el panel se vuelva a pintar. */
 const folds = {};
 const fold = (key, title, html, openPc = true, openMob = false) => `<details class="fold" data-f="${key}" ${(key in folds ? folds[key] : LAYOUT.pc ? openPc : openMob) ? 'open' : ''}><summary>${title}</summary>${html}</details>`;
 document.addEventListener('toggle', (e) => { const d = e.target; if (d.matches && d.matches('details.fold')) folds[d.dataset.f] = d.open; }, true);
 const bar = (label, v, invert) => { const bad = invert ? v > 65 : v < 35, mid = invert ? v > 45 : v < 55; return `<div class="nb"><span>${label}</span><div><i style="width:${Math.round(v)}%;background:${bad ? 'var(--red)' : mid ? 'var(--amber)' : 'var(--teal)'}"></i></div><b>${Math.round(v)}</b></div>`; };
-const NEEDS = [['hambre', 'Comida'], ['sed', 'Agua'], ['sueno', 'Descanso'], ['salud', 'Salud'], ['estres', 'Estrés', 1], ['moral', 'Moral']];
+const NEEDS = [['hambre', 'Comida'], ['sed', 'Agua'], ['sueno', 'Descanso'], ['salud', 'Salud'], ['estres', 'Estrés', 1], ['moral', 'Moral'], ['social', 'Compañía']];
 const SK = [['combate', 'Combate'], ['inteligencia', 'Inteligencia'], ['liderazgo', 'Liderazgo'], ['medicina', 'Medicina'], ['ingenieria', 'Ingeniería'], ['negociacion', 'Negociación'], ['exploracion', 'Exploración'], ['investigacion', 'Investigación']];
 const SKN = Object.fromEntries(SK);
-const stateTxt = (p) => p.away ? (p.leaving ? 'Saliendo de expedición' : 'En expedición') : p.quarantine > S().time ? 'En cuarentena' : ({ work: 'Trabajando', sleep: 'Durmiendo', walk: 'Caminando', climb: 'Subiendo / bajando', patient: 'En la enfermería', idle: 'Sin tarea' }[p.state] || 'Sin tarea');
+const EMO_TXT = { joy: 'contento', anger: 'enojado', fear: 'con miedo', sad: 'triste', tired: 'agotado' };
+const emoTxt = (p) => { const e = BK.emoOf && BK.emoOf(p); return e ? EMO_TXT[e] : ''; };
+const stateTxt = (p) => p.away ? (p.leaving ? 'Saliendo de expedición' : 'En expedición') : p.quarantine > S().time ? 'En cuarentena' : (p.path && p.path.length && p._act ? 'Va a: ' : '') + ((BK.lifeText && BK.lifeText(p)) || ({ work: 'Trabajando', sleep: 'Durmiendo', walk: 'Caminando', climb: 'Subiendo / bajando', patient: 'En la enfermería', idle: 'Sin tarea' }[p.state] || 'Sin tarea')).replace('Va a: ', 'De camino · ');
 
 const SHEETS = {
   /* ---- sala ---- */
@@ -268,7 +270,7 @@ const SHEETS = {
     const tr = BK.trust(id);
     const html = `<div class="ph"><canvas data-portrait="${id}" class="big"></canvas><div>
       <div class="meta">${d.age} años · ${esc(d.job)}<br>${esc(d.origin)}</div>
-      <div class="st">${stateTxt(p)}${p.grief > S().time ? ' · <span class="tag violet">De duelo</span>' : ''}${p.sick ? ' · <span class="tag red">Enfermo</span>' : ''}</div>
+      <div class="st"><span data-live="pst">${stateTxt(p)}${emoTxt(p) ? ' · ' + emoTxt(p) : ''}</span>${p.grief > S().time ? ' · <span class="tag violet">De duelo</span>' : ''}${p.sick ? ' · <span class="tag red">Enfermo</span>' : ''}</div>
       <div class="meta">Puesto: <b>${job ? esc(CAT[job.type].n) : BK.isChild(id) ? 'menor, no trabaja' : 'ninguno'}</b><br>Cama: <b>${bed ? esc(CAT[bed.type].n) : 'duerme en el suelo'}</b></div>
       <div class="trust"><span>Confianza en ti</span><div><i style="width:${Math.max(0, tr)}%"></i></div><b>${Math.round(tr)}</b></div></div></div>
       <div class="acts">
@@ -279,6 +281,7 @@ const SHEETS = {
       </div>
       <h3>Estado</h3><div class="needs" data-live="needs">${NEEDS.map(([k, l, inv]) => bar(l, p.needs[k], inv)).join('')}</div>
       ${fold('person-sk', 'Capacidades', `<div class="skills">${SK.map(([k, l]) => `<div class="sk">${l}<b>${d.skills[k]}</b></div>`).join('')}</div>`)}`;
+    live.push(() => { const e = $('[data-live="pst"]'); if (e) e.textContent = stateTxt(p) + (emoTxt(p) ? ' · ' + emoTxt(p) : ''); });
     live.push(() => { const e = $('[data-live="needs"]'); if (e) e.innerHTML = NEEDS.map(([k, l, inv]) => bar(l, p.needs[k], inv)).join(''); });
     return {
       title: `${esc(d.name)} ${esc(d.surname)}`, html,
@@ -311,13 +314,13 @@ const SHEETS = {
       <button class="act" data-a="guide"><b>${st.guide ? 'Ocultar las pistas del tutorial' : 'Mostrar las pistas del tutorial'}</b><span>El tutorial es el prólogo de la campaña: sus misiones se pueden omitir.</span></button>
       ${BK.activeMissions().some(({ m }) => m.guide) ? `<button class="act" data-a="skip"><b>Omitir el tutorial</b><span>Las misiones guiadas del prólogo se dan por saltadas; la historia sigue.</span></button>` : ''}
       <button class="act" data-a="names"><b>${V().names ? 'Ocultar' : 'Mostrar'} nombres</b><span>Etiquetas sobre cada habitante</span></button>
-      <button class="act" data-a="fs"><b>Pantalla completa</b><span>Recomendado en el móvil, en horizontal</span></button>
+      <button class="act" data-a="fs"><b>Pantalla completa</b><span>Recomendado en el celular, en horizontal</span></button>
       <button class="act" data-a="zoomout"><b>Ver todo el refugio</b><span>También pellizcando con dos dedos</span></button>
       <button class="act danger" data-a="new"><b>Nueva partida</b><span>Borra la partida guardada</span></button>
     </div>
     ${fold('menu-keys', 'Controles y atajos', `<dl class="kv"><dt>Mover</dt><dd>Arrastra con un dedo (o el ratón / flechas)</dd><dt>Zoom</dt><dd>Pellizca con dos dedos (o rueda)</dd><dt>Seleccionar</dt><dd>Toca una sala o a una persona</dd><dt>Tiempo</dt><dd>❚❚ pausa · ▶ normal · ▶▶ rápido (×3)</dd><dt>Teclado</dt><dd>1–9 secciones · B construir · P o Espacio pausa · F rápido · M menú · +/− zoom · Esc cerrar</dd></dl>`, true, true)}
-    ${fold('menu-state', 'Estado del prototipo v0.5', `<ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
-    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li class="ok">Interfaz v0.5: distribución compacta para Android (barra lateral, recursos secundarios y secciones en desplegables, paneles plegables) y distribución propia para PC (panel lateral con supervivientes, misión fija y atajos de teclado)</li><li class="ok">Personajes v0.5: retratos en tres cuartos con luz y sombra de cómic; figuras articuladas con la misma cara que el retrato, ropa por personaje y animaciones de andar, correr, trabajar según la sala, descansar, sentarse, hablar y subir escaleras</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`, false, false)}`;
+    ${fold('menu-state', 'Estado del prototipo v0.6', `<ul class="chk"><li class="ok">Campaña por bloques de misiones, con requisitos, objetivos, decisiones y consecuencias persistentes</li><li class="ok">Registro de decisiones y crónica que consultan misiones y acontecimientos</li><li class="ok">Descubrimiento progresivo de cada superviviente, confianza, relaciones dinámicas y evolución psicológica</li><li class="ok">Muerte permanente (expediciones, asaltos, accidentes, peleas, enfermedad, decisiones) con duelo y reacciones</li><li class="ok">Llegadas como acontecimientos con decisión · construcción libre condicionada por campaña, investigación y objetos</li>
+    <li>Contenido: solo el Bloque 0 (prólogo, BORRADOR pendiente de aprobación). El Bloque 1 y siguientes no existen hasta que los diseñes.</li><li>Llegadas y episodios personales heredados de v0.1: borradores pendientes de revisión.</li><li class="ok">Arte v0.4: estilo cómic procedural, salas con materiales e instalaciones, escaleras de mano verticales, ficha de personaje ilustrada</li><li>El arte se genera por código: no hay ilustraciones pintadas a mano. La ficha no muestra equipo porque no existe un sistema de equipamiento.</li><li class="ok">Interfaz v0.5: distribución compacta para Android (barra lateral, recursos secundarios y secciones en desplegables, paneles plegables) y distribución propia para PC (panel lateral con supervivientes, misión fija y atajos de teclado)</li><li class="ok">Personajes v0.5: retratos en tres cuartos con luz y sombra de cómic; figuras articuladas con la misma cara que el retrato, ropa por personaje y animaciones de andar, correr, trabajar según la sala, descansar, sentarse, hablar y subir escaleras</li><li class="ok">Vida v0.6: cada habitante decide solo qué hacer (dormir según su horario, comer, trabajar en su turno, echar una mano, conversar, reunirse, visitar enfermos, aficiones de su ficha, estar a solas) según necesidades, personalidad y relaciones; conversaciones según lo que pasa en el refugio; emociones visibles en cara y cuerpo</li><li class="ok">Llegadas sin plazo: esperan en la puerta hasta que decides, y llegan más espaciadas</li><li>Pendiente (fases siguientes): niveles de refugio y salas que cambian al mejorarse, tipos de infección y mordeduras, mundo abierto con comunidades, árbol tecnológico y dificultad. País ficticio: propuesta en docs/PAIS-PROPUESTA.md, sin aplicar.</li><li>No implementado: nacimientos, facciones jugables, combate táctico, equipamiento por personaje.</li></ul>`, false, false)}`;
     return {
       title: 'Menú', html,
       after(b) {

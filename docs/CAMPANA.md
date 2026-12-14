@@ -118,7 +118,7 @@ BK.registerEvent({
 });
 ```
 
-Las llegadas abren una decisión con cuenta atrás: aceptar, investigar (descubre los datos ocultos), cuarentena (requiere Esclusa), dividir el grupo o rechazar. La decisión queda registrada como `llegada_<id>`.
+Las llegadas abren una decisión sin plazo (desde v0.6): aceptar, investigar (descubre los datos ocultos), cuarentena (requiere Esclusa), dividir el grupo o rechazar. La decisión queda registrada como `llegada_<id>`.
 
 ## 6. Personajes
 

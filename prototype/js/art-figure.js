@@ -1,7 +1,7 @@
 /* BUNKAAR — arte v0.5: figuras de los supervivientes dentro del búnker.
    Misma estética que los retratos: tinta de grosor variable, sombreado en dos tonos y luz de contorno.
    La cabeza es el propio retrato (vista 3/4) renderizado en pequeño, así que cara, pelo, barba,
-   gafas y tocados coinciden con la ficha. Cuerpo articulado (cinemática inversa en piernas) con
+   lentes y tocados coinciden con la ficha. Cuerpo articulado (cinemática inversa en piernas) con
    ropa por prenda (BK.GARB) y animaciones: de pie, caminar, correr, trabajar (según la sala),
    sentarse, tumbarse, conversar y trepar por la escalera de mano.
    Sustituye BK.drawPerson y BK.drawZombie de art.js con la misma firma. */
@@ -66,13 +66,28 @@ function animOf(o) {
   if (p === 'walk') return [1, 14];
   if (p === 'run') return [0.62, 12];
   if (p === 'climb') return [1.4, 12];
-  if (p === 'sit') return [0.5, 10];
+  if (p === 'sit') return [o.work === 'eat' ? 0.9 : 0.35, 10];
+  if (p === 'stand' && o.work === 'eat') return [0.9, 10];
   if (p === 'lie') return [0.5, 8];
-  if (p === 'talk') return [0.45, 16];
+  if (p === 'talk') return [o.emo === 'anger' ? 0.8 : 0.45, 16];
+  if (p === 'cheer') return [1.6, 10];
+  if (p === 'comfort') return [0.3, 8];
   if (p === 'work') return ({ console: [5, 6], cook: [2, 10], plant: [1, 10], carry: [0.7, 12], med: [1.2, 8], train: [2.2, 8], guard: [0.3, 8], read: [0.5, 6], talk: [0.45, 16] })[o.work] || [1.6, 10];
   return [0.25, 10];
 }
+/* lenguaje corporal: la emoción del momento modifica cualquier postura */
 function pose(o, ph, B) {
+  const R = poseBase(o, ph, B), e = o.emo, p = o.pose || 'stand';
+  if (!e || o.zombie || p === 'lie' || p === 'climb' || p === 'cheer') return R;
+  const q = ph * animOf(o)[0], walk = p === 'walk' || p === 'run', still = p === 'stand' || p === 'sit';
+  if (e === 'sad') { R.lean += 0.06; R.tilt += 0.3; if (still) R.arms = p === 'sit' ? [[0.55, 1.25], [0.5, 1.3]] : [[0.02, 0.1], [0.06, 0.12]]; R.breathe *= 0.6; }
+  else if (e === 'tired') { R.lean += 0.09; R.tilt += 0.2; R.hip[1] += walk ? 0.6 : 1.1; if (still && p === 'stand') R.arms = [[0.0, 0.08], [0.04, 0.1]]; R.breathe *= 1.8; }
+  else if (e === 'fear') { R.lean += 0.06; R.tilt += 0.16; R.hip[0] += Math.sin(q * 9) * 0.35; if (still) R.arms = p === 'sit' ? [[0.9, 2.2], [0.8, 2.25]] : [[0.36, 2.3], [0.26, 2.35]]; R.hip[1] += 0.8; }
+  else if (e === 'anger') { R.lean += 0.05; R.tilt -= 0.06; if (p === 'stand') R.arms = [[-0.32, 1.6], [-0.2, 1.5]]; if (p === 'talk') { const g = Math.max(0, Math.sin(2 * q)); R.arms = [[0.55 + g * 0.9, 0.7 + g * 0.6], [0.3, 1.4]]; } }
+  else if (e === 'joy') { R.tilt -= 0.07; R.lean -= 0.02; R.hip[1] -= Math.max(0, Math.sin(2 * q)) * (walk ? 0.8 : 0.4); }
+  return R;
+}
+function poseBase(o, ph, B) {
   const p = o.pose || 'stand', walkLike = p === 'walk' || p === 'run' || o.zombie, q = ph * animOf(o)[0];
   const R = { lean: 0, hip: [0, -B.legH], tilt: 0, feet: [[2.6, 0], [-2.2, 0]], lift: [0, 0], arms: [[-0.06, 0.18], [0.08, 0.2]], breathe: Math.sin(q) * 0.012, prop: null };
   const legL = B.legH, sn = Math.sin, cs = Math.cos;
@@ -104,8 +119,18 @@ function pose(o, ph, B) {
   }
   if (p === 'sit') {
     R.hip = [-1, -15.5]; R.feet = [[9.5, 0], [7.5, 0]]; R.lean = -0.04;
-    const eat = Math.max(0, sn(q));
-    R.arms = [[0.85 + eat * 0.15, 0.75 + eat * 0.7], [0.8, 0.8]]; R.tilt = 0.08;
+    if (o.work === 'eat') { const eat = Math.max(0, sn(q)); R.arms = [[0.85 + eat * 0.15, 0.75 + eat * 0.7], [0.8, 0.8]]; R.tilt = 0.08 + eat * 0.05; }
+    else { R.arms = [[0.62, 1.0], [0.55, 1.05]]; R.tilt = 0.04 + sn(q) * 0.03; R.lean = -0.08 + sn(q) * 0.01; }
+    return R;
+  }
+  if (p === 'cheer') {
+    const k = Math.max(0, sn(q));
+    R.hip = [0, -legL - k * 2.6]; R.feet = [[2.4, -k * 2.6], [-2, -k * 2.6]];
+    R.arms = [[2.75 + sn(q) * 0.15, 0.35], [2.55 - sn(q) * 0.15, 0.4]]; R.tilt = -0.12; R.lean = -0.03;
+    return R;
+  }
+  if (p === 'comfort') {
+    R.lean = 0.06; R.tilt = 0.12 + sn(q) * 0.03; R.arms = [[1.35 + sn(q) * 0.05, 0.25], [0.1, 0.25]];
     return R;
   }
   if (p === 'lie') { R.hip = [0, -legL]; R.feet = [[1.4, 0], [-1, 0]]; R.arms = [[0.05, 0.12], [0.1, 0.12]]; R.breathe = sn(q) * 0.025; return R; }
@@ -131,6 +156,7 @@ function pose(o, ph, B) {
   // de pie: variante de reposo propia de cada persona, respiración y balanceo lentos
   const v = IDLES[hash(o.id || 'x') % IDLES.length];
   R.hip = [sn(q) * 0.7, -legL]; R.tilt = sn(q + 1.3) * 0.05; R.breathe = sn(2 * q) * 0.012;
+  if (o.work === 'eat') { const k = Math.max(0, sn(q)); R.arms = [[0.7 + k * 0.25, 1.2 + k * 0.75], [0.6, 1.35]]; R.tilt = 0.06 + k * 0.05; return R; }
   if (v === 'crossed') R.arms = [[0.42, 2.0], [0.32, 2.05]];
   else if (v === 'pockets') R.arms = [[-0.18, 0.45], [-0.05, 0.5]];
   else if (v === 'hips') R.arms = [[-0.4, 1.55], [-0.25, 1.4]];
@@ -373,7 +399,7 @@ const frames = new Map(); let framePx = 0;
 const FRAME_CAP = 9e6, BOX = [-26, -100, 52, 108]; // x, y, ancho, alto en unidades
 function frameOf(L, o, b) {
   const [fr, N] = animOf(o), k = Math.floor((((o.ph || 0) * fr) / TAU) * N + 1e-6), idx = ((k % N) + N) % N;
-  const key = [o.id || o.zk, L.skin, o.pose, o.work || '', idx, o.mood || '', b.toFixed(3), o.child ? 1 : 0, o.limp ? o.dir : 0].join('|');
+  const key = [o.id || o.zk, L.skin, o.pose, o.work || '', o.emo || '', idx, o.mood || '', b.toFixed(3), o.child ? 1 : 0, o.limp ? o.dir : 0].join('|');
   let e = frames.get(key);
   if (e) { frames.delete(key); frames.set(key, e); return e; }
   const cv = document.createElement('canvas'); cv.width = Math.ceil(BOX[2] * b); cv.height = Math.ceil(BOX[3] * b);

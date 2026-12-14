@@ -10,7 +10,7 @@
 const ARR = [
   { id: 'irene', manual: true, people: ['irene'], title: 'Una mujer sola en la puerta',
     lead: 'Dice ser enfermera y venir de Huesca. Trae un botiquín de campaña perfectamente ordenado.',
-    intel: ['Lleva un jersey de hombre dos tallas más grande.'], hidden: ['El botiquín tiene sellos del Hospital Clínico San Lázaro, de Zaragoza, no de Huesca.', 'Tiene una quemadura reciente en el antebrazo que no quiere enseñar.'],
+    intel: ['Lleva un suéter de hombre dos tallas más grande.'], hidden: ['El botiquín tiene sellos del Hospital Clínico San Lázaro, de Zaragoza, no de Huesca.', 'Tiene una quemadura reciente en el antebrazo que no quiere enseñar.'],
     on: { accept: [{ psych: ['irene', 'Aceptada sin condiciones. No se lo esperaba.'] }], reject: [{ chron: 'La mujer del botiquín se alejó por la N-232 sin mirar atrás.', kind: 'grief' }] } },
   { id: 'ferry', when: [{ blockDone: 'b0' }, { days: 1.4 }], people: ['nadia', 'hana'], title: 'Dos científicas del ferry',
     lead: 'Una viróloga sueca y una botánica japonesa que huyeron de Barcelona por la costa.',
@@ -47,10 +47,10 @@ BK.registerEvent({
   id: 'ramiro_reconoce', kind: 'episode', draft: true, who: ['ramiro', 'diego'],
   when: [{ inside: 'ramiro' }, { inside: 'diego' }, { daysIn: ['diego', 0.5] }],
   title: 'Ramiro reconoce a Diego',
-  text: 'Ramiro te aparta junto al generador. «Ese mecánico. Lo detuve yo, en Valencia, hace años. Salió de Picassent el día que abrieron todas las puertas». Diego os está mirando desde el pasillo.',
+  text: 'Ramiro te aparta junto al generador. «Ese mecánico. Lo detuve yo, en Valencia, hace años. Salió de Picassent el día que abrieron todas las puertas». Diego los está mirando desde el pasillo.',
   choices: [
     { id: 'publico', t: 'Que lo sepa todo el refugio', d: 'Ramiro gana confianza en ti. Diego, no.', effects: [{ trust: ['ramiro', 8] }, { trust: ['diego', -15] }, { rel: ['ramiro', 'diego', -15] }, { reveal: ['diego', 'before'] }, { psych: ['diego', 'Su pasado ya es público.'] }] },
-    { id: 'privado', t: 'Que quede entre vosotros', d: 'Diego te lo agradecerá. Ramiro lo considera un error.', effects: [{ trust: ['diego', 10] }, { trust: ['ramiro', -6] }] },
+    { id: 'privado', t: 'Que quede entre ustedes', d: 'Diego te lo agradecerá. Ramiro lo considera un error.', effects: [{ trust: ['diego', 10] }, { trust: ['ramiro', -6] }] },
     { id: 'hablar', t: 'Hablar primero con Diego', d: 'Escuchas su versión antes de decidir nada.', effects: [{ reveal: ['diego', 'before'] }, { trust: ['diego', 5] }, { rel: ['ramiro', 'diego', -5] }] }
   ]
 });

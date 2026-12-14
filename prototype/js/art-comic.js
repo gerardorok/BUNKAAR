@@ -524,11 +524,14 @@ function eyes(c, f, L, G, sk, o, mood) {
     // ceja
     let innerY = y - 9, archY = y - 12.4;
     if (mood === 'tense') innerY = y - 7;
+    if (mood === 'angry') { innerY = y - 5.2; archY = y - 11; }
+    if (mood === 'afraid') { innerY = y - 13.6; archY = y - 13.2; }
+    if (mood === 'happy') { archY = y - 13.2; }
     if (mood === 'sad' || mood === 'hurt') { innerY = y - 12.6; archY = y - 11.4; }
     const bi = near ? X(f, -0.12) : X(f, 0.14), bo = x + d * 10.5 * sx, bm = x + d * 2 * sx, bt = f.brow;
     shape(c, () => { c.beginPath(); c.moveTo(bi, innerY + bt * 0.45); c.quadraticCurveTo(bm, archY - bt * 0.3, bo, y - 8.6); c.quadraticCurveTo(bm, archY + bt * 0.9, bi, innerY + bt * 1.35); c.closePath(); }, bc, () => { if (f.detail) strandsFlat(c, bi, bo, innerY, archY, T(bc, 0.35)); }, 0.9);
   }
-  if (mood === 'tense' || f.age > 50) { brush(c, [[X(f, -0.02), f.eyeY - 7], [X(f, -0.03), f.eyeY - 14]], 1.1, A(INK, 0.5)); brush(c, [[X(f, 0.07), f.eyeY - 7], [X(f, 0.07), f.eyeY - 12]], 0.9, A(INK, 0.4)); }
+  if (mood === 'tense' || mood === 'angry' || f.age > 50) { brush(c, [[X(f, -0.02), f.eyeY - 7], [X(f, -0.03), f.eyeY - 14]], 1.1, A(INK, 0.5)); brush(c, [[X(f, 0.07), f.eyeY - 7], [X(f, 0.07), f.eyeY - 12]], 0.9, A(INK, 0.4)); }
 }
 function strandsFlat(c, x0, x1, y0, y1, col) { c.strokeStyle = col; c.lineWidth = 0.6; c.beginPath(); for (let i = 0; i < 8; i++) { const t = i / 8, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * Math.sin(t * 3); c.moveTo(x, y + 1); c.lineTo(x + (x1 - x0) * 0.1, y - 0.5); } c.stroke(); }
 function nose(c, f, sk) {
@@ -544,8 +547,8 @@ function nose(c, f, sk) {
 }
 function mouth(c, f, L, G, sk, mood) {
   const mx = X(f, 0.02, 1.05), my = f.cy + 31 + f.nose, wN = f.mouthW, wF = f.mouthW * 0.6;
-  const smile = G.marks.includes('smile') && mood !== 'sad' && mood !== 'hurt';
-  const cv = smile ? -2.8 : mood === 'sad' || mood === 'hurt' ? 1.9 : mood === 'tense' ? 0.7 : 0.4;
+  const smile = mood === 'happy' || (G.marks.includes('smile') && !['sad', 'hurt', 'angry', 'afraid'].includes(mood));
+  const cv = smile ? -2.8 : mood === 'sad' || mood === 'hurt' ? 1.9 : mood === 'angry' ? 1.2 : mood === 'afraid' ? 1.4 : mood === 'tense' ? 0.7 : 0.4;
   const lip = MX(T(sk, -0.2), '#8a3a3a', f.fem ? 0.34 : 0.14);
   // labio superior
   c.beginPath(); c.moveTo(mx - wN, my + cv); c.quadraticCurveTo(mx - wN * 0.5, my - 3, mx - 1.4, my - 2.4); c.lineTo(mx, my - 1.6); c.lineTo(mx + 1.4, my - 2.4); c.quadraticCurveTo(mx + wF * 0.5, my - 3, mx + wF, my + cv);
@@ -851,6 +854,10 @@ BK.moodOf = (p) => {
   if (!p) return 'neutral';
   const n = p.needs || {};
   if (n.salud < 40) return 'hurt';
+  /* emoción del momento, decidida por la vida diaria (sim-life.js): alegría, enojo, miedo, tristeza */
+  const em = p.emo && p.emo.until > ((BK.S && BK.S.time) || 0) ? p.emo.k : null;
+  if (em) return { joy: 'happy', anger: 'angry', fear: 'afraid', sad: 'sad', tired: 'tired' }[em] || 'neutral';
+  if (p.grief > ((BK.S && BK.S.time) || 0)) return 'sad';
   if (n.moral < 30) return 'sad';
   if (n.estres > 72) return 'tense';
   if (n.sueno < 22) return 'tired';

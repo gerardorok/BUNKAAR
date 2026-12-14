@@ -211,7 +211,7 @@ En el prototipo: Sergio Leal murió el día 410 en el pozo del ascensor. Su taqu
 
 ## 5. Sistema de llegada de supervivientes
 
-Cada llegada es un **acontecimiento narrativo** con información incompleta y una cuenta atrás.
+Cada llegada es un **acontecimiento narrativo** con información incompleta. Desde v0.6 no tiene cuenta atrás: esperan en la puerta hasta que decides.
 
 ### 5.1 Composición de una llegada
 
@@ -424,6 +424,8 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 
 **v0.5:** la interfaz se reorganiza sin quitar nada: en Android, barra lateral, HUD compacto, desplegables y secciones plegables; en PC, panel lateral con la lista de supervivientes y la misión en curso, y atajos de teclado. Los personajes se redibujan: retratos en tres cuartos y figuras articuladas animadas con la cara del retrato. Ver [`ARTE.md`](ARTE.md).
 
+**v0.6:** los habitantes viven solos: rutinas, personalidad, conversaciones, emociones visibles y llegadas sin plazo. Ver [`VIDA.md`](VIDA.md).
+
 ---
 
 ## 11. Interfaz
@@ -446,7 +448,7 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 
 - **Barra superior:** población, alimentos, agua, electricidad, materiales, medicamentos, munición (valor y tendencia), estado general y control del tiempo.
 - **Paneles:** Refugio, Supervivientes, Construcción, Misiones, Mapa mundial, Investigación, Inventario, Relaciones, Acontecimientos.
-- **Notificaciones con prioridad:** *crítica* (llegada, ataque, muerte: tarjeta persistente con cuenta atrás) · *narrativa* (nuevo capítulo, confesión: marcador sobre la persona y entrada en el registro) · *sistema* (energía, recursos: solo registro y color en la barra). Nunca más de una tarjeta crítica en pantalla; el resto se apila en el registro.
+- **Notificaciones con prioridad:** *crítica* (llegada, ataque, muerte: tarjeta persistente) · *narrativa* (nuevo capítulo, confesión: marcador sobre la persona y entrada en el registro) · *sistema* (energía, recursos: solo registro y color en la barra). Nunca más de una tarjeta crítica en pantalla; el resto se apila en el registro.
 - **Marcadores sobre las cabezas:** ✎ historia nueva · ! conflicto · ♥ romance · + herida · ? misterio · ◆ recuerdo.
 - **Archivo de supervivientes:** lista con filtros, ficha (identidad, psicología, capacidades, 11 necesidades), y pestañas de **Historia** (capítulos mecanografiados, bloqueados con su pista), **Recuerdos**, **Relaciones**, **Misiones personales** y **Acontecimientos de su vida**. Los datos no descubiertos aparecen como «Por descubrir» y el secreto como texto tachado.
 
@@ -476,7 +478,7 @@ Derrotarlos exige **preparación** (investigación, equipo específico), **infor
 - **Construcción libre condicionada:** cada instalación pide requisitos coherentes (investigación, otras salas, objetos de expediciones, alguien con la capacidad necesaria o hitos de campaña). Nada se bloquea por nivel. Las cuadrillas de obra simultáneas dependen de los talleres y del Centro de mando III.
 - **Supervivientes:** el perfil se descubre por secciones con el tiempo y la confianza. Los capítulos personales se abren por confianza o por la campaña. Las relaciones son dinámicas. El registro psicológico guarda su evolución.
 - **Muerte permanente** por expediciones, asaltos nocturnos, accidentes, peleas, enfermedad, hambre o sed, o consecuencias de la historia. Provoca duelo, culpa y cambios de relaciones, y deja historias inconclusas.
-- **Llegadas:** acontecimientos con decisión (aceptar, investigar, cuarentena, dividir el grupo, rechazar) y con cuenta atrás.
+- **Llegadas:** acontecimientos con decisión (aceptar, investigar, cuarentena, dividir el grupo, rechazar), sin cuenta atrás desde v0.6.
 - **Tutorial = prólogo:** las primeras misiones del Bloque 0 enseñan con acciones reales. Se pueden omitir sin romper la historia.
 - **Guardado:** automático cada 20 s y al salir, y manual desde el menú. La clave es `bunkaar.save.v3`, así que las partidas de v0.2 no se cargan.
 
@@ -494,7 +496,9 @@ Bloque 1 y siguientes (los diseña el director creativo) · revisión de las lle
 | **0.2 · Construcción y móvil** | Construcción progresiva por cuadrícula, excavación, investigación, expediciones, necesidades y energía en tiempo real, guardado, controles táctiles |
 | **0.3 · Campaña** | Progresión por bloques narrativos, decisiones persistentes, descubrimiento de personajes, relaciones dinámicas, muerte permanente con consecuencias, prólogo como tutorial, interfaz renovada |
 | **0.4 · Rediseño visual** | Retratos y figuras en estilo cómic, salas con materiales e iluminación propios, escaleras verticales, nueva ficha de personaje. Sin cambios de historia, datos ni mecánicas |
-| **0.5 · Interfaz y personajes** (este) | Interfaz compacta para Android con desplegables y paneles plegables, distribución propia para PC con panel lateral y atajos de teclado, retratos rehechos y figuras animadas con la misma cara que el retrato. Sin cambios de historia, datos ni mecánicas |
+| **0.5 · Interfaz y personajes** | Interfaz compacta para Android con desplegables y paneles plegables, distribución propia para PC con panel lateral y atajos de teclado, retratos rehechos y figuras animadas con la misma cara que el retrato. Sin cambios de historia, datos ni mecánicas |
+| **0.6 · Vida** (este) | Habitantes autónomos: horarios de sueño y comida, turnos, ayuda, conversaciones según la situación, reuniones, visitas, aficiones de su ficha, personalidad que cambia con lo vivido, emociones visibles; llegadas sin temporizador; textos en español latinoamericano. Ver [`VIDA.md`](VIDA.md) |
+| **Siguientes fases (propuestas)** | Niveles de refugio y mejoras visibles de salas · infección y mordeduras · mundo abierto con comunidades · árbol tecnológico y dificultad · país ficticio ([`PAIS-PROPUESTA.md`](PAIS-PROPUESTA.md), pendiente de aprobación) |
 | **Bloques 1…n** | Uno por uno, diseñados y aprobados por el director creativo |
 | *Ideas de v0.1, sin aprobar:* **Expediciones** | Mapa de Aragón jugable, exploración lateral de San Lázaro, combate táctico pausable, «La Madre» |
 | **Vertical slice** | 15 habitantes con historia, 3 llegadas escritas, 2 facciones, primer funeral, primera asamblea |

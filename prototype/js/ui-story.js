@@ -33,7 +33,7 @@ function renderTrack(force) {
     $('#trH').onclick = () => openSheet('campaign');
     return;
   }
-  /* en móvil empieza plegada (una sola línea); se despliega sola cuando cambia la misión o hay que decidir */
+  /* en celular empieza plegada (una sola línea); se despliega sola cuando cambia la misión o hay que decidir */
   const mid = cur.m.id + (cur.pending ? '!' : '');
   if (trackOpen === null) trackOpen = !!(BK.layout && BK.layout.pc);
   else if (mid !== trackMid) trackOpen = true;
@@ -60,7 +60,7 @@ BK.UI.hud((s) => {
   renderTrack();
   const a = BK.arrival();
   $('#arrAlert').hidden = !a;
-  if (a) $('#arrAlert').innerHTML = `${BK.icon('bell', 'currentColor')}<span><b>${esc(a.title)}</b>Infectados en ${hrs(Math.max(0, a.st.deadline - s.time))}</span>`;
+  if (a) $('#arrAlert').innerHTML = `${BK.icon('bell', 'currentColor')}<span><b>${esc(a.title)}</b>Esperan en la puerta · decide sin prisa</span>`;
   const nDec = BK.pendingDecisions().length + BK.eventQueue().length;
   $('#decAlert').hidden = !nDec;
   if (nDec) $('#decAlert').innerHTML = `${BK.icon('file', 'currentColor')}<span><b>${nDec === 1 ? 'Una decisión pendiente' : nDec + ' decisiones pendientes'}</b>Toca para decidir</span>`;
@@ -105,7 +105,7 @@ SHEETS.campaign = (tab = 'blocks') => {
     html += `<p class="lead">Todo lo que ha pasado en el refugio. Las misiones y los acontecimientos futuros pueden consultar esta memoria.</p><div class="chron">${st.chronicle.map((e) => `<div class="ce k-${e.kind}"><span class="h">Día ${day(e.t)}</span><div>${esc(e.text)}${e.fx && e.fx.length ? `<small>${esc(e.fx.join(' · '))}</small>` : ''}</div></div>`).join('')}</div>`;
   } else {
     const ds = Object.entries(st.decisions).sort((a, b) => b[1].t - a[1].t);
-    html += `<p class="lead">Registro permanente de decisiones (${ds.length}). No se pueden deshacer.</p><div class="chron">${ds.map(([id, d]) => `<div class="ce k-decision"><span class="h">Día ${day(d.t)}</span><div>${esc(d.label)}<small>${esc(id)}</small></div></div>`).join('') || '<p class="empty">Aún no has tomado ninguna decisión.</p>'}</div>`;
+    html += `<p class="lead">Registro permanente de decisiones (${ds.length}). No se pueden deshacer.</p><div class="chron">${ds.map(([id, d]) => `<div class="ce k-decision"><span class="h">Día ${day(d.t)}</span><div>${esc(d.label)}<small>${esc(id)}</small></div></div>`).join('') || '<p class="empty">Aún no tomaste ninguna decisión.</p>'}</div>`;
   }
   return {
     title: 'Campaña', html: tabs + html,
@@ -148,7 +148,7 @@ function openArrival() {
   const freeBeds = BK.totalBeds() - BK.pop();
   const opts = [
     ['accept', `Aceptar${a.people.length > 1 ? ' a todos' : ''}`, `+${a.people.length} habitante(s). ${freeBeds > 0 ? 'Camas libres: ' + freeBeds : 'No quedan camas libres: dormirán en el suelo'}.`],
-    !a.st.investigated && ['investigate', 'Investigar antes de decidir', 'Alguien los interroga por la reja. Perdéis 45 min y desconfiarán un poco.'],
+    !a.st.investigated && ['investigate', 'Investigar antes de decidir', 'Alguien los interroga por la reja. Sabrás más, pero desconfiarán un poco.'],
     ['quarantine', 'Aceptar con cuarentena (12 h)', esclusa ? 'Entran aislados en la esclusa.' : 'Requiere una Esclusa de descontaminación.', !esclusa],
     a.people.length > 1 && ['split', `Aceptar solo a ${(a.split || a.people.slice(0, 1)).map(nm).join(' y ')}`, 'El resto se queda fuera. Moral −.'],
     ['reject', 'Rechazar y cerrar la puerta', 'Moral −. Quien les tenga aprecio te lo reprochará.']
@@ -157,7 +157,7 @@ function openArrival() {
   <div class="wb arr"><div class="grp">${a.people.map((id) => `<div class="pc">${pt(id)}<div><b>${esc(P[id].name)} ${esc(P[id].surname)}</b>${P[id].age} años · ${esc(P[id].job)}</div></div>`).join('')}</div>
   <div><p class="lead">${esc(a.lead)}</p><h3>Lo que sabes</h3><ul class="intel">${(a.intel || []).map((x) => `<li>${esc(x)}</li>`).join('')}${a.st.investigated ? (a.hidden || []).map((x) => `<li class="new">${esc(x)}</li>`).join('') : (a.hidden || []).length ? `<li class="lk">Hay algo más que no te han contado. Investigar puede descubrirlo.</li>` : ''}</ul>
   <h3>Decisión</h3><div class="opt">${opts.map(([k, t, d, off]) => `<button data-a="${k}" class="${k === 'reject' ? 'danger' : ''} ${off ? 'off' : ''}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div></div></div>`, 'mid');
-  const upd = () => { const e = $('[data-live="arrT"]'); const b = BK.arrival(); if (e && b) e.textContent = `Los infectados llegan en ${hrs(Math.max(0, b.st.deadline - S().time))} de juego`; };
+  const upd = () => { const e = $('[data-live="arrT"]'); const b = BK.arrival(); if (e && b) e.textContent = `Esperan en la puerta desde hace ${hrs(Math.max(0, S().time - (b.st.since != null ? b.st.since : S().time)))}. No hay plazo: decide cuando quieras.`; };
   upd(); arrLive = upd;
   $$('#win .opt button').forEach((b) => (b.onclick = () => { if (b.classList.contains('off')) return toast('Requiere una Esclusa de descontaminación.', 'bad'); const r = BK.decideArrival(b.dataset.a); if (!r.ok) return; if (b.dataset.a === 'investigate') openArrival(); else closeModal(); }));
 }
@@ -294,10 +294,10 @@ BK.on('attack', (r) => {
     $('#atOk').onclick = closeModal;
   });
 });
-BK.on('fight', ({ a, b }) => toast(`<b>${esc(nm(a))}</b> y <b>${esc(nm(b))}</b> se han peleado.`, 'bad', 'people'));
+BK.on('fight', ({ a, b }) => toast(`<b>${esc(nm(a))}</b> y <b>${esc(nm(b))}</b> se pelearon.`, 'bad', 'people'));
 BK.on('discover', ({ id, what }) => toast(`Descubres algo de <b>${esc(nm(id))}</b>: ${esc(what)}.`, 'story', 'people'));
 BK.on('chapter', ({ id, i }) => toast(`Nuevo capítulo de <b>${esc(nm(id))}</b>: «${esc(P[id].chapters[i].t)}».`, 'story', 'file'));
-BK.on('left', ({ id }) => toast(`<b>${esc(nm(id))}</b> se ha marchado del refugio.`, 'bad', 'people'));
+BK.on('left', ({ id }) => toast(`<b>${esc(nm(id))}</b> se fue del refugio.`, 'bad', 'people'));
 
 /* ================= supervivientes ================= */
 SHEETS.people = () => {
@@ -326,7 +326,7 @@ const FIELD_N = { appearance: 'Apariencia', clothes: 'Vestimenta', voice: 'Voz',
 /* ================= ficha de personaje (v0.4) =================
    Lista de supervivientes · retrato ilustrado animado · información y pestañas.
    Todos los datos vienen del estado del juego y de data.js; no se muestra nada que no exista. */
-const NEED_IC = { hambre: 'food', sed: 'water', sueno: 'bell', salud: 'med', estres: 'power', moral: 'flag' };
+const NEED_IC = { hambre: 'food', sed: 'water', sueno: 'bell', salud: 'med', estres: 'power', moral: 'flag', social: 'people' };
 const pips = (v) => `<span class="pips">${Array.from({ length: 10 }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('')}</span>`;
 function needRow([k, l, inv], v) {
   const val = Math.round(v), good = inv ? 100 - val : val;
@@ -368,6 +368,24 @@ function openCard(id, tab = 'info') {
   const on = $('#win .pp.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   const known = (k) => BK.isKnown(id, k);
   const lockTxt = (k) => esc(BK.condText(BK.sectionRule(id, BK.PROFILE.find((x) => x.k === k))));
+  /* vida diaria: qué hace ahora, cómo está, su horario y su forma de ser (si ya se conoce su personalidad) */
+  const lifeBox = (p, kp) => {
+    if (!BK.lifeText) return '';
+    const L = BK.LIFE, pe = BK.persOf(id), sw = L.sleepWindow(id), fh = (h) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+    const emo = BK.emoOf(p), EM = { joy: 'Contento', anger: 'Enojado', fear: 'Con miedo', sad: 'Triste', tired: 'Agotado' };
+    const pr = L.PREF[id], prT = pr && { draw: 'Dibujar', archive: 'Ordenar papeles y archivos', garden: 'Cuidar las plantas', cookfree: 'Cocinar', study: 'Estudiar', radio: 'Escuchar la radio', cameras: 'Mirar las cámaras', train: 'Entrenar', tinker: 'Arreglar cosas', patrol: 'Revisar la entrada', toy: 'Jugar con su radio' }[pr.act];
+    const ways = [];
+    if (pe.soc > 1) ways.push('busca compañía'); else if (pe.soc < -1) ways.push('habla poco');
+    if (pe.sol > 1) ways.push('necesita ratos a solas');
+    if (pe.care > 1.5) ways.push('cuida de los demás y visita a los enfermos');
+    if (pe.irr > 1) ways.push('choca con facilidad');
+    if (pe.dil > 1) ways.push('alarga sus turnos de trabajo');
+    if (pe.anx > 1) ways.push('se asusta con facilidad');
+    if (pe.anx < -1) ways.push('mantiene la calma');
+    return `<section class="fbox wide"><h3>Vida diaria</h3><dl class="kv"><dt>Ahora</dt><dd data-live="lnow">${esc(BK.lifeText(p) || '—')}</dd><dt>Ánimo</dt><dd>${emo ? EM[emo] : 'Sin sobresaltos'}</dd>
+      <dt>Duerme</dt><dd>de ${fh(sw[0])} a ${fh(sw[0] + sw[1])}</dd>${prT ? `<dt>En su tiempo libre</dt><dd>${esc(prT)}</dd>` : ''}
+      ${kp && ways.length ? `<dt>Forma de ser</dt><dd>${esc(ways.join(' · '))}</dd>` : ''}</dl></section>`;
+  };
   const infoHTML = () => {
     const tr = p ? BK.trust(id) : null, job = p && p.room && BK.room(p.room), bed = p && p.bed && BK.room(p.bed);
     return `<div class="fgrid">
@@ -375,6 +393,7 @@ function openCard(id, tab = 'info') {
       <section class="fbox"><h3>Rasgos</h3>${known('personality') ? `<div class="traits">${(d.traits || []).map((t) => `<span>${esc(t)}</span>`).join('') || '<span class="pend">Pendiente de redacción</span>'}</div>` : `<p class="lk">Por descubrir · ${lockTxt('personality')}</p>`}
         ${p ? `<h3>Confianza en ti</h3><div class="trust2"><div><i style="width:${Math.max(0, tr)}%"></i></div><b>${Math.round(tr)}</b></div>` : ''}</section>
       <section class="fbox"><h3>Capacidades</h3><div class="skl">${SK.map(([k, l]) => `<div><span>${l}</span>${pips(d.skills[k])}<b>${d.skills[k]}</b></div>`).join('')}</div></section>
+${p ? lifeBox(p, known('personality')) : ''}
       ${p ? `<section class="fbox wide"><h3>En el refugio</h3><dl class="kv"><dt>Puesto</dt><dd>${job ? esc(CAT[job.type].n) : BK.isChild(id) ? 'Menor, no trabaja' : '<span class="warnTxt">Ninguno</span>'}</dd><dt>Cama</dt><dd>${bed ? esc(CAT[bed.type].n) : 'Duerme en el suelo'}</dd><dt>Desde</dt><dd>Día ${day(p.joined || 0)}</dd></dl>
         <div class="row fact">${BK.isChild(id) || p.away ? '' : '<button class="btn pri" data-a="assign">Asignar a una instalación</button>'}${job ? '<button class="btn" data-a="unassign">Quitar del puesto</button>' : ''}${p.away ? '' : '<button class="btn" data-a="focus">Ver en el refugio</button>'}</div></section>` : ''}
     </div>`;
@@ -401,7 +420,7 @@ function openCard(id, tab = 'info') {
         if (known('cap' + i)) return `<div class="ch"><h4>${esc(ch.t)}</h4><p>${esc(ch.text || '')}</p></div>`;
         const rule = BK.chapterRule(id, i);
         return `<div class="ch lk"><h4>${esc(ch.t.split('·')[0])}· ???</h4><small>${esc(BK.condText(rule))}</small>${ch.hint ? `<small class="note">Nota de diseño de v0.1, sin aprobar: ${esc(ch.hint)}</small>` : ''}</div>`;
-      }).join('') + (fall || gone ? '<p class="hint">Su historia ha quedado inconclusa.</p>' : '') : '<p class="empty">Su arco personal está pendiente de redacción.</p>';
+      }).join('') + (fall || gone ? '<p class="hint">Su historia quedó inconclusa.</p>' : '') : '<p class="empty">Su arco personal está pendiente de redacción.</p>';
     } else if (k === 'evo') {
       const lg = BK.psychLog(id);
       tb.innerHTML = `<p class="hint">Estado psicológico de partida: ${esc(d.psych || 'sin datos')}.</p>` + (lg.length ? `<div class="chron">${lg.map((e) => `<div class="ce"><span class="h">Día ${day(e.t)}</span><div>${esc(e.txt)}</div></div>`).join('')}</div>` : '<p class="empty">Sin cambios registrados.</p>');
@@ -423,6 +442,8 @@ function openCard(id, tab = 'info') {
       const e = $('#win [data-live="needs"]');
       if (!$('#win .fcard') || $('#modal').hidden) return clearInterval(iv);
       if (e) e.innerHTML = NEEDS.map((n) => needRow(n, p.needs[n[0]])).join('');
+      const ln = $('#win [data-live="lnow"]');
+      if (ln && BK.lifeText) ln.textContent = BK.lifeText(p) || '—';
     }, 1000);
   }
 }
@@ -462,7 +483,7 @@ SHEETS.map = () => {
     title: 'Mapa',
     html: `<div class="bigmap sheetmap"><canvas id="smap"></canvas></div>
       <p class="hint"><span class="lg home"></span>Refugio <span class="lg seen"></span>Explorado <span class="lg target"></span>Destino de expedición disponible</p>
-      <h3>Lugares conocidos</h3><div class="mlist">${known.map((k) => { const exps = BK.EXPEDITIONS.filter((m) => m.place === k); return `<div class="mrow done"><span><b>${esc(BK.MAP_PLACES[k].n)}</b><br><small>${k === 'refugio' ? 'Vuestro búnker' : exps.map((m) => `${esc(m.n)}${s.expeditions.done[m.id] ? ` ×${s.expeditions.done[m.id]}` : ''}`).join(' · ')}</small></span></div>`; }).join('')}</div>
+      <h3>Lugares conocidos</h3><div class="mlist">${known.map((k) => { const exps = BK.EXPEDITIONS.filter((m) => m.place === k); return `<div class="mrow done"><span><b>${esc(BK.MAP_PLACES[k].n)}</b><br><small>${k === 'refugio' ? 'Su búnker' : exps.map((m) => `${esc(m.n)}${s.expeditions.done[m.id] ? ` ×${s.expeditions.done[m.id]}` : ''}`).join(' · ')}</small></span></div>`; }).join('')}</div>
       <h3>Comunidades</h3>${comms.length ? comms.map((c) => `<div class="mrow"><span><b>${esc(c.n)}</b><br><small>${esc(c.d || '')}</small></span></div>`).join('') : '<p class="empty">Ninguna comunidad conocida todavía. Aparecerán a través de la campaña.</p>'}
       <h3>Amenaza exterior</h3><p>${'▮'.repeat(Math.min(10, Math.round(w.threat)))}${'▯'.repeat(Math.max(0, 10 - Math.round(w.threat)))} <b>${fmt(w.threat)}</b> · crece cada día; los asaltos nocturnos empiezan el día ${BK.THREAT.firstDay}.</p>`,
     after() { requestAnimationFrame(() => { const cv = $('#smap'); if (cv) BK.drawMap(cv, [-1.6, 1.2, 40.2, 41.9], true, { places: mapPlaces(target) }); }); }
