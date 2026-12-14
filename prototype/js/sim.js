@@ -406,7 +406,7 @@ function goalOf(p) {
     const i = S.people.filter((q) => q.bed === r.id).indexOf(p);
     return { r, kind: 'sleep', x: BK.CX(r.col) + 46 + ((i < 0 ? S.people.indexOf(p) : i) % Math.max(1, r.w * 2)) * 40 };
   }
-  if (p.needs.salud < 50) { const inf = S.rooms.find((r) => r.type === 'enfermeria' && active(r)); if (inf) return { r: inf, kind: 'patient', x: BK.CX(inf.col) + 50 + (S.people.indexOf(p) % 2) * 92 }; }
+  if (p.needs.salud < 50 || (p.inf && (p.inf.care === 'treat' || p.inf.bound))) { const inf = S.rooms.find((r) => r.type === 'enfermeria' && active(r)); if (inf) return { r: inf, kind: 'patient', x: BK.CX(inf.col) + 50 + (S.people.indexOf(p) % 2) * 92 }; }
   const work = room(p.room);
   if (work && work.state !== 'build') {
     const i = S.people.filter((q) => q.room === work.id).indexOf(p), n = BK.slots(work) || 1;
@@ -522,6 +522,7 @@ function needs(h, inf) {
     const n = p.needs, asleep = p.state === 'sleep';
     n.hambre = clamp(n.hambre + (BK.lifeGoal ? -(asleep ? 2.2 : 4.6) - (S.res.food > 0.5 ? 0 : 1.5) : S.res.food > 0.5 ? 10 : -4) * h, 0, 90);
     n.sed = clamp(n.sed + (S.res.water > 0.5 ? 12 : -6) * h, 0, 90);
+    if (p.state === 'patient' && S.res.food > 0.5 && n.hambre < 50) n.hambre = clamp(n.hambre + 6 * h, 0, 90); // en la enfermería les llevan la comida a la cama
     n.sueno = clamp(n.sueno + (asleep ? (p.bed ? 12 : 6) : -3.2) * h, 0, 100);
     let dh = 0;
     if (n.hambre < 15 || n.sed < 15) dh -= 3;
@@ -530,7 +531,8 @@ function needs(h, inf) {
     n.estres = clamp(n.estres + (0.4 + (crowded ? 2 : 0) + (p.room && room(p.room) && room(p.room)._powered === false ? 1 : 0) - (gym ? CAT.gimnasio.calm : 0) - (asleep ? 1 : 0)) * h, 0, 100);
     const target = 58 + (p.grief > S.time ? -18 : 0) + (mess ? 8 : 0) + (meet ? 5 : 0) + kitchenTier * 3 + (p.bed ? 0 : -15) + (n.hambre < 30 ? -20 : 0) + (n.sed < 30 ? -20 : 0) - n.estres / 5 + (S._moraleHit || 0);
     n.moral = clamp(n.moral + Math.sign(target - n.moral) * Math.min(Math.abs(target - n.moral), 3 * h), 0, 100);
-    if (n.salud <= 0) die(p, n.hambre < 15 ? 'de hambre' : n.sed < 15 ? 'de sed' : p.sick ? 'por la enfermedad' : 'por sus heridas', { kind: n.hambre < 15 || n.sed < 15 ? 'escasez' : p.sick ? 'enfermedad' : 'heridas' });
+    if (n.salud <= 0 && p.inf) die(p, 'por la infección', { kind: 'infeccion' });
+    else if (n.salud <= 0) die(p, n.hambre < 15 ? 'de hambre' : n.sed < 15 ? 'de sed' : p.sick ? 'por la enfermedad' : 'por sus heridas', { kind: n.hambre < 15 || n.sed < 15 ? 'escasez' : p.sick ? 'enfermedad' : 'heridas' });
   }
   S._moraleHit = Math.min(0, (S._moraleHit || 0) + 0.5 * h);
 }
@@ -580,7 +582,7 @@ BK.expStatus = (m) => {
   const why = reqs.filter((q) => !q.ok).map((q) => q.t);
   return { state: why.length ? 'locked' : 'available', why, reqs };
 };
-BK.canGo = (id) => { const p = person(id); if (!p) return 'No está'; if (p.away) return 'Fuera'; if (BK.isChild(id)) return 'Menor'; if (p.quarantine > S.time) return 'Cuarentena'; if (p.needs.salud < 50) return 'Herido'; return null; };
+BK.canGo = (id) => { const p = person(id); if (!p) return 'No está'; if (p.away) return 'Fuera'; if (BK.isChild(id)) return 'Menor'; if (p.quarantine > S.time) return 'Cuarentena'; if (p.inf && p.inf.known) return 'Infectado'; if (p.needs.salud < 50) return 'Herido'; return null; };
 BK.expOdds = (m, team, sup, ap) => {
   if (!team.length) return { odds: 0, notes: ['Elige al menos una persona.'] };
   const notes = [];
@@ -595,6 +597,7 @@ BK.expOdds = (m, team, sup, ap) => {
   const grief = team.filter((id) => person(id).grief > S.time); if (grief.length) { o -= 5 * grief.length; notes.push(`De luto: ${grief.map((id) => PEOPLE[id].name).join(', ')} (−5 % cada uno).`); }
   if (m.flag && m.flag.k7 && !team.includes(m.flag.k7)) notes.push('Sin Nadia no se intentará capturar un espécimen.');
   if (S.rooms.some((r) => r.type === 'defensa' && active(r))) o += 5;
+  if (BK.zoneOdds) { const z = BK.zoneOdds(m, ap); o += z.mod; notes.unshift(...z.notes); }
   notes.push('Sus puestos quedarán vacíos mientras estén fuera. Pueden morir: no hay vuelta atrás.');
   return { odds: Math.round(clamp(o, 5, 95)), notes, foodNeed };
 };
@@ -610,7 +613,7 @@ BK.sendExpedition = (id, team, sup, ap) => {
   S.expeditions.active.push({ id, team, sup, ap, odds, ends: S.time + m.hours * 60 });
   S.expeditions.sent[id] = (S.expeditions.sent[id] || 0) + 1;
   log('story', `Expedición a <b>${m.n}</b>: ${team.map((t) => PEOPLE[t].name).join(', ')}. Regreso previsto en ${m.hours} h. Probabilidad estimada ${odds} %.`);
-  BK.emit('expedition-sent', { m, team }); changed();
+  BK.emit('expedition-sent', { m, team, ap }); changed();
   return { ok: true };
 };
 function resolveExpedition(a) {

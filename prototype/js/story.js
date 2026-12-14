@@ -489,7 +489,7 @@ function hourly() {
   for (const p of s.people) if (p.sick) { if (p.state !== 'patient') p.needs.salud = clamp(p.needs.salud - 1.2, 0, 100); if (p.needs.salud >= 90) { p.sick = false; BK.log('good', `<b>${nm(p.id)}</b> se recuperó.`); } }
   // ataques nocturnos
   const h = (s.time % DAY) / 60, d = Math.floor(s.time / DAY) + 1, w = ST().world;
-  if ((h >= 23 || h < 5) && d >= BK.THREAT.firstDay && w.lastAttackDay !== d && Math.random() < BK.THREAT.nightChance * w.threat / 6) { w.lastAttackDay = d; attack(); }
+  if ((h >= 23 || h < 5) && d >= BK.THREAT.firstDay && w.lastAttackDay !== d && Math.random() < BK.THREAT.nightChance * w.threat / 6 * (BK.noiseFactor ? BK.noiseFactor() : 1)) { w.lastAttackDay = d; attack(); }
   checkKnowledge();
 }
 function fight(a, b) {
@@ -504,12 +504,14 @@ function fight(a, b) {
 }
 function attack() {
   const s = S(), w = ST().world;
-  const str = 5 * w.threat + Math.random() * 8;
+  const noise = BK.noise ? BK.noise() : 0;
+  const str = 5 * w.threat + Math.random() * 8 + noise * 1.2;
   const guards = s.people.filter((p) => !p.away && p.room && ['defensa', 'armeria'].includes(BK.room(p.room).type));
   const ammo = Math.min(s.res.ammo || 0, 25);
   let def = 3 + guards.reduce((a, p) => a + P[p.id].skills.combate, 0) + s.people.filter((p) => !p.away && !BK.isChild(p.id)).reduce((a, p) => a + P[p.id].skills.combate * 0.25, 0) + ammo / 4 + (builtAny('defensa') ? 14 : 0);
   s.res.ammo = Math.max(0, (s.res.ammo || 0) - ammo);
-  const res = { str: Math.round(str), def: Math.round(def), hurt: [], dead: [], destroyed: null, ammo };
+  const mix = BK.attackMix ? Object.keys(BK.attackMix(w.threat)).map((k) => BK.VARIANTS[k].pl.toLowerCase()) : ['errantes'];
+  const res = { str: Math.round(str), def: Math.round(def), hurt: [], dead: [], destroyed: null, ammo, mix, noise };
   if (def < str) {
     const pool = s.people.filter((p) => !p.away);
     const n = Math.min(pool.length, def < str * 0.6 ? 2 : 1);
@@ -517,10 +519,10 @@ function attack() {
     if (Math.random() < 0.25) { const id = res.hurt[0]; if (id) { res.dead.push(id); BK.die(id, 'defendiendo el refugio de un asalto nocturno', { kind: 'ataque' }); } }
     if (str > def * 1.6) { const top = s.rooms.filter((r) => r.lvl === 0 && r.state === 'ok' && !CAT[r.type].fixed && !CAT[r.type].connector); if (top.length) { const r = top[Math.floor(Math.random() * top.length)]; res.destroyed = CAT[r.type].n; BK.destroyRoom(r.id, 'Los infectados entraron por la superficie.'); } }
     s._moraleHit = (s._moraleHit || 0) - 8;
-    chron('attack', `Asalto nocturno: los infectados rompen las defensas (${res.str} contra ${res.def}).${res.destroyed ? ' Destruida: ' + res.destroyed + '.' : ''}`);
+    chron('attack', `Asalto nocturno de ${mix.join(' y ')}: rompen las defensas (${res.str} contra ${res.def}).${res.destroyed ? ' Destruida: ' + res.destroyed + '.' : ''}`);
   } else {
     w.threat = Math.max(1, w.threat - 0.4);
-    chron('attack', `Asalto nocturno rechazado (${res.str} contra ${res.def}). Munición gastada: ${ammo}.`);
+    chron('attack', `Asalto nocturno de ${mix.join(' y ')} rechazado (${res.str} contra ${res.def}). Munición gastada: ${ammo}.`);
   }
   BK.emit('attack', res); BK.changed();
 }

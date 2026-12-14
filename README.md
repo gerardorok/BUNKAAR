@@ -15,11 +15,12 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 | [`docs/ARTE.md`](docs/ARTE.md) | Sistema gráfico (v0.4 y v0.5): retratos, figuras animadas, salas y la distribución de la interfaz en Android y PC |
 | [`docs/CAMPANA.md`](docs/CAMPANA.md) | Sistema de campaña: cómo se añaden bloques, condiciones y consecuencias disponibles |
 | [`docs/REFUGIO.md`](docs/REFUGIO.md) | Niveles del refugio (v0.7) y cómo cambia cada sala al mejorarse |
+| [`docs/INFECCION.md`](docs/INFECCION.md) | Infección y mordeduras (v0.8): etapas, cuidados, decisiones, variantes y zonas |
 | [`docs/VIDA.md`](docs/VIDA.md) | Vida diaria de los habitantes (v0.6): rutinas, personalidad, conversaciones, emociones y llegadas sin plazo |
 | [`docs/PAIS-PROPUESTA.md`](docs/PAIS-PROPUESTA.md) | Ambientación: Valdoria, el país ficticio del juego (aprobada y aplicada en v0.7), con la tabla de lugares |
 | [`docs/BLOQUE-0-BORRADOR.md`](docs/BLOQUE-0-BORRADOR.md) | **Bloque 0 (prólogo), pendiente de aprobación del director creativo** |
 | [`prototype/`](prototype) | Prototipo jugable (HTML5 Canvas, sin dependencias ni compilación) |
-| [`screenshots/`](screenshots) | Capturas de v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
+| [`screenshots/`](screenshots) | Capturas de v0.8 (`v08-*`), v0.7 (`v07-*`), v0.6 (`v06-*`), v0.5 (`v05-*`), v0.4 (`v04-*`), v0.3 (`v03-*`), v0.2 (`v02-*`) y v0.1 |
 
 ## Jugar
 
@@ -39,7 +40,13 @@ La partida empieza con un búnker pequeño e incompleto: cinco personas, cinco s
 
 > **Contenido narrativo en borrador.** Solo existe el Bloque 0, pendiente de aprobación. El Bloque 1 y los siguientes los diseña el director creativo, uno por uno.
 
-Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.6 cargan en v0.7: los datos nuevos (compañía, emociones, nivel del refugio) se crean al cargar.
+Las partidas guardadas de v0.2 no se cargan en v0.3 ni en las versiones siguientes. Las de v0.3 a v0.7 cargan en v0.8: los datos nuevos (compañía, emociones, nivel del refugio, zonas) se crean al cargar.
+
+## v0.8 · Infección y mordeduras
+
+Una mordida ya no es solo una herida. Hécate provoca una enfermedad que avanza por etapas (incubación, síntomas, grave, crisis) y que **se puede superar**: enfermería, un sanitario de guardia, medicamentos y descanso frenan la infección. Tú decides si tratar, aislar en la esclusa, cauterizar la herida a tiempo o dejar que siga con su vida; y, si llega la crisis, si atarle a la cama, quedarse a su lado o poner fin a su sufrimiento. Quien muere por la infección se levanta, y si nadie lo previó, hay un infectado suelto dentro del refugio. Alguien puede ocultar una mordida. Hay cinco variantes de infectados y cada zona tiene su densidad; las salidas repetidas agitan una zona y el ruido del refugio atrae asaltos. Detalles y límites en [`docs/INFECCION.md`](docs/INFECCION.md).
+
+![Infección: decisión, ficha, variantes e infectado suelto](screenshots/v08-infeccion.png)
 
 ## v0.7 · Niveles del refugio y Valdoria
 

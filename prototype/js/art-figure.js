@@ -62,7 +62,7 @@ const IDLES = ['relaxed', 'crossed', 'pockets', 'hips', 'relaxed'];
 const TAU = Math.PI * 2;
 function animOf(o) {
   const p = o.pose || 'stand';
-  if (o.zombie) return [0.55, 12];
+  if (o.zombie) return o.zrun ? [0.95, 12] : [0.55, 12];
   if (p === 'walk') return [1, 14];
   if (p === 'run') return [0.62, 12];
   if (p === 'climb') return [1.4, 12];
@@ -92,7 +92,7 @@ function poseBase(o, ph, B) {
   const R = { lean: 0, hip: [0, -B.legH], tilt: 0, feet: [[2.6, 0], [-2.2, 0]], lift: [0, 0], arms: [[-0.06, 0.18], [0.08, 0.2]], breathe: Math.sin(q) * 0.012, prop: null };
   const legL = B.legH, sn = Math.sin, cs = Math.cos;
   if (walkLike) {
-    const run = p === 'run' && !o.zombie, z = !!o.zombie;
+    const run = p === 'run' && (!o.zombie || o.zrun), z = !!o.zombie;
     const S = run ? 12 : z ? 6.5 : 8.6, H = run ? 7 : z ? 1.4 : 3.2;
     R.breathe = 0;
     for (let i = 0; i < 2; i++) {
@@ -418,8 +418,25 @@ BK.drawPerson = function (c, x, y, L, o = {}) {
   const e = frameOf(L, o, b), s = o.s || 1, dir = o.limp ? 1 : (o.dir || 1);
   c.save(); c.translate(x, y); c.scale(s * dir / b, s / b); c.drawImage(e.cv, BOX[0] * b, BOX[1] * b); c.restore();
 };
-BK.drawZombie = function (c, x, y, dir, ph, k) {
-  const L = { skin: k % 2 ? '#8a9a7a' : '#7d8a6c', hair: '#1e1c18', hs: k % 3 ? 'short' : 'bald', shirt: ['#3c3530', '#40463e', '#4b3a34', '#2f3438'][k % 4], pants: '#26231f', acc: [] };
-  BK.drawPerson(c, x, y, L, { dir, ph, pose: 'walk', s: 0.9, zombie: true, zk: k % 6, mood: 'hurt', gender: k % 2 ? 'Mujer' : 'Hombre', age: 30 + (k % 5) * 8 });
+/* v0.8: variantes (config.js BK.VARIANTS). Cada una con su silueta, color y forma de moverse. */
+const ZV = { errante: 0, corredor: 1, ahogado: 2, bilis: 3, susurrante: 4 };
+BK.drawZombie = function (c, x, y, dir, ph, k, v = 'errante', s = 0.9) {
+  const vi = ZV[v] || 0;
+  const skin = { errante: k % 2 ? '#8a9a7a' : '#7d8a6c', corredor: k % 2 ? '#a39684' : '#978b78', ahogado: k % 2 ? '#7d939a' : '#71878f', bilis: k % 2 ? '#a7a45e' : '#9a9a55', susurrante: '#b2afa3' }[v] || '#8a9a7a';
+  const shirt = v === 'ahogado' ? ['#26343a', '#2c3c36'][k % 2] : v === 'bilis' ? ['#5a5232', '#4f4a36'][k % 2] : v === 'susurrante' ? '#24282a' : ['#3c3530', '#40463e', '#4b3a34', '#2f3438'][k % 4];
+  const L = { skin, hair: '#1e1c18', hs: v === 'susurrante' ? 'hood' : k % 3 ? 'short' : 'bald', shirt, pants: v === 'ahogado' ? '#1f2a2e' : '#26231f', acc: [] };
+  c.save(); c.translate(x, y);
+  if (v === 'bilis') c.scale(1.24, 0.97); else if (v === 'susurrante') c.scale(0.84, 1.07); else if (v === 'ahogado') c.scale(1.08, 1);
+  BK.drawPerson(c, 0, 0, L, { dir, ph, pose: v === 'corredor' ? 'run' : 'walk', zrun: v === 'corredor', s, zombie: true, zk: vi * 10 + (k % 6), mood: 'hurt', gender: k % 2 ? 'Mujer' : 'Hombre', age: 30 + (k % 5) * 8 });
+  if (v === 'bilis') { // pústulas y una neblina verdosa
+    c.fillStyle = 'rgba(190,200,80,.75)';
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(((i * 7) % 11 - 5) * s, (-48 - i * 7) * s, (1.6 + (i % 2)) * s, 0, 7); c.fill(); }
+    const g = c.createRadialGradient(0, -40 * s, 2, 0, -40 * s, 34 * s); g.addColorStop(0, 'rgba(160,180,60,.16)'); g.addColorStop(1, 'rgba(160,180,60,0)');
+    c.fillStyle = g; c.fillRect(-36 * s, -80 * s, 72 * s, 80 * s);
+  } else if (v === 'ahogado') { // agua que gotea
+    c.strokeStyle = 'rgba(150,190,210,.55)'; c.lineWidth = 1;
+    for (let i = 0; i < 3; i++) { const q = ((ph * 0.4 + i / 3) % 1); c.beginPath(); c.moveTo((i * 6 - 6) * s, (-30 + q * 26) * s); c.lineTo((i * 6 - 6) * s, (-27 + q * 26) * s); c.stroke(); }
+  }
+  c.restore();
 };
 })();

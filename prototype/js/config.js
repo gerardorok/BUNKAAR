@@ -169,6 +169,36 @@ BK.EXPEDITIONS = [
 ];
 BK.APPROACHES = [{ n: 'Sigilo', m: 6 }, { n: 'Asalto', m: -4, ammo: 30 }, { n: 'Negociar', m: 0 }];
 
+/* ---------- v0.8 · Infectados: variantes y zonas ----------
+   El virus Hécate (GDD §9). Se transmite sobre todo por mordidas y por contacto con fluidos infectados.
+   Una mordida no transforma al instante: provoca una enfermedad grave (sim-infection.js).
+   bite: probabilidad de que una herida causada por esta variante sea una mordida infectada.
+   fluid: probabilidad de contagio por fluidos para quien está cerca aunque no salga herido.
+   danger: peso en la dificultad de una expedición o de un asalto. sev: gravedad típica de su mordida (1-3). */
+BK.VARIANTS = {
+  errante: { n: 'Errante', pl: 'Errantes', danger: 1, bite: 0.35, fluid: 0, sev: 1, d: 'Lentos y torpes. Van en grupo y los atrae el ruido. Peligrosos cuando son muchos.' },
+  corredor: { n: 'Corredor', pl: 'Corredores', danger: 1.6, bite: 0.5, fluid: 0, sev: 2, d: 'Infectados recientes: rápidos y agresivos, pero se cansan pronto. Cazan mejor de noche.' },
+  ahogado: { n: 'Ahogado', pl: 'Ahogados', danger: 1.4, bite: 0.45, fluid: 0.05, sev: 2, d: 'Pasaron mucho tiempo bajo el agua. Hinchados y silenciosos hasta que están encima.' },
+  bilis: { n: 'Bilis', pl: 'Bilis', danger: 1.3, bite: 0.25, fluid: 0.18, sev: 3, d: 'Hinchados de fluidos. Al reventar sueltan una nube que contagia a quien la respira o la toca.' },
+  susurrante: { n: 'Susurrante', pl: 'Susurrantes', danger: 1.8, bite: 0.45, fluid: 0, sev: 2, d: 'Imitan voces humanas para atraer a sus presas. Rara vez se ven antes de atacar.' }
+};
+/* dens: densidad de infectados (1 = relativamente seguro · 5 = territorio extremadamente peligroso).
+   mix: proporción de variantes. Las expediciones repetidas agitan la zona (S.zones) y la vuelven más peligrosa. */
+BK.ZONES = {
+  refugio: { dens: 1, mix: { errante: 8, corredor: 1 }, d: 'Alrededores del búnker. Errantes sueltos; el ruido del refugio atrae más.' },
+  gasolinera: { dens: 1, mix: { errante: 9, corredor: 1 }, d: 'Campo abierto y poca gente antes del brote: zona relativamente tranquila.' },
+  alcaniz: { dens: 3, mix: { errante: 6, corredor: 2, bilis: 2 }, d: 'Pueblo con muchas casas cerradas. Bilis en los sótanos.' },
+  caspe: { dens: 3, mix: { corredor: 6, errante: 4 }, d: 'Naves industriales. Los corredores se refugian dentro durante el día.' },
+  desguace: { dens: 2, mix: { errante: 7, bilis: 3 }, d: 'Chatarra y charcos de aceite. Pocos, pero escondidos.' },
+  repetidor: { dens: 4, mix: { susurrante: 5, errante: 3, corredor: 2 }, d: 'Bosque cerrado en la sierra. Se oyen voces donde no hay nadie.' },
+  mequinenza: { dens: 5, mix: { ahogado: 7, errante: 3 }, d: 'Orillas del embalse. Ahogados bajo la superficie: territorio extremadamente peligroso.' }
+};
+BK.DENS_TXT = ['', 'Baja', 'Moderada', 'Alta', 'Muy alta', 'Extrema'];
+/* ruido del refugio: atrae a los infectados de la superficie (más asaltos y más fuertes) */
+BK.NOISE = { generador: 1.2, planta: 1.6, taller: 0.8, armeria: 0.6, gimnasio: 0.5, defensa: 0.4, perPerson: 0.15 };
+/* infección: crecimiento de la carga viral por hora según la gravedad, y etapas */
+BK.INFECTION = { grow: [0, 1.1, 1.6, 2.3], stages: [[0, 'Incubación'], [25, 'Síntomas'], [60, 'Grave'], [85, 'Crisis']], medPerHour: 0.2 };
+
 /* ---------- Lugares del mapa (coordenadas lon/lat) ---------- */
 BK.MAP_PLACES = {
   refugio: { n: 'Refugio', p: [-.13, 41.05], k: 'home', known: true, o: [-52, 14] },

@@ -200,7 +200,7 @@ function decide(p) {
   const add = (score, mk) => C.push([score + jitter(), mk]);
   const inf = firstRoom(['enfermeria']);
   // salud y sueño mandan
-  if (n.salud < 50 && inf) return setAct(p, { k: 'patient', r: inf.id, until: t + 120 });
+  if ((n.salud < 50 || (p.inf && (p.inf.care === 'treat' || p.inf.bound))) && inf) return setAct(p, { k: 'patient', r: inf.id, until: t + 120 });
   const night = inSleep(id, t);
   if (night || n.sueno < 12) {
     // ajedrez de madrugada de Irene y Tomasz (data.js)
@@ -400,7 +400,7 @@ function tick(dtMin) {
     if (a && a.tk && !a.tk.done && a.tk.i === 0 && a.tk.t === 0 && t - (a.since || t) < 60 && a.tk.ids.some((id) => { const q = BK.person(id); return q && q.path.length; })) a.until = Math.max(a.until, t + 12);
     let redo = !a || t >= a.until;
     if (a && !redo) {
-      if (n.salud < 45 && a.k !== 'patient' && firstRoom(['enfermeria'])) redo = true;
+      if ((n.salud < 45 || (p.inf && (p.inf.care === 'treat' || p.inf.bound))) && a.k !== 'patient' && firstRoom(['enfermeria'])) redo = true;
       else if ((n.hambre < 22 && s.res.food > 0.5 && a.k !== 'eat') || (n.sueno < 10 && a.k !== 'sleep')) redo = true;
       else if (a.k !== 'sleep' && a.k !== 'chess' && inSleep(p.id, t) && !busy(p)) redo = true;
       else if (a.k === 'sleep' && !inSleep(p.id, t) && n.sueno > 70) redo = true;

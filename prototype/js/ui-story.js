@@ -139,7 +139,10 @@ function openEvent(id) {
   const ok = $('#evOk'); if (ok) ok.onclick = () => { const r = BK.resolveEvent(id); closeModal(); if (r.ok && r.fx.length) toast(esc(r.fx.join(' · ')), 'story', 'file'); };
   $$('#win .opt button').forEach((x) => (x.onclick = () => { if (x.classList.contains('off')) return; const r = BK.resolveEvent(id, x.dataset.o); if (r.ok) { closeModal(); if (r.fx.length) toast(esc(r.fx.join(' · ')), 'story', 'file'); } }));
 }
-BK.on('story-event', (e) => { if (e.kind === 'system' && /quiere_irse/.test(e.id)) toast(`<b>${esc(e.title)}</b>. Toca el aviso de decisiones.`, 'bad', 'people'); else toast(`<b>${esc(e.title)}</b> · toca el aviso para verlo.`, 'story', 'file'); queueModal(() => BK.eventQueue().some((x) => x.id === e.id) && openEvent(e.id)); });
+BK.on('walker', (w) => { if (S().speed === 2) BK.setSpeed(1); toast(`<b>${esc(nm(w.from))}</b> se levantó. Hay un infectado suelto dentro del refugio.`, 'bad', 'bell'); });
+BK.on('walker-down', (w) => toast(`Abatieron al infectado que fue <b>${esc(nm(w.from))}</b>.`, 'good', 'people'));
+BK.on('inf-recovered', (id) => toast(`<b>${esc(nm(id))}</b> superó la infección.`, 'good', 'people'));
+BK.on('story-event', (e) => { if (e.kind === 'system' && /^(quiere_irse|infeccion|crisis):/.test(e.id)) toast(`<b>${esc(e.title)}</b>. Toca el aviso de decisiones.`, 'bad', 'people'); else toast(`<b>${esc(e.title)}</b> · toca el aviso para verlo.`, 'story', 'file'); queueModal(() => BK.eventQueue().some((x) => x.id === e.id) && openEvent(e.id)); });
 
 /* ---------- llegadas ---------- */
 function openArrival() {
@@ -345,7 +348,7 @@ function openCard(id, tab = 'info') {
     return `<button class="pp ${i === id ? 'on' : ''} ${dead || left ? 'off' : ''}" data-id="${i}">${pt(i)}<span><b>${esc(dd.name)}${dead ? ' †' : ''}</b><small>${esc(dd.role || dd.job)}</small></span></button>`;
   }).join('');
   const status = fall ? `<span class="tag red">Murió el día ${fall.day}</span>` : gone ? `<span class="tag">Se marchó el día ${gone.day}</span>`
-    : `${stateTxt(p)}${p.grief > s.time ? ' <span class="tag violet">De duelo</span>' : ''}${p.sick ? ' <span class="tag red">Enfermo</span>' : ''}${p.quarantine > s.time ? ' <span class="tag amber">Cuarentena</span>' : ''}`;
+    : `${stateTxt(p)}${p.grief > s.time ? ' <span class="tag violet">De duelo</span>' : ''}${p.sick ? ' <span class="tag red">Enfermo</span>' : ''}${p.inf && p.inf.known ? ` <span class="tag green">Infectado · ${esc(BK.infStageText(p))}</span>` : ''}${p.infSurvived ? ' <span class="tag">Sobrevivió a la infección</span>' : ''}${p.quarantine > s.time ? ' <span class="tag amber">Cuarentena</span>' : ''}`;
   const sex = d.gender === 'Mujer' ? '♀' : d.gender === 'Hombre' ? '♂' : '';
   const tabs = [['info', 'Información', 'file'], ['perfil', 'Quién es', 'people'], ['hist', 'Capítulos', 'flag'], ['rel', 'Relaciones', 'link'], ['evo', 'Evolución', 'globe'], ['mem', 'Recuerdos', 'box']];
   const html = `<div class="fcard">
@@ -386,9 +389,26 @@ function openCard(id, tab = 'info') {
       <dt>Duerme</dt><dd>de ${fh(sw[0])} a ${fh(sw[0] + sw[1])}</dd>${prT ? `<dt>En su tiempo libre</dt><dd>${esc(prT)}</dd>` : ''}
       ${kp && ways.length ? `<dt>Forma de ser</dt><dd>${esc(ways.join(' · '))}</dd>` : ''}</dl></section>`;
   };
+  /* v0.8: infección (solo si se sabe: una mordida oculta no aparece hasta que hay síntomas) */
+  const infLive = (p) => {
+    const inf = p.inf, st = BK.infStage(p), tr = BK.infTrend(p), c = BK.infCare(p);
+    return `<div class="infbar s${st}"><i style="width:${Math.max(2, Math.round(inf.load))}%"></i><b>${esc(BK.infStageText(p))} · carga ${Math.round(inf.load)} / 100</b></div>
+      <dl class="kv"><dt>Tendencia</dt><dd class="${tr > 0 ? 'warnTxt' : 'okTxt'}">${tr > 0 ? `Empeora (+${fmt(tr)} por hora)` : tr < 0 ? `Mejora (−${fmt(-tr)} por hora)` : 'Estable'}</dd>
+      <dt>Cuidados</dt><dd>${esc(BK.infCareText(p))} · ${esc(c.parts.join(' · '))}</dd></dl>`;
+  };
+  const infBox = (p) => {
+    const inf = p.inf; if (!inf || !inf.known) return '';
+    const V = BK.VARIANTS[inf.v], what = inf.kind === 'mordida' ? `Mordida de ${V.n.toLowerCase()} en ${inf.limb}` : `Fluidos de un ${V.n.toLowerCase()}`;
+    const b = (k, l, dis) => `<button class="btn ${inf.care === k ? 'pri' : ''}" data-inf="${k}" ${dis ? 'disabled' : ''}>${l}</button>`;
+    const enf = s.rooms.some((r) => r.type === 'enfermeria' && r.state === 'ok'), esc_ = s.rooms.some((r) => r.type === 'esclusa' && r.state === 'ok');
+    return `<section class="fbox wide inf"><h3>Infección</h3><p class="hint">${esc(what)} ${esc(inf.src)}, hace ${Math.floor((s.time - inf.t0) / 60)} h. Gravedad ${['', 'leve', 'seria', 'muy seria'][inf.sev]}${inf.caut ? ' · herida cauterizada' : ''}. Si la carga llega a 100, muere y se levanta${inf.bound ? ' (está atado: no hará daño)' : inf.care === 'isolate' ? ' (está aislado: no hará daño)' : ''}. Si baja a 0, se recupera.</p>
+      <div data-live="inf">${infLive(p)}</div>
+      ${inf.bound ? '' : `<div class="row fact">${b('treat', 'Tratar en la enfermería', !enf)}${b('isolate', 'Aislar en la esclusa', !esc_)}${b('watch', 'Solo vigilar', false)}</div>`}</section>`;
+  };
   const infoHTML = () => {
     const tr = p ? BK.trust(id) : null, job = p && p.room && BK.room(p.room), bed = p && p.bed && BK.room(p.bed);
     return `<div class="fgrid">
+      ${p ? infBox(p) : ''}
       ${p ? `<section class="fbox wide"><h3>Estado general</h3><div class="needs2" data-live="needs">${NEEDS.map((n) => needRow(n, p.needs[n[0]])).join('')}</div></section>` : ''}
       <section class="fbox"><h3>Rasgos</h3>${known('personality') ? `<div class="traits">${(d.traits || []).map((t) => `<span>${esc(t)}</span>`).join('') || '<span class="pend">Pendiente de redacción</span>'}</div>` : `<p class="lk">Por descubrir · ${lockTxt('personality')}</p>`}
         ${p ? `<h3>Confianza en ti</h3><div class="trust2"><div><i style="width:${Math.max(0, tr)}%"></i></div><b>${Math.round(tr)}</b></div>` : ''}</section>
@@ -409,6 +429,7 @@ ${p ? lifeBox(p, known('personality')) : ''}
         if (a === 'unassign') { BK.unassign(id); fill('info'); }
         if (a === 'focus') { closeModal(); BK.world.focusPerson(p); }
       }));
+      $$('[data-inf]', tb).forEach((x) => (x.onclick = () => { const r = BK.setInfCare(id, x.dataset.inf); if (r && r.ok) fill('info'); }));
     } else if (k === 'perfil') {
       tb.innerHTML = `<p class="hint">Lo que sabes de ${esc(d.name)} depende del tiempo que lleva aquí, de su confianza en ti y de lo que pase.</p>` + BK.PROFILE.map((sec) => {
         if (!known(sec.k)) return `<div class="sec lk"><h4>${esc(sec.n)}</h4><small>Por descubrir · ${esc(BK.condText(BK.sectionRule(id, sec)))}</small></div>`;
@@ -444,6 +465,7 @@ ${p ? lifeBox(p, known('personality')) : ''}
       if (e) e.innerHTML = NEEDS.map((n) => needRow(n, p.needs[n[0]])).join('');
       const ln = $('#win [data-live="lnow"]');
       if (ln && BK.lifeText) ln.textContent = BK.lifeText(p) || '—';
+      const il = $('#win [data-live="inf"]'); if (il && p.inf) il.innerHTML = infLive(p);
     }, 1000);
   }
 }
@@ -483,7 +505,9 @@ SHEETS.map = () => {
     title: 'Mapa',
     html: `<div class="bigmap sheetmap"><canvas id="smap"></canvas></div>
       <p class="hint"><span class="lg home"></span>Refugio <span class="lg seen"></span>Explorado <span class="lg target"></span>Destino de expedición disponible</p>
-      <h3>Lugares conocidos</h3><div class="mlist">${known.map((k) => { const exps = BK.EXPEDITIONS.filter((m) => m.place === k); return `<div class="mrow done"><span><b>${esc(BK.MAP_PLACES[k].n)}</b><br><small>${k === 'refugio' ? 'Su búnker' : exps.map((m) => `${esc(m.n)}${s.expeditions.done[m.id] ? ` ×${s.expeditions.done[m.id]}` : ''}`).join(' · ')}</small></span></div>`; }).join('')}</div>
+      <h3>Lugares conocidos</h3><div class="mlist">${known.map((k) => { const exps = BK.EXPEDITIONS.filter((m) => m.place === k); const z = BK.zoneOf(k), stir = BK.zoneStir(k); return `<div class="mrow done"><span><b>${esc(BK.MAP_PLACES[k].n)}</b> <span class="tag ${z.dens >= 4 ? 'red' : z.dens >= 3 ? 'amber' : ''}">Infectados: ${BK.DENS_TXT[z.dens]}${stir >= 0.5 ? ' · agitada' : ''}</span><br><small>${k === 'refugio' ? 'Su búnker' : exps.map((m) => `${esc(m.n)}${s.expeditions.done[m.id] ? ` ×${s.expeditions.done[m.id]}` : ''}`).join(' · ')}</small><br><small>${esc(z.d)} ${BK.zoneVariants(k).map((v) => esc(BK.VARIANTS[v].pl)).join(', ')}.</small></span></div>`; }).join('')}</div>
+      <h3>Tipos de infectados</h3><div class="mlist">${Object.entries(BK.VARIANTS).map(([k, v]) => `<div class="mrow"><span><b>${esc(v.pl)}</b><br><small>${esc(v.d)}</small></span></div>`).join('')}</div>
+      <p class="hint">Hécate se transmite por mordidas y fluidos. Una mordida no transforma al instante: provoca una enfermedad que se puede superar con cuidados. Quien muere por la infección se levanta.</p>
       <h3>Comunidades</h3>${comms.length ? comms.map((c) => `<div class="mrow"><span><b>${esc(c.n)}</b><br><small>${esc(c.d || '')}</small></span></div>`).join('') : '<p class="empty">Ninguna comunidad conocida todavía. Aparecerán a través de la campaña.</p>'}
       <h3>Amenaza exterior</h3><p>${'▮'.repeat(Math.min(10, Math.round(w.threat)))}${'▯'.repeat(Math.max(0, 10 - Math.round(w.threat)))} <b>${fmt(w.threat)}</b> · crece cada día; los asaltos nocturnos empiezan el día ${BK.THREAT.firstDay}.</p>`,
     after() { requestAnimationFrame(() => { const cv = $('#smap'); if (cv) BK.drawMap(cv, [-1.6, 1.2, 40.2, 41.9], true, { places: mapPlaces(target) }); }); }
@@ -571,6 +595,8 @@ SHEETS.shelter = () => {
         ${ind('Moral media', avg('moral'), 100, Math.round(avg('moral')), avg('moral') < 35)}
         ${ind('Salud media', avg('salud'), 100, Math.round(avg('salud')), avg('salud') < 45)}
         ${ind('Amenaza exterior', w.threat, 10, fmt(w.threat), w.threat > 4)}
+        ${ind('Ruido del refugio', BK.noise(), 8, `${BK.noiseText()} · atrae infectados`, BK.noise() >= 4)}
+        ${ind('Infectados', s.people.filter((p) => p.inf && p.inf.known).length, Math.max(1, BK.pop()), `${s.people.filter((p) => p.inf && p.inf.known).length} con infección${(s.walkers || []).length ? ` · ${(s.walkers || []).length} suelto${(s.walkers || []).length > 1 ? 's' : ''} dentro` : ''}`, s.people.some((p) => p.inf && p.inf.known) || (s.walkers || []).length > 0)}
         ${ind('Guardias', guards, 4, `${guards} en Armería o Defensa`, !guards && BK.day() >= BK.THREAT.firstDay)}
       </div>
       <div class="acts"><button class="act" id="shLvl"><b>Nivel del refugio: ${['', 'I', 'II', 'III', 'IV'][s.level || 1]} · ${esc(BK.SHELTER[s.level || 1].n)}</b><span>${(() => { const i = BK.shelterInfo(); return i.max ? 'Nivel máximo' : i.busy ? 'Consolidación en curso' : i.reqOk ? 'Listo para subir de nivel' : 'Siguiente: ' + esc(i.def.n) + ' · ' + i.reqs.filter((r) => r.ok).length + '/' + i.reqs.length + ' hitos'; })()}</span></button><button class="act" id="shJobs"><b>Obras en curso (${s.jobs.length}/${BK.PARALLEL(s)})</b><span>Cuadrillas de obra simultáneas</span></button></div>

@@ -140,7 +140,9 @@ const sky = (() => {
   for (let x = 1150; x < W; x += 50 + r() * 90) near.push([x, 14 + r() * 30, 30 + r() * 40]);
   return { far, near, wins, drops: Array.from({ length: 140 }, () => [r() * W, r() * GROUND, 6 + r() * 8]), clouds: Array.from({ length: 7 }, () => [r() * W, 10 + r() * 60, 120 + r() * 220]) };
 })();
-const zombies = Array.from({ length: 7 }, (_, i) => ({ x: 1200 + i * 52, ph: i * 1.7, k: i, sp: 3 + (i % 3) }));
+const zombies = Array.from({ length: 7 }, (_, i) => ({ x: 1200 + i * 52, ph: i * 1.7, k: i, sp: 3 + (i % 3), v: 'errante' }));
+/* v0.8: la superficie refleja la amenaza: con más amenaza aparecen corredores y bilis (BK.attackMix) */
+const surfVariant = () => { const w = BK.S && BK.S.story && BK.S.story.world; return BK.attackVariant ? BK.attackVariant(w ? w.threat : 1) : 'errante'; };
 const GATE = 1000, TOWER = 950;
 
 function drawSurface(t, dt) {
@@ -216,9 +218,9 @@ function drawSurface(t, dt) {
   }
   for (const z of zombies) {
     const target = Math.max(front, 1150);
-    z.x -= z.sp * dt * 0.6;
-    if (z.x < target) z.x = target + 260 + Math.random() * 120;
-    BK.drawZombie(c, z.x, GROUND - 16, -1, t * 2.2 + z.ph, z.k);
+    z.x -= z.sp * dt * (z.v === 'corredor' ? 1.5 : z.v === 'bilis' ? 0.45 : 0.6);
+    if (z.x < target) { z.x = target + 260 + Math.random() * 120; z.v = surfVariant(); }
+    BK.drawZombie(c, z.x, GROUND - 16, -1, t * (z.v === 'corredor' ? 3.2 : 2.2) + z.ph, z.k, z.v);
   }
   c.strokeStyle = 'rgba(170,180,160,.22)'; c.lineWidth = 1; c.beginPath();
   for (const d of sky.drops) { const y = (d[1] + t * 260) % GROUND, x = (d[0] - t * 40 + W) % W; c.moveTo(x, y); c.lineTo(x - 2, y + d[2]); }
@@ -980,18 +982,19 @@ function drawConduits(t) {
 
 /* ---------- habitantes ---------- */
 const MARK = { irene: 'story', nadia: 'story', mateo: 'memory' };
-const MCOL = { story: '#e8dcc0', conflict: '#d0503f', love: '#d77a8c', med: '#d0503f', mystery: '#9b88c9', memory: '#9b88c9', arrive: '#e2a654', idle: '#e2a654' };
+const MCOL = { bite: '#a8c25a', story: '#e8dcc0', conflict: '#d0503f', love: '#d77a8c', med: '#d0503f', mystery: '#9b88c9', memory: '#9b88c9', arrive: '#e2a654', idle: '#e2a654' };
 BK.marker = (cx, x, y, k, t) => {
   const b = Math.sin(t * 3) * 1.5;
   cx.save(); cx.translate(x, y + b);
   cx.fillStyle = 'rgba(0,0,0,.65)'; cx.beginPath(); cx.moveTo(0, -10); cx.lineTo(9, 0); cx.lineTo(0, 10); cx.lineTo(-9, 0); cx.fill();
   cx.strokeStyle = MCOL[k]; cx.lineWidth = 1.8; cx.stroke();
   cx.fillStyle = MCOL[k]; cx.font = '700 11px Barlow, sans-serif'; cx.textAlign = 'center';
-  cx.fillText({ story: '✎', conflict: '!', love: '♥', med: '+', mystery: '?', memory: '◆', arrive: '!', idle: 'z' }[k], 0, 4); cx.textAlign = 'start';
+  cx.fillText({ bite: '☣', story: '✎', conflict: '!', love: '♥', med: '+', mystery: '?', memory: '◆', arrive: '!', idle: 'z' }[k], 0, 4); cx.textAlign = 'start';
   cx.restore();
 };
 function markOf(p, present) {
   const n = p.needs;
+  if (p.inf && p.inf.known) return 'bite';
   if (n.salud < 50) return 'med';
   if (p.quarantine > BK.S.time) return 'mystery';
   if (n.estres > 80 || n.moral < 25) return 'conflict';
@@ -1022,8 +1025,13 @@ function drawPeople(t, dt) {
     // a velocidad ×3 se desplazan tres veces más rápido: la animación pasa a carrera
     if (pose === 'walk' && S.speed === 2) pose = 'run';
     if (pose === 'lie') emo = null;
+    // v0.8: la infección se ve: piel pálida y verdosa según la etapa; temblores desde «Grave»
+    const ist = BK.infStage ? BK.infStage(p) : -1;
+    let look = d.look;
+    if (ist >= 1) { const key = d.id + ist; if (!p._infL || p._infL.k !== key) p._infL = { k: key, L: Object.assign({}, d.look, { skin: tint(d.look.skin || '#c8a080', [0, 0.22, 0.38, 0.52][ist]) }) }; look = p._infL.L; }
+    if (ist >= 2 && pose !== 'walk' && pose !== 'run' && pose !== 'climb') x += Math.sin(t * 38 + p.ph) * (ist === 3 ? 0.9 : 0.5);
     p._sx = x; p._sy = y; p._pose = pose;
-    BK.drawPerson(c, x, y, d.look, { id: p.id, dir, ph: p.ph, pose, work, emo, sleep: true, mood: BK.moodOf ? BK.moodOf(p) : null, child: BK.isChild(p.id), s: BK.isChild(p.id) ? PS * 0.95 : PS });
+    BK.drawPerson(c, x, y, look, { id: p.id, dir, ph: p.ph, pose, work, emo, sleep: true, mood: BK.moodOf ? BK.moodOf(p) : null, child: BK.isChild(p.id), s: BK.isChild(p.id) ? PS * 0.95 : PS });
     if (p.state === 'sleep') { c.fillStyle = 'rgba(220,220,240,.6)'; c.font = '600 10px Barlow'; for (let i = 0; i < 3; i++) { const ph = (t * 0.5 + i / 3) % 1; c.globalAlpha = 1 - ph; c.fillText('z', x - 30 + ph * 10 + i * 3, y - 12 - ph * 22); } c.globalAlpha = 1; }
   }
   const m = BK.person('mateo');
@@ -1033,6 +1041,19 @@ function drawPeople(t, dt) {
     const dx = tx - dog.x; dog.x += Math.sign(dx) * Math.min(Math.abs(dx), 60 * dt); dog.y = m.y; if (Math.abs(dx) > 1) dog.dir = Math.sign(dx);
     dog.ph += dt * 6;
     BK.drawDog(c, dog.x, dog.y, dog.dir, dog.ph, Math.abs(dx) < 1 && m.state === 'sleep');
+  }
+}
+function tint(hex, k) {
+  let h = hex.replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+  const a = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)), b = [150, 162, 132];
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join('');
+}
+/* infectados sueltos dentro del refugio (sim-infection.js) */
+function drawWalkers(t) {
+  for (const w of BK.S.walkers || []) {
+    BK.drawZombie(c, w.x, BK.FLOOR(w.lvl), w.dir, t * 3 + w.k, w.k, w.v, PS * 0.95);
+    const hp = Math.max(0, w.hp / 40), y = BK.FLOOR(w.lvl) - 104;
+    R(w.x - 16, y, 32, 4, 'rgba(0,0,0,.6)'); R(w.x - 16, y, 32 * hp, 4, '#a8c25a');
   }
 }
 function headTop(p) { return p._pose === 'lie' ? p._sy - 24 : p._pose === 'sit' ? p._sy - 66 : p._sy - (BK.isChild(p.id) ? 74 : 92); }
@@ -1172,6 +1193,7 @@ function render(dt) {
 
   drawElevatorCars(t);
   drawPeople(t, dt * mult);
+  drawWalkers(t);
   for (const r of vis) lighting(r, t);
   for (const r of vis) frame(r, r.room);
   drawLadderGaps(vis);

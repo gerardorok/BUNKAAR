@@ -37,7 +37,7 @@ const ARR = [
     lead: 'Lars trae un rifle de caza; Chema, una caja de herramientas.', intel: ['Lars ofrece hacer guardia en superficie.'], hidden: ['Chema trabajó en el mantenimiento de ascensores de Cerro Moreno.'] },
   { id: 'norte', when: [{ blockDone: 'b0' }, { days: 7.5 }, { pop: 12 }], people: ['marta', 'noa', 'bilal', 'chico'], split: ['marta', 'noa'], title: 'Cuatro personas en la puerta norte',
     lead: 'Una maestra, su hija, un hombre herido de bala y un chico que no habla.',
-    intel: ['Traen una radio de la Guardia Civil sintonizada en la banda 7.', 'La herida de Bilal es de bala, no de mordisco.'],
+    intel: ['Traen una radio de la Guardia Nacional sintonizada en la banda 7.', 'La herida de Bilal es de bala, no de mordisco.'],
     hidden: ['El chico lleva la mochila de un soldado de la Brigada. No es suya.', 'Bilal no es el hermano de Marta: «Nos salvó en Puente Caspio. Le dispararon por ello».'] }
 ];
 for (const a of ARR) BK.registerEvent({ kind: 'arrival', draft: true, window: 150, ...a });
