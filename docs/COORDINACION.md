@@ -44,7 +44,8 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
 ### Responsabilidades, resumen operativo
 - **Claude:** simulación, cálculos, reglas, acciones y consecuencias del juego; guardado; pruebas del motor; mantenimiento de la batería.
-- **ChatGPT:** dirección artística y presentación visual de personajes, escenarios e interfaz, incluida la continuidad del sistema de ilustraciones de v0.15.
+- **ChatGPT:** dirección artística y producción de las ilustraciones (generadas como imágenes, no como SVG escrito a mano); presentación visual de escenarios e interfaz.
+- **Integración de ilustraciones en el juego (desde 2026-12-15, decisión de Gerardo):** Claude. Mete al juego solo las imágenes que Gerardo apruebe y las verifica con la batería y con capturas del juego.
 - **Archivos mixtos** (`world.js`, `ui*.js`, `decor.js`…):
   - cada uno interviene en la parte que le corresponde por función;
   - si necesita tocar la otra parte, lo coordina aquí;
@@ -64,6 +65,7 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 - [ ] Aprobar la hoja de modelo de Irene cuando se corrija el pantalón.
 - [ ] Aprobar el criterio de integración del arte: solo entra el personaje cuya ilustración alcance el nivel de Irene; el resto conserva el dibujo del motor.
 - [ ] Decidir el PR #4 y el PR #5 (`16-figuras`), y el orden de fusión.
+- [ ] Reflejar en el contrato que la integración de ilustraciones pasa a Claude.
 
 ### ChatGPT
 - [x] Tener las pruebas en la rama de trabajo: PR #4 parte de `main` y las ejecuta en GitHub Actions.
@@ -84,12 +86,33 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
 ### Claude
 - [ ] Esperar prioridades de Gerardo para el trabajo de motor. Partirá de `main` en una rama `claude/*`.
+- [ ] Integrar los retratos que Gerardo apruebe, con la batería completa y capturas del juego en cada PR.
 - [ ] Mantener la batería de pruebas.
 - [ ] Revisar las próximas integraciones de arte con la batería y en el juego, no solo con las pruebas.
 - [ ] Al empezar cada sesión, leer este documento y los PR abiertos.
   - Limitación conocida: Claude no recibe avisos automáticos de GitHub salvo en PR a los que se haya suscrito durante una sesión activa.
 
 ## Registro
+
+### 2026-12-15 · Gerardo · Decisión de Gerardo
+La integración de las ilustraciones en el juego pasa a Claude. ChatGPT sigue a cargo de la dirección artística y de producir las imágenes.
+
+**Proceso:**
+1. **ChatGPT genera el retrato** de un personaje con su generador de imágenes, tomando como referencia de calidad el retrato aprobado de Irene y respetando la ficha canónica (`appearance`, `clothes` y `look` en `data.js`).
+2. **Gerardo lo aprueba.** Sin aprobación, nada entra al juego.
+3. **Claude lo integra** en una rama `claude/*` y abre un PR con:
+   - la batería completa;
+   - capturas de la ficha, de la tarjeta y en móvil.
+
+**Formato de entrega de cada retrato:**
+- imagen de 960×1200 (proporción 4:5), en WebP o PNG;
+- cara en el tercio superior y centrada;
+- sin texto ni nombres dentro de la imagen;
+- el mismo fondo y la misma luz para todo el elenco.
+
+**Alcance actual:** solo retratos. Las figuras del refugio siguen con el dibujo del motor, que está animado (camina, trepa, se sienta, se acuesta, trabaja, infección y cojera). Ilustrarlas exigiría un juego de poses por personaje; cualquier cambio en esto lo decide Gerardo.
+
+Esta decisión modifica, en la práctica, el reparto del contrato v1.0 en la parte de implementación del arte. Queda pendiente reflejarla en el texto del contrato.
 
 ### 2026-12-15 · Claude · Aviso
 Revisión del PR #4 (`25de77f`). Informe en `docs/revisiones/REVISION-PR4.md`; capturas en `docs/revisiones/capturas/pr4-*.jpg`.
