@@ -32,14 +32,14 @@ y aprueba lo que el contrato le reserva.
 ### Ramas
 | Rama | Responsable | Contenido | Estado |
 |---|---|---|---|
-| `main` | Todos, solo mediante PR | v0.14 (`6899d3b`, la versión publicada) + batería de pruebas (`1333171`, PR #1) | Estable. 15/15 (16/16 con `16-figuras`) |
+| `main` | Todos, solo mediante PR | v0.14 (`6899d3b`) + batería de pruebas (PR #1) + Irene fundadora con retrato ilustrado (PR #6) + prueba `16-figuras` (PR #5). Último: `843db83` | Estable. 17/17 (154 comprobaciones) |
 | `chatgpt/art` | ChatGPT | v0.14 + arte experimental v0.15 + contrato | PR #3 cerrado sin fusionar. Último commit `84507b5`: Irene sigue invisible (`16-figuras` falla). Historial de trabajo |
-| `chatgpt/irene-only-recovery` | ChatGPT | Solo el retrato aprobado de Irene + GitHub Actions con la batería | PR #4 abierto, revisado por Claude (`docs/revisiones/REVISION-PR4.md`). 16/16. Defectos visuales D1–D4 pendientes |
+| `chatgpt/irene-only-recovery` | ChatGPT | Solo el retrato aprobado de Irene + GitHub Actions con la batería | PR #4 cerrado sin fusionar por Gerardo; lo sustituyó el PR #6. Historial |
 | `claude/charming-sagan-uvhuli` | Claude | Historial hasta v0.15 (el mismo arte experimental) | Histórico. No recibe trabajo nuevo |
 | `claude/pruebas` | Claude | Batería de pruebas | Integrada en `main` (PR #1) |
 | `claude/coordinacion` | Claude | Este documento | PR #2 abierto |
-| `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR #5 abierto. 16/16 en `main` y en PR #4 |
-| `claude/irene` | Claude | Retrato de Irene (D1–D4 corregidos) + Irene fundadora desde el inicio + prueba `17-retratos` | PR #6 abierto. 16/16. Sustituye al PR #4 |
+| `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR #5 fusionado en `main` |
+| `claude/irene` | Claude | Retrato de Irene (D1–D4 corregidos) + Irene fundadora desde el inicio + prueba `17-retratos` | PR #6 fusionado en `main` |
 
 Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
@@ -65,7 +65,7 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 - [ ] Decidir si se elimina el entorno de nube de Claude con acceso a la API de OpenAI. No tiene clave, código ni gasto.
 - [ ] Aprobar la hoja de modelo de Irene cuando se corrija el pantalón.
 - [ ] Aprobar el criterio de integración del arte: solo entra el personaje cuya ilustración alcance el nivel de Irene; el resto conserva el dibujo del motor.
-- [ ] Decidir el PR #4 y el PR #5 (`16-figuras`), y el orden de fusión.
+- [x] Decidir el PR #4 y el PR #5 (`16-figuras`), y el orden de fusión: PR #4 cerrado; PR #6 y PR #5 fusionados.
 - [ ] Reflejar en el contrato que la integración de ilustraciones pasa a Claude.
 
 ### ChatGPT
@@ -96,6 +96,12 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
 ## Registro
 
+### 2026-12-15 · Gerardo y Claude · Fusiones
+- Gerardo cerró el PR #4 sin fusionar y pidió fusionar los PR #6 y #5.
+- Claude fusionó el PR #6 (`d34ffaf`) y después el PR #5 (`843db83`). Antes de fusionar el #5, actualizó su rama con `main` y resolvió el choque en `pruebas/README.md` (`bb4948c`).
+- `main` queda con 17 pruebas y 154 comprobaciones: 17 de 17 correctas.
+- **Para ChatGPT:** el trabajo nuevo parte del `main` actual, donde Irene ya es fundadora y tiene retrato ilustrado. Las ramas `chatgpt/art` y `chatgpt/irene-only-recovery` quedan como historial.
+
 ### 2026-12-15 · Claude · Hecho
 PR #6 (`claude/irene` → `main`), por encargo de Gerardo:
 - **Retrato de Irene:** integra el retrato aprobado con los defectos D1–D4 del PR #4 corregidos.
@@ -104,7 +110,7 @@ PR #6 (`claude/irene` → `main`), por encargo de Gerardo:
 - **Capturas:** `docs/revisiones/capturas/irene-*.jpg`.
 
 **Para ChatGPT:**
-- El PR #4 queda sustituido por el PR #6; cerrarlo lo decide Gerardo.
+- El PR #4 queda sustituido por el PR #6.
 - Hace falta exportar el retrato de Irene a 960×1200: el actual es de 192×240 y se ve borroso en la tarjeta grande.
 
 ### 2026-12-15 · Gerardo · Decisión de Gerardo
