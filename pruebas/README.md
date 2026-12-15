@@ -4,7 +4,7 @@ Batería automática con comprobaciones reales: cada prueba juega o fuerza una s
 y verifica el resultado. Si algo no cumple, la prueba falla y dice qué comprobación no se cumplió.
 Cualquier error de JavaScript en la página también la hace fallar.
 
-**16 pruebas, 151 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
+**17 pruebas, 154 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
 
 ## Requisitos
 - Node 18 o superior.
@@ -17,7 +17,7 @@ Cualquier error de JavaScript en la página también la hace fallar.
 
 ## Uso
 ```
-node pruebas/ejecutar.js                  # las 16 pruebas (unos 80 s)
+node pruebas/ejecutar.js                  # las 17 pruebas (unos 85 s)
 node pruebas/ejecutar.js render interfaz  # solo las que contienen esos textos en el nombre
 BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra copia del juego
 ```
@@ -43,6 +43,7 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 | 13-colapso | Colapso de regiones con los días, selva, persistencia | Claude |
 | 14-decoracion | Coste, máximo por sala, moral y persistencia | Común (dibujo de ChatGPT, efecto de Claude) |
 | 15-interfaz | PC y móvil: todos los paneles, fichas de habitantes y salas, archivo, expedición, comunidad y menú | ChatGPT |
+| 16-figuras | Cada personaje se ve de cuerpo entero de pie (no solo su sombra), no sale encogido y pisa el suelo. Detecta imágenes que «cargan» pero no se dibujan y figuras desalineadas | Común (dibujo de ChatGPT, comprobación de Claude) |
 | 17-retratos | Retratos ilustrados aprobados: precarga, se ven, no cambian de estilo al parpadear ni con el ánimo, muerto y miniatura, y una imagen dañada o que no es imagen vuelve al retrato del motor | Claude (integración del arte) |
 
 ## Cuándo ejecutarlas
@@ -63,7 +64,7 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 3. Mantiene la batería y ajusta las pruebas cuando cambia una regla aprobada, explicándolo en el PR.
 
 **Los dos:**
-- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 16 pruebas correctas») y el entorno donde se ejecutó.
+- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 17 pruebas correctas») y el entorno donde se ejecutó.
 - Ninguna prueba se desactiva, se salta ni se debilita para que un cambio pase.
 - Si una prueba falla por azar del juego, se corrige la prueba para que compruebe la regla, no un resultado fijo, y se explica el motivo.
 
@@ -94,3 +95,4 @@ Qué **no** garantizan estas pruebas:
 - Se ejecutó 3 veces sobre v0.14 (`6899d3b`, la base de `main`) y 3 veces sobre la rama de arte en desarrollo. Resultado: 15 de 15 en las 6 ejecuciones, con 140 comprobaciones cada vez (hoy son 141: la comprobación del equipo de `07-expediciones` se dividió en dos al corregirla).
 - Al incorporarla al repositorio apareció un fallo intermitente en `07-expediciones`. **Era un error de la prueba, no del juego:** exigía que el equipo volviera idéntico, pero las reglas permiten perderlo (2 % por pieza) o encontrar equipo nuevo (35 %). La prueba ahora comprueba esa regla. Después del cambio: 15 ejecuciones seguidas de esa prueba, con las tres variantes (igual, ganado y perdido), y 3 ejecuciones completas, todas correctas.
 - Se comprobó que detecta errores: con un fallo introducido a propósito al dibujar a un personaje, fallaron las 15 pruebas, y la de render señaló al personaje.
+- `16-figuras` se añadió tras la revisión del PR #3: allí la batería daba 15 de 15 con Irene invisible (su `figura.webp` estaba truncada y solo se dibujaba la sombra) y 22 figuras flotando. Se comprobó que falla con esa rama y pasa con `main` y con la rama corregida.
