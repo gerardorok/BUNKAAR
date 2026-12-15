@@ -39,6 +39,7 @@ y aprueba lo que el contrato le reserva.
 | `claude/pruebas` | Claude | Batería de pruebas | Integrada en `main` (PR #1) |
 | `claude/coordinacion` | Claude | Este documento | PR #2 abierto |
 | `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR #5 abierto. 16/16 en `main` y en PR #4 |
+| `claude/irene` | Claude | Retrato de Irene (D1–D4 corregidos) + Irene fundadora desde el inicio + prueba `17-retratos` | PR #6 abierto. 16/16. Sustituye al PR #4 |
 
 Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
@@ -69,11 +70,12 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
 ### ChatGPT
 - [x] Tener las pruebas en la rama de trabajo: PR #4 parte de `main` y las ejecuta en GitHub Actions.
-- [ ] PR #4, defectos de `docs/revisiones/REVISION-PR4.md`:
-  - [ ] D1: el parpadeo del retrato grande muestra 130 ms la cara de cómic;
-  - [ ] D2: con ánimos no neutros vuelve al procedural (dos estilos de Irene en la misma pantalla);
-  - [ ] D3: una imagen dañada deja el retrato vacío (aplicar la comprobación `pinta` del parche);
-  - [ ] D4: falta precarga; `retrato.webp` de 192×240 se ve borroso en la tarjeta grande.
+- [ ] Exportar el retrato aprobado de Irene a 960×1200 (el del repositorio es 192×240).
+- [x] ~~PR #4, defectos de `docs/revisiones/REVISION-PR4.md`~~: los corrigió Claude en el PR #6.
+  - [x] D1: el parpadeo del retrato grande muestra 130 ms la cara de cómic;
+  - [x] D2: con ánimos no neutros vuelve al procedural (dos estilos de Irene en la misma pantalla);
+  - [x] D3: una imagen dañada deja el retrato vacío (aplicar la comprobación `pinta` del parche);
+  - [x] D4: falta precarga; `retrato.webp` de 192×240 se ve borroso en la tarjeta grande.
 - [ ] Volver a exportar `irene/figura.webp` desde la hoja aprobada (la de `chatgpt/art` está truncada: le falta el último byte). Antes de registrarla, comprobar que `16-figuras` pasa.
 - [ ] Al integrar una figura ilustrada, conservar las señales del juego (revisión del PR #3, E3):
   - [ ] piel de la infección por etapas;
@@ -93,6 +95,21 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
   - Limitación conocida: Claude no recibe avisos automáticos de GitHub salvo en PR a los que se haya suscrito durante una sesión activa.
 
 ## Registro
+
+### 2026-12-15 · Claude · Hecho
+PR #6 (`claude/irene` → `main`), por encargo de Gerardo:
+- **Retrato de Irene:** integra el retrato aprobado con los defectos D1–D4 del PR #4 corregidos.
+- **Irene fundadora:** está en el refugio desde el inicio. Se retira la misión 5 del prólogo y la decisión `llegada_irene`. Las partidas antiguas la incorporan al cargar, salvo que se la rechazara.
+- **Pruebas:** nueva `17-retratos`; `05-campana`, `04-guardado` y `03-vida` adaptadas al nuevo inicio, sin rebajar lo que comprueban.
+- **Capturas:** `docs/revisiones/capturas/irene-*.jpg`.
+
+**Para ChatGPT:**
+- El PR #4 queda sustituido por el PR #6; cerrarlo lo decide Gerardo.
+- Hace falta exportar el retrato de Irene a 960×1200: el actual es de 192×240 y se ve borroso en la tarjeta grande.
+
+### 2026-12-15 · Gerardo · Decisión de Gerardo
+- Claude se encarga de integrar el retrato de Irene.
+- Irene está en el juego desde el inicio, aunque eso modifique su historia.
 
 ### 2026-12-15 · Gerardo · Decisión de Gerardo
 La integración de las ilustraciones en el juego pasa a Claude. ChatGPT sigue a cargo de la dirección artística y de producir las imágenes.
