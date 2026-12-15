@@ -1,6 +1,8 @@
 // Retratos ilustrados (art-images.js): el retrato aprobado se precarga y se ve; el mismo personaje no
 // cambia de estilo al parpadear ni con el ánimo; una imagen dañada o ausente vuelve al retrato del motor
 // en lugar de dejar el lienzo vacío; Irene está en la partida desde el inicio.
+// Irene usa ahora su dibujo de cómic (decisión del director creativo); el mecanismo se prueba registrando
+// su ilustración guardada solo durante la prueba.
 const { prueba } = require('./lib');
 module.exports = prueba('retratos', async ({ ev, ok, nota, p }) => {
   await p.waitForTimeout(1200); // precarga
@@ -10,8 +12,14 @@ module.exports = prueba('retratos', async ({ ev, ok, nota, p }) => {
     const pix = (cv) => { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) n++; return n; };
     const firma = (cv) => cv.toDataURL();
     const dib = (id, o = {}) => { const cv = lienzo(160, 200); BK.portrait(cv, BK.PERSON[id].look, Object.assign({ id }, o)); return cv; };
-    const out = { ids: Object.keys(BK.ARTIMG || {}), lista: BK.artImgReady && BK.artImgReady('irene') };
+    const out = { ids: Object.keys(BK.ARTIMG || {}) };
     out.ireneInicio = !!BK.person('irene');
+    // por defecto Irene se dibuja con el motor (estilo cómic, como el resto del elenco)
+    { const a = dib('irene'); BK.ART_IMAGES = false; const m = dib('irene'); BK.ART_IMAGES = true; out.ireneComic = firma(a) === firma(m) && pix(a) > 10000; }
+    // mecanismo: se registra la ilustración guardada solo para esta prueba
+    BK.ARTIMG.irene = { src: 'img/personajes/irene/retrato.webp', face: { x: 0.50, y: 0.43, h: 0.64 } };
+    dib('irene'); await new Promise((res) => setTimeout(res, 1200));
+    out.lista = BK.artImgReady && BK.artImgReady('irene');
     // ilustrado frente al motor: con ART_IMAGES=false se dibuja el retrato del motor
     const ilu = dib('irene'); BK.ART_IMAGES = false; const motor = dib('irene'); BK.ART_IMAGES = true;
     out.distintoDelMotor = firma(ilu) !== firma(motor); out.pixIlu = pix(ilu);
@@ -33,11 +41,12 @@ module.exports = prueba('retratos', async ({ ev, ok, nota, p }) => {
       const cv = dib(id); BK.ART_IMAGES = false; const m = dib(id); BK.ART_IMAGES = true;
       out.respaldo[id] = { pix: pix(cv), igualAlMotor: firma(cv) === firma(m) };
     }
-    delete BK.ARTIMG.lucia; delete BK.ARTIMG.yusuf;
+    delete BK.ARTIMG.lucia; delete BK.ARTIMG.yusuf; delete BK.ARTIMG.irene;
     return out;
   });
   ok(r.ireneInicio, 'Irene está en el refugio desde el inicio de la partida');
-  ok(r.ids.includes('irene') && r.lista, 'el retrato de Irene está registrado y precargado al arrancar');
+  ok(!r.ids.includes('irene') && r.ireneComic, 'Irene usa su dibujo de cómic original (sin retrato ilustrado registrado)');
+  ok(r.lista, 'un retrato ilustrado registrado se carga y queda listo');
   ok(r.distintoDelMotor && r.pixIlu > 10000, 'el retrato ilustrado se dibuja (distinto del dibujo del motor, ' + r.pixIlu + ' píxeles)');
   ok(r.parpadeoIgual, 'al parpadear no aparece la cara del motor');
   ok(!r.animosDistintos.length, 'con cualquier ánimo se mantiene el retrato ilustrado (cambian: ' + r.animosDistintos.join(',') + ')');
