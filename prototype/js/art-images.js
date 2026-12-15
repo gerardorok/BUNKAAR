@@ -9,42 +9,16 @@
 (() => {
 const BK = window.BK;
 const DIR = 'img/personajes/';
-BK.ARTIMG = Object.assign({
+BK.ARTIMG = {
+  // Única ilustración nueva con aprobación artística.
+  // El resto conserva el render procedural anterior hasta tener arte individual aprobado.
   irene: {
-    face: { x: 0.50, y: 0.43, h: 0.64 },          // centro y alto de la cara, relativos al retrato
+    face: { x: 0.50, y: 0.43, h: 0.64 },
     expr: ['neutral', 'preocupada', 'enojada', 'cansada'],
     ext: 'webp',
-    fig: { faces: 1, h: 1.0 }                       // mira a la derecha; alto relativo al de una figura adulta
-  },
-  tomasz: {
-    face: { x: 0.62, y: 0.40, h: 0.66 },
-    expr: [],
-    fig: { faces: -1, h: 1.04 }
-  },
-  nadia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  
-  mateo: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 0.82 } },
-  lucia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  ramiro: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  diego: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  hana: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  yusuf: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  samira: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  oscar: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  vale: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  kofi: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  amara: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  pau: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  elena: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  jonas: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  ines: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  raul: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  bea: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  guard: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  chema: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  aitor: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  tizon: { face: { x: 0.5, y: 0.5, h: 0.9 }, expr: [], fig: { faces: 1, h: 0.55 } }
-}, BK.ARTIMG || {});
+    fig: { faces: 1, h: 1.0 }
+  }
+};
 // estado de ánimo del juego -> expresión ilustrada
 const MOOD2EXPR = { neutral: 'neutral', happy: 'neutral', sad: 'preocupada', afraid: 'preocupada', tense: 'preocupada', angry: 'enojada', tired: 'cansada', hurt: 'cansada' };
 
@@ -55,7 +29,16 @@ function img(src, cb) {
   if (e && e.ok) return e.im;
   if (!e) {
     const im = new Image(); e = { im, ok: false, bad: false }; IMGS.set(src, e);
-    im.onload = () => { e.ok = true; for (const f of WAIT.get(src) || []) try { f(); } catch (er) { /* lienzo retirado */ } WAIT.delete(src); };
+    im.onload = () => {
+      // onload no garantiza que el decodificador pueda dibujar el archivo.
+      const decoded = typeof im.decode === 'function' ? im.decode() : Promise.resolve();
+      Promise.resolve(decoded).then(() => {
+        if (!(im.naturalWidth > 0 && im.naturalHeight > 0)) throw new Error('Imagen sin dimensiones');
+        e.ok = true;
+        for (const f of WAIT.get(src) || []) try { f(); } catch (er) { /* lienzo retirado */ }
+        WAIT.delete(src);
+      }).catch(() => { e.bad = true; WAIT.delete(src); });
+    };
     im.onerror = () => { e.bad = true; WAIT.delete(src); };
     im.src = src;
   }
@@ -108,7 +91,7 @@ const baseDraw = BK.drawPerson;
 const ADULT_H = 76; // alto de una figura adulta procedural, en unidades del mundo
 BK.drawPerson = function (c, x, y, L, o = {}) {
   const id = o.id, a = id && BK.ARTIMG[id];
-  if (!a || !a.fig || o.zombie || BK.ART_IMAGES === false) return baseDraw(c, x, y, L, o);
+  if (!a || !a.fig || o.zombie || BK.ART_IMAGES === false || (o.pose || 'stand') !== 'stand' || o.infected || o.infection || o.pale) return baseDraw(c, x, y, L, o);
   const im = img(DIR + id + '/figura.' + (a.ext || 'svg'));
   if (!im) return baseDraw(c, x, y, L, o);
   const s = o.s || 1, pz = o.pose || 'stand', ph = o.ph || 0, dir = o.dir || 1;
@@ -131,14 +114,5 @@ BK.drawPerson = function (c, x, y, L, o = {}) {
   c.restore();
 };
 
-/* Tizón: figura ilustrada del perro, sin alterar la animación de su movimiento. */
-const baseDog = BK.drawDog;
-BK.drawDog = function (c, x, y, dir = 1, ph = 0, lying = false) {
-  if (!BK.ARTIMG.tizon || BK.ART_IMAGES === false) return baseDog(c, x, y, dir, ph, lying);
-  const im = img(DIR + 'tizon/figura.svg');
-  if (!im) return baseDog(c, x, y, dir, ph, lying);
-  c.save(); c.translate(x, y); c.scale(dir || 1, 1);
-  if (lying) c.rotate(-0.12);
-  c.drawImage(im, -17, -21, 34, 21); c.restore();
-};
+
 })();
