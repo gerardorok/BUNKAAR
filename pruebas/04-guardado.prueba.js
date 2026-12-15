@@ -21,4 +21,20 @@ module.exports = prueba('guardado', async ({ p, ev, ok }) => {
   ok(JSON.stringify(b) === JSON.stringify(a.huella), 'tras recargar, el estado es el mismo: ' + JSON.stringify(a.huella) + ' → ' + JSON.stringify(b));
   const n = await ev(() => { BK.newGame(); return { level: BK.S.level, dia: BK.day() }; });
   ok(n.level === 1 && n.dia === 1, 'partida nueva vuelve al nivel 1 y al día 1 (' + JSON.stringify(n) + ')');
+  // partidas guardadas antes de que Irene fuera fundadora (15/12/2026): entra al cargar, salvo que se la rechazara
+  const vieja = async (rechazo) => {
+    await ev((rechazo) => {
+      const S = BK.S; S.people = S.people.filter((q) => q.id !== 'irene');
+      S.story.events.arrival = { id: 'irene', deadline: null, since: S.time, investigated: false };
+      if (rechazo) S.story.decisions.llegada_irene = { choice: 'reject', label: 'Rechazada', t: S.time };
+      else delete S.story.decisions.llegada_irene;
+      BK.save(true);
+    }, rechazo);
+    await p.reload(); await p.waitForFunction(() => window.BK && BK.S); await p.waitForTimeout(500); await cerrar(p);
+    return ev(() => ({ irene: !!BK.person('irene'), llegada: BK.S.story.events.arrival && BK.S.story.events.arrival.id }));
+  };
+  const v1 = await vieja(false);
+  ok(v1.irene && v1.llegada !== 'irene', 'en una partida antigua sin Irene, Irene entra al cargar y no queda su llegada pendiente (' + JSON.stringify(v1) + ')');
+  const v2 = await vieja(true);
+  ok(!v2.irene, 'si en la partida antigua se la rechazó, se respeta y no entra (' + JSON.stringify(v2) + ')');
 });

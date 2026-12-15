@@ -1,6 +1,8 @@
 /* BUNKAAR — Campaña · Bloque 0 · Prólogo
    ESTADO: BORRADOR pendiente de aprobación del director creativo.
-   Solo usa personajes y hechos ya establecidos (los cinco fundadores y la llegada de Irene).
+   Solo usa personajes y hechos ya establecidos (los seis fundadores).
+   15/12/2026: Irene está en el refugio desde el inicio (decisión de Gerardo); se retira la misión 5,
+   «Una mujer en la puerta». Su llegada (acontecimiento 'irene') queda en content/acontecimientos.js sin uso.
    Sus cuatro primeras misiones son el tutorial: se aprenden con acciones reales y se pueden omitir.
 
    Plantilla de bloque (copiar para crear el siguiente, en un archivo nuevo de esta carpeta):
@@ -23,8 +25,8 @@
 BK.registerBlock({
   id: 'b0', order: 0, status: 'borrador',
   n: 'Prólogo · La luz del búnker',
-  context: 'Tres años después del colapso, Tomasz encontró este búnker buscando gasóleo y encendió la luz. Con él bajaron Lucía, Mateo, Ramiro y Yusuf. Tienen un generador, unas literas y agua para muy pocos días.',
-  goal: 'Sobrevivir a los primeros días: asegurar el agua, organizar el trabajo, salir a por suministros y decidir quién puede entrar.',
+  context: 'Tres años después del colapso, Tomasz encontró este búnker buscando gasóleo y encendió la luz. Con él bajaron Lucía, Mateo, Ramiro, Yusuf e Irene. Tienen un generador, unas literas y agua para muy pocos días.',
+  goal: 'Sobrevivir a los primeros días: asegurar el agua, organizar el trabajo y salir a por suministros.',
   characters: ['tomasz', 'lucia', 'mateo', 'ramiro', 'yusuf', 'irene'],
   unlock: null,
   missions: [
@@ -53,12 +55,7 @@ BK.registerBlock({
       objectives: [
         { t: 'Envía una expedición a la Gasolinera de la Ruta 32', cond: { expeditionSent: 'gasolinera' }, hl: '#bar [data-p="expeditions"]' },
         { t: 'Espera su regreso (acelera el tiempo si quieres)', cond: { expReturned: 'gasolinera' } }
-      ] },
-    { id: 'b0m5', n: 'Una mujer en la puerta', who: ['irene', 'ramiro'],
-      brief: 'Al caer la tarde, alguien golpea la reja de la puerta norte. Es la primera persona desconocida que llega al búnker.',
-      onStart: [{ event: 'irene' }],
-      objectives: [{ t: 'Decide qué hacer con la mujer de la puerta', cond: { eventDone: 'irene' } }] }
+      ] }
   ],
-  rewards: [],
-  consequences: 'La decisión sobre Irene queda registrada y la consultarán los bloques futuros.'
+  rewards: []
 });
