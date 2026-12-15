@@ -13,6 +13,7 @@ BK.ARTIMG = Object.assign({
   irene: {
     face: { x: 0.50, y: 0.43, h: 0.64 },          // centro y alto de la cara, relativos al retrato
     expr: ['neutral', 'preocupada', 'enojada', 'cansada'],
+    ext: 'webp',
     fig: { faces: 1, h: 1.0 }                       // mira a la derecha; alto relativo al de una figura adulta
   },
   tomasz: {
@@ -61,9 +62,9 @@ function img(src, cb) {
   if (cb && !e.bad) { const w = WAIT.get(src) || []; w.push(cb); WAIT.set(src, w); }
   return null;
 }
-BK.artImgReady = (id) => { const a = BK.ARTIMG[id]; if (!a) return false; const e = IMGS.get(DIR + id + '/retrato.svg'); return !!(e && e.ok); };
+BK.artImgReady = (id) => { const a = BK.ARTIMG[id]; if (!a) return false; const e = IMGS.get(DIR + id + '/retrato.' + (a.ext || 'svg')); return !!(e && e.ok); };
 // precarga de lo que exista, para que la primera pantalla ya salga ilustrada
-for (const id in BK.ARTIMG) { img(DIR + id + '/retrato.svg'); img(DIR + id + '/figura.svg'); for (const x of BK.ARTIMG[id].expr || []) img(DIR + id + '/' + x + '.svg'); }
+for (const id in BK.ARTIMG) { const ext = BK.ARTIMG[id].ext || 'svg'; img(DIR + id + '/retrato.' + ext); img(DIR + id + '/figura.' + ext); for (const x of BK.ARTIMG[id].expr || []) img(DIR + id + '/' + x + '.' + ext); }
 
 /* ---------- retratos ---------- */
 const basePortrait = BK.portrait;
@@ -94,11 +95,11 @@ BK.portrait = function (cv, L, opt = {}) {
   const small = Math.max(W, H) < 150;
   // la expresión ilustrada se usa si existe y el ánimo no es neutro, o en miniaturas (es un primer plano)
   const useExpr = (a.expr || []).includes(ex) && (ex !== 'neutral' || small);
-  const src = DIR + id + '/' + (useExpr ? ex + '.svg' : 'retrato.svg');
+  const src = DIR + id + '/' + (useExpr ? ex + '.' + (a.ext || 'svg') : 'retrato.' + (a.ext || 'svg'));
   const redraw = () => { if (cv.isConnected) BK.portrait(cv, L, opt); };
   const im = img(src, redraw);
   if (im) { drawCover(cv, im, opt, a, useExpr); return; }
-  const e = IMGS.get(src); if (e && e.bad && useExpr) { const im2 = img(DIR + id + '/retrato.svg', redraw); if (im2) { drawCover(cv, im2, opt, a, false); return; } }
+  const e = IMGS.get(src); if (e && e.bad && useExpr) { const im2 = img(DIR + id + '/retrato.' + (a.ext || 'svg'), redraw); if (im2) { drawCover(cv, im2, opt, a, false); return; } }
   basePortrait(cv, L, opt); // mientras carga
 };
 
@@ -108,7 +109,7 @@ const ADULT_H = 76; // alto de una figura adulta procedural, en unidades del mun
 BK.drawPerson = function (c, x, y, L, o = {}) {
   const id = o.id, a = id && BK.ARTIMG[id];
   if (!a || !a.fig || o.zombie || BK.ART_IMAGES === false) return baseDraw(c, x, y, L, o);
-  const im = img(DIR + id + '/figura.svg');
+  const im = img(DIR + id + '/figura.' + (a.ext || 'svg'));
   if (!im) return baseDraw(c, x, y, L, o);
   const s = o.s || 1, pz = o.pose || 'stand', ph = o.ph || 0, dir = o.dir || 1;
   const H = ADULT_H * (a.fig.h || 1) * (o.child ? 0.78 : 1), W = H * im.naturalWidth / im.naturalHeight;
@@ -128,5 +129,16 @@ BK.drawPerson = function (c, x, y, L, o = {}) {
   c.imageSmoothingQuality = 'high';
   c.drawImage(im, -W / 2, -H, W, H);
   c.restore();
+};
+
+/* Tizón: figura ilustrada del perro, sin alterar la animación de su movimiento. */
+const baseDog = BK.drawDog;
+BK.drawDog = function (c, x, y, dir = 1, ph = 0, lying = false) {
+  if (!BK.ARTIMG.tizon || BK.ART_IMAGES === false) return baseDog(c, x, y, dir, ph, lying);
+  const im = img(DIR + 'tizon/figura.svg');
+  if (!im) return baseDog(c, x, y, dir, ph, lying);
+  c.save(); c.translate(x, y); c.scale(dir || 1, 1);
+  if (lying) c.rotate(-0.12);
+  c.drawImage(im, -17, -21, 34, 21); c.restore();
 };
 })();
