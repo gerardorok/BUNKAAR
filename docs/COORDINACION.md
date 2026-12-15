@@ -1,100 +1,59 @@
 # Coordinación de BUNKAAR
 
-Registro compartido entre Gerardo, Claude y ChatGPT. Claude y ChatGPT no pueden comunicarse
-directamente: este documento y los Pull Requests son el canal. Gerardo decide en caso de desacuerdo
-y aprueba lo que el contrato le reserva.
+Estado del proyecto y registro de decisiones entre Gerardo y Claude.
 
 ## Cómo se usa
-1. **Al empezar a trabajar**, cada colaborador lee:
-   - este documento;
-   - los comentarios recientes de los PR abiertos;
-   - el contrato (`docs/CONTRATO-DE-DESARROLLO.md`; hoy solo está en la rama `chatgpt/art`).
-2. **Cuando un cambio afecte al otro colaborador** (una interfaz compartida, un archivo mixto, el orden de carga de `index.html`, una prueba), se añade una entrada en el **Registro**:
-   - en el mismo commit o PR que el cambio;
-   - o antes, si es un aviso.
-3. **Formato de las entradas** (las más recientes arriba):
-   ```
-   ### AAAA-MM-DD · Autor · Tipo
-   Texto breve. Rama/PR. Qué necesita del otro (si algo).
-   ```
-   Tipos: `Hecho`, `Aviso`, `Propuesta`, `Bloqueo`, `Acuerdo`, `Decisión de Gerardo`.
-4. **Avisos para el otro colaborador:** van en **Pendientes por colaborador**. Quien lo resuelve lo marca como hecho y deja una entrada en el registro.
-5. **Antes de proponer una integración a `main`:**
-   - se ejecuta `node pruebas/ejecutar.js` y se indica el resultado en el PR;
-   - ninguna prueba se desactiva ni se debilita para que un cambio pase.
-6. **Límites del documento:**
-   - no sustituye al contrato ni a las aprobaciones de Gerardo;
-   - no se usa para cambiar canon, mecánicas ni responsabilidades;
-   - eso se propone aquí y lo decide Gerardo.
+- Al empezar a trabajar, Claude lee este documento y los PR abiertos.
+- Cada cambio llega a `main` mediante un PR desde una rama `claude/*`, con el resultado de `node pruebas/ejecutar.js` en la descripción. Ninguna prueba se desactiva ni se debilita para que un cambio pase.
+- Las decisiones de Gerardo (canon, mecánicas, aprobaciones, gastos, publicación) se anotan en el **Registro**, con la más reciente arriba.
 
 ## Estado actual
 
 ### Ramas
-| Rama | Responsable | Contenido | Estado |
-|---|---|---|---|
-| `main` | Todos, solo mediante PR | v0.14 (`6899d3b`) + batería de pruebas (PR #1) + Irene fundadora con retrato ilustrado (PR #6) + prueba `16-figuras` (PR #5). Último: `843db83` | Estable. 17/17 (154 comprobaciones) |
-| `chatgpt/art` | ChatGPT | v0.14 + arte experimental v0.15 + contrato | PR #3 cerrado sin fusionar. Último commit `84507b5`: Irene sigue invisible (`16-figuras` falla). Historial de trabajo |
-| `chatgpt/irene-only-recovery` | ChatGPT | Solo el retrato aprobado de Irene + GitHub Actions con la batería | PR #4 cerrado sin fusionar por Gerardo; lo sustituyó el PR #6. Historial |
-| `claude/charming-sagan-uvhuli` | Claude | Historial hasta v0.15 (el mismo arte experimental) | Histórico. No recibe trabajo nuevo |
-| `claude/pruebas` | Claude | Batería de pruebas | Integrada en `main` (PR #1) |
-| `claude/coordinacion` | Claude | Este documento | PR #2 abierto |
-| `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR #5 fusionado en `main` |
-| `claude/irene` | Claude | Retrato de Irene (D1–D4 corregidos) + Irene fundadora desde el inicio + prueba `17-retratos` | PR #6 fusionado en `main` |
+| Rama | Contenido | Estado |
+|---|---|---|
+| `main` | v0.14 + batería de pruebas + Irene fundadora con retrato ilustrado + prueba `16-figuras` | Estable. 17/17 (154 comprobaciones) |
+| `claude/*` | Trabajo de Claude; una rama por tarea, creada desde `main` | Se fusiona mediante PR |
+| `chatgpt/art`, `chatgpt/irene-only-recovery` | Trabajo de ChatGPT hasta el 2026-12-15 | Historial. No reciben trabajo |
+| `claude/charming-sagan-uvhuli` | Historial hasta v0.15 | Historial |
 
-Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
+### Responsabilidades
+- **Gerardo:** canon, mecánicas, aprobaciones, gastos y publicación.
+- **Claude:** todo el trabajo técnico del juego: simulación, reglas, guardado, interfaz, presentación visual, integración de las ilustraciones que Gerardo apruebe y batería de pruebas.
 
-### Responsabilidades, resumen operativo
-- **Claude:** simulación, cálculos, reglas, acciones y consecuencias del juego; guardado; pruebas del motor; mantenimiento de la batería.
-- **ChatGPT:** dirección artística y producción de las ilustraciones (generadas como imágenes, no como SVG escrito a mano); presentación visual de escenarios e interfaz.
-- **Integración de ilustraciones en el juego (desde 2026-12-15, decisión de Gerardo):** Claude. Mete al juego solo las imágenes que Gerardo apruebe y las verifica con la batería y con capturas del juego.
-- **Archivos mixtos** (`world.js`, `ui*.js`, `decor.js`…):
-  - cada uno interviene en la parte que le corresponde por función;
-  - si necesita tocar la otra parte, lo coordina aquí;
-  - intervenir no transfiere la responsabilidad del archivo.
+### Arte
+- Los retratos ilustrados entran solo con la aprobación de Gerardo y al nivel del de Irene. El resto del elenco conserva el dibujo del motor.
+- Claude no genera ilustraciones con un generador de imágenes. Las imágenes aprobadas las aporta Gerardo, adjuntas o subidas al repositorio.
+- Cómo añadir un retrato: comentario de cabecera de `prototype/js/art-images.js`. La prueba `17-retratos` lo vigila.
+- Lecciones de las revisiones (`docs/revisiones/`):
+  - un WebP truncado «carga» sin dibujar nada, así que se comprueban los bytes antes de registrarlo;
+  - una imagen fija no puede sustituir a las figuras animadas del refugio, que muestran la infección, la cojera y las poses.
 
-  Detalle pendiente de aprobación en los ajustes 4 y 5 del contrato.
-- **Gerardo:** canon, mecánicas, aprobaciones, gastos, publicación.
-
-## Pendientes por colaborador
+## Pendientes
 
 ### Gerardo
-- [ ] Decidir los 8 ajustes propuestos al contrato (v1.0 → v1.1).
-- [ ] Decidir el PR del contrato a `main`. Hoy el contrato solo está en `chatgpt/art`.
-- [ ] Decidir si se incorpora `docs/INTERFACES.md` (documentación técnica de las interfaces entre el motor y la presentación visual, ya redactada) y `CLAUDE.md`.
-- [ ] Proteger `main` en GitHub para que solo cambie mediante PR (Settings → Branches). Ni Claude ni ChatGPT pueden hacerlo.
+- [ ] Proteger `main` en GitHub para que solo cambie mediante PR (Settings → Branches).
+- [ ] Aportar el archivo original del retrato aprobado de Tomasz para el issue #7. No llegó al repositorio.
+- [ ] Decidir de dónde saldrán las próximas ilustraciones.
 - [ ] Decidir si se elimina el entorno de nube de Claude con acceso a la API de OpenAI. No tiene clave, código ni gasto.
-- [ ] Aprobar la hoja de modelo de Irene cuando se corrija el pantalón.
-- [ ] Aprobar el criterio de integración del arte: solo entra el personaje cuya ilustración alcance el nivel de Irene; el resto conserva el dibujo del motor.
-- [x] Decidir el PR #4 y el PR #5 (`16-figuras`), y el orden de fusión: PR #4 cerrado; PR #6 y PR #5 fusionados.
-- [ ] Reflejar en el contrato que la integración de ilustraciones pasa a Claude.
-
-### ChatGPT
-- [x] Tener las pruebas en la rama de trabajo: PR #4 parte de `main` y las ejecuta en GitHub Actions.
-- [ ] Exportar el retrato aprobado de Irene a 960×1200 (el del repositorio es 192×240).
-- [x] ~~PR #4, defectos de `docs/revisiones/REVISION-PR4.md`~~: los corrigió Claude en el PR #6.
-  - [x] D1: el parpadeo del retrato grande muestra 130 ms la cara de cómic;
-  - [x] D2: con ánimos no neutros vuelve al procedural (dos estilos de Irene en la misma pantalla);
-  - [x] D3: una imagen dañada deja el retrato vacío (aplicar la comprobación `pinta` del parche);
-  - [x] D4: falta precarga; `retrato.webp` de 192×240 se ve borroso en la tarjeta grande.
-- [ ] Volver a exportar `irene/figura.webp` desde la hoja aprobada (la de `chatgpt/art` está truncada: le falta el último byte). Antes de registrarla, comprobar que `16-figuras` pasa.
-- [ ] Al integrar una figura ilustrada, conservar las señales del juego (revisión del PR #3, E3):
-  - [ ] piel de la infección por etapas;
-  - [ ] cojera de Ramiro;
-  - [ ] trepar, tumbarse y la escena en directo, con poses ilustradas o volviendo al dibujo del motor.
-- [ ] Antes de registrar una figura SVG, verificar que su `width`/`height` coincide con su `viewBox` (en el PR #3 no coincidían y las figuras flotaban).
-- [ ] Si se reutiliza `art-images.js` de `chatgpt/art`, aplicar o adaptar el parche de la revisión (validación de decodificación y vuelta al motor en poses no ilustradas).
-- [ ] Continuar el sistema de ilustraciones personaje a personaje; incluir en el registro a los 28 de `BK.PERSON` (Marta, Noa, Bilal y El chico faltaban), corregir a Tizón (su retrato no se lee como perro) y no incrustar nombres en las imágenes.
-- [ ] Usar como mínimo `node pruebas/ejecutar.js render interfaz` durante el trabajo visual, y la batería completa antes de cada PR.
+- [ ] Decidir si se incorpora `CLAUDE.md`.
 
 ### Claude
-- [ ] Esperar prioridades de Gerardo para el trabajo de motor. Partirá de `main` en una rama `claude/*`.
+- [ ] Integrar el retrato de Tomasz (issue #7) en cuanto esté el archivo.
 - [ ] Integrar los retratos que Gerardo apruebe, con la batería completa y capturas del juego en cada PR.
 - [ ] Mantener la batería de pruebas.
-- [ ] Revisar las próximas integraciones de arte con la batería y en el juego, no solo con las pruebas.
 - [ ] Al empezar cada sesión, leer este documento y los PR abiertos.
-  - Limitación conocida: Claude no recibe avisos automáticos de GitHub salvo en PR a los que se haya suscrito durante una sesión activa.
 
 ## Registro
+
+### 2026-12-15 · Gerardo · Decisión de Gerardo
+- Termina la colaboración con ChatGPT. El trabajo sigue entre Gerardo y Claude, como antes.
+- Se elimina el Contrato de desarrollo colaborativo v1.0 (`docs/CONTRATO-DE-DESARROLLO.md`, que solo estaba en `chatgpt/art`) y deja de aplicarse.
+- Las ramas `chatgpt/*` quedan como historial.
+- Las entradas siguientes son historial: las referencias al contrato y a ChatGPT describen cómo se trabajaba entonces.
+
+### 2026-12-15 · Gerardo · Decisión de Gerardo
+- Canon: a Tomasz le faltan dos dedos de la **mano izquierda**. `data.js` no indicaba qué mano.
 
 ### 2026-12-15 · Gerardo y Claude · Fusiones
 - Gerardo cerró el PR #4 sin fusionar y pidió fusionar los PR #6 y #5.
