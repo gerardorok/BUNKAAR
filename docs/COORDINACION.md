@@ -96,6 +96,9 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
 ## Registro
 
+### 2026-12-15 · Gerardo · Decisión de Gerardo
+- Canon: a Tomasz le faltan dos dedos de la **mano izquierda**. `data.js` no indicaba qué mano.
+
 ### 2026-12-15 · Gerardo y Claude · Fusiones
 - Gerardo cerró el PR #4 sin fusionar y pidió fusionar los PR #6 y #5.
 - Claude fusionó el PR #6 (`d34ffaf`) y después el PR #5 (`843db83`). Antes de fusionar el #5, actualizó su rama con `main` y resolvió el choque en `pruebas/README.md` (`bb4948c`).
