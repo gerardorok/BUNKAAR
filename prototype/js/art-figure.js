@@ -302,7 +302,28 @@ function drawLive(c, x, y, L, o) {
       c.fillStyle = 'rgba(40,30,18,.4)'; ellP(c, 2.5, -8, 2, 1.3, 0.4); c.fill();
       c.restore();
     } else torsoFill(c, B, shY - 1, hem, top === 'sweater' ? norm(G.color || '#6b6357') : shirt, ext);
-    if (climb) return;
+    if (climb) {
+      // de espaldas: la prenda exterior y el chaleco también se ven por detrás (misma identidad que de frente)
+      const T0b = shY - 1;
+      if (coat && (top === 'labcoat' || top === 'coat' || top === 'cardigan' || top === 'jacket')) {
+        const cc = top === 'cardigan' ? norm(coat) : coat;
+        torsoFill(c, B, T0b - 0.2, top === 'jacket' ? 2.4 : top === 'cardigan' ? 2.6 : 3.6, cc, 0.7);
+        if (top === 'labcoat' || top === 'coat') {
+          const ky = Math.max(legs[0].knee[1], legs[1].knee[1]) - hip[1] + (top === 'coat' ? 4 : 1.5);
+          c.beginPath(); c.moveTo(frontX(B, 3, 0.7), 3); c.lineTo(frontX(B, 3, 0.7) + 1, ky); c.lineTo(backX(B, 3, 0.7) - 1, ky + 0.6); c.lineTo(backX(B, 3, 0.7), 3); c.closePath();
+          c.fillStyle = cc; c.fill(); c.lineWidth = LW; c.strokeStyle = INK; c.stroke();
+          line(c, [[0.4, 3], [0.6, ky]], 0.45, A(INK, 0.6)); // abertura trasera
+        }
+      }
+      if (mk.includes('hivis') || acc.includes('vest')) {
+        c.save(); torsoPath(c, B, T0b, -3); c.clip();
+        torsoFill(c, B, T0b, -3.2, MX('#cdb848', '#8e8a6a', 0.38), 0.2);
+        c.fillStyle = '#dcdcd4'; c.fillRect(-8, -9, 16, 1.4); c.fillRect(-8, -13.5, 16, 1.4);
+        c.restore();
+      }
+      line(c, [[0.4, T0b + 2], [0.5, hem - 2]], 0.4, A(INK, 0.35)); // costura central de la espalda
+      return;
+    }
     const T0 = shY - 1;
     if (top === 'sweater') { c.fillStyle = G.under || '#6f8f93'; c.beginPath(); c.moveTo(0.2, T0 + 0.3); c.lineTo(2.2, T0 + 3.4); c.lineTo(3.8, T0 + 0.3); c.fill(); line(c, [[-B.W / 2 - 0.8, hem - 1.6], [B.W / 2 + 1, hem - 1.6]], 0.4, A(INK, 0.5)); for (let xx = -4; xx < 6; xx += 1.6) line(c, [[xx, T0 + 3], [xx + 0.2, hem - 2]], 0.25, A(INK, 0.22)); }
     if (top === 'tee' || top === 'hoodie' || top === 'sweater') line(c, [[0, T0 + 0.4], [1.6, T0 + 1.6], [3.4, T0 + 0.4]], 0.5, A(INK, 0.7));

@@ -147,3 +147,26 @@ La cámara tiene en cuenta el ancho de la barra o del panel lateral (`BK.ui.inse
 **Corrección de paso:** en v0.4 el estilo de las barras de la ficha también se aplicaba a las barras de *Estado* del panel de cada persona, y ocultaba sus etiquetas (Comida, Agua…). Ya está corregido.
 
 > **Límite honesto (igual que en v0.4):** retratos y figuras siguen siendo **arte procedural dibujado por código**, no ilustración pintada. La calidad sube mucho respecto a v0.4: volumen, luz, anatomía, ropa y animación. Aun así, no alcanza a un ilustrador profesional, y la imagen de referencia solo se ha usado como guía de estilo.
+
+# Rediseño visual integral (primera entrega)
+
+Solo cambia la imagen; mecánicas, datos, narrativa y simulación quedan igual. Capturas antes/después en `docs/capturas/rediseno/`.
+
+## Iluminación (`world.js`)
+- **Mapa de luz por sala.** Cada sala calcula, a ¼ de resolución, un mapa de luz con su penumbra propia (`ATMOS`) más los charcos de luz de sus lámparas. Se aplica con `multiply` sobre la sala ya dibujada, personas incluidas. Se recalcula solo si cambia el tamaño, el nivel o la energía de la sala, o si aparece una fuente de luz nueva.
+- **Brillos de la utilería.** Mientras se dibujan los muebles, `glow()` guarda sus brillos (`GLOWQ`) en lugar de pintarlos. Pantallas, fuegos, pilotos y lámparas de cultivo se suman después del mapa de luz: iluminan la sala y no quedan oscurecidos.
+- **Personalidad por zona.** Enfermería en blanco frío, laboratorio en verde, invernadero en magenta, planta eléctrica y generador en ámbar, agua y pozo en azul, esclusa en violeta y dormitorios en luz cálida y baja.
+- **Precariedad por nivel.** Las salas de nivel I tienen bombilla colgante y parpadeo ocasional; las de nivel III, luminaria de tubo.
+- **Efectos discretos** (solo con zoom ≥ 0,6): motas de polvo en los haces, vapor en la cocina, neblina en la esclusa y la ventilación, chispas ocasionales en la planta eléctrica y el taller, goteo en el agua y esporas en el invernadero.
+
+## Materiales
+- Chorreones de humedad bajo el techo (más en salas de nivel I y en salas húmedas), manchas de salitre y moho, mugre en el zócalo, suelo gastado y grano fino.
+- La utilería tiene volumen: arista superior iluminada y sombra hacia la base.
+- **Grupo electrógeno nuevo** (`genset`): bancada, motor con aletas, radiador, volante con cubierta, cuadro con manómetros y mancha de aceite.
+
+## Figuras
+- **De espaldas (trepando)**, la prenda exterior y el chaleco reflectante también se ven. Antes desaparecían: Tomasz perdía su chaleco, y Lucía y Nadia su cárdigan y su bata.
+
+## Interfaz
+- Acabado de chapa gastada en el HUD, los paneles y las ventanas: grano, biseles en los botones y profundidad en las tarjetas. Las medidas y la distribución no cambian.
+- **Corrección en Android horizontal:** los retratos de la lista lateral de la ficha se encimaban. Ahora la lista se desplaza.
