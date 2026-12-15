@@ -1,8 +1,8 @@
 /* BUNKAAR — arte ilustrado (v0.15, prototipo).
    Si un personaje tiene ilustraciones en img/personajes/<id>/, se usan en lugar del dibujo procedural:
-     retrato.webp            busto grande (proporción 4:5), para la ficha y los diálogos
+     retrato.svg            busto grande (proporción 4:5), para la ficha y los diálogos
      neutral|preocupada|enojada|cansada.webp   primer plano de la cara por expresión (opcional)
-     figura.webp              cuerpo entero con fondo transparente, para el refugio y la escena en directo
+     figura.svg              cuerpo entero con fondo transparente, para el refugio y la escena en directo
    Lo que no tenga ilustración sigue con el arte procedural, así se puede ir sustituyendo personaje a personaje.
    La lista está en BK.ARTIMG; cada entrada dice dónde está la cara (para encuadrar miniaturas)
    y hacia dónde mira la figura (para voltearla según la dirección de la marcha). */
@@ -19,7 +19,7 @@ BK.ARTIMG = Object.assign({
     face: { x: 0.62, y: 0.40, h: 0.66 },
     expr: [],
     fig: { faces: -1, h: 1.04 }
-  }
+  },
   nadia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
   tomasz: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
   mateo: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 0.82 } },
@@ -94,7 +94,7 @@ BK.portrait = function (cv, L, opt = {}) {
   const small = Math.max(W, H) < 150;
   // la expresión ilustrada se usa si existe y el ánimo no es neutro, o en miniaturas (es un primer plano)
   const useExpr = (a.expr || []).includes(ex) && (ex !== 'neutral' || small);
-  const src = DIR + id + '/' + (useExpr ? ex + '.webp' : 'retrato.webp');
+  const src = DIR + id + '/' + (useExpr ? ex + '.svg' : 'retrato.svg');
   const redraw = () => { if (cv.isConnected) BK.portrait(cv, L, opt); };
   const im = img(src, redraw);
   if (im) { drawCover(cv, im, opt, a, useExpr); return; }
