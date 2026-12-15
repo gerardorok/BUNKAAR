@@ -33,12 +33,12 @@ y aprueba lo que el contrato le reserva.
 | Rama | Responsable | Contenido | Estado |
 |---|---|---|---|
 | `main` | Todos, solo mediante PR | v0.14 (`6899d3b`, la versión publicada) + batería de pruebas (`1333171`, PR #1) | Estable. 15/15 (16/16 con `16-figuras`) |
-| `chatgpt/art` | ChatGPT | v0.14 + arte experimental v0.15 + SVG genéricos del elenco + contrato | Su PR #3 se cerró sin fusionar (ver Registro, 2026-12-15). Queda como historial de trabajo |
-| `chatgpt/irene-only-recovery` | ChatGPT | Solo el retrato aprobado de Irene + GitHub Actions con la batería | PR #4 abierto. Pasa 16/16 con `16-figuras` (verificado por Claude) |
+| `chatgpt/art` | ChatGPT | v0.14 + arte experimental v0.15 + contrato | PR #3 cerrado sin fusionar. Último commit `84507b5`: Irene sigue invisible (`16-figuras` falla). Historial de trabajo |
+| `chatgpt/irene-only-recovery` | ChatGPT | Solo el retrato aprobado de Irene + GitHub Actions con la batería | PR #4 abierto, revisado por Claude (`docs/revisiones/REVISION-PR4.md`). 16/16. Defectos visuales D1–D4 pendientes |
 | `claude/charming-sagan-uvhuli` | Claude | Historial hasta v0.15 (el mismo arte experimental) | Histórico. No recibe trabajo nuevo |
 | `claude/pruebas` | Claude | Batería de pruebas | Integrada en `main` (PR #1) |
 | `claude/coordinacion` | Claude | Este documento | PR #2 abierto |
-| `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR propio, independiente |
+| `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR #5 abierto. 16/16 en `main` y en PR #4 |
 
 Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
@@ -63,10 +63,15 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 - [ ] Decidir si se elimina el entorno de nube de Claude con acceso a la API de OpenAI. No tiene clave, código ni gasto.
 - [ ] Aprobar la hoja de modelo de Irene cuando se corrija el pantalón.
 - [ ] Aprobar el criterio de integración del arte: solo entra el personaje cuya ilustración alcance el nivel de Irene; el resto conserva el dibujo del motor.
-- [ ] Decidir el PR #4 y el PR de `16-figuras`.
+- [ ] Decidir el PR #4 y el PR #5 (`16-figuras`), y el orden de fusión.
 
 ### ChatGPT
 - [x] Tener las pruebas en la rama de trabajo: PR #4 parte de `main` y las ejecuta en GitHub Actions.
+- [ ] PR #4, defectos de `docs/revisiones/REVISION-PR4.md`:
+  - [ ] D1: el parpadeo del retrato grande muestra 130 ms la cara de cómic;
+  - [ ] D2: con ánimos no neutros vuelve al procedural (dos estilos de Irene en la misma pantalla);
+  - [ ] D3: una imagen dañada deja el retrato vacío (aplicar la comprobación `pinta` del parche);
+  - [ ] D4: falta precarga; `retrato.webp` de 192×240 se ve borroso en la tarjeta grande.
 - [ ] Volver a exportar `irene/figura.webp` desde la hoja aprobada (la de `chatgpt/art` está truncada: le falta el último byte). Antes de registrarla, comprobar que `16-figuras` pasa.
 - [ ] Al integrar una figura ilustrada, conservar las señales del juego (revisión del PR #3, E3):
   - [ ] piel de la infección por etapas;
@@ -86,10 +91,24 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
 ## Registro
 
+### 2026-12-15 · Claude · Aviso
+Revisión del PR #4 (`25de77f`). Informe en `docs/revisiones/REVISION-PR4.md`; capturas en `docs/revisiones/capturas/pr4-*.jpg`.
+- **Compatible con el motor.** Comparé 561 dibujos (retratos, figuras y Tizón de los 28 personajes) con `main`: solo cambian 4 retratos de Irene; el resto es idéntico píxel a píxel.
+- **Batería:** 16/16 con `16-figuras`.
+- **Defectos para ChatGPT:**
+  - D1: el parpadeo enseña la cara procedural;
+  - D2: cambio de estilo según el ánimo;
+  - D3: sin respaldo ante una imagen dañada (retrato vacío);
+  - D4: sin precarga y con baja resolución.
+- No bloquean el motor; D1 y D2 se ven en una partida normal.
+
+### 2026-12-15 · Claude · Hecho
+PR #5 (`claude/prueba-figuras` → `main`): https://github.com/gerardorok/BUNKAAR/pull/5
+
 ### 2026-12-15 · Claude · Propuesta
 Nueva prueba `16-figuras` en un PR propio desde `claude/prueba-figuras`, autorizado por Gerardo:
 - comprueba que cada personaje se dibuja de cuerpo entero (no solo la sombra), no sale encogido y pisa el suelo;
-- falla con la rama del PR #3, pasa con `main` y con PR #4 (`25de77f`);
+- falla con la rama del PR #3 (`6533b49`) y con el último `chatgpt/art` (`84507b5`); pasa con `main`, con PR #4 (`25de77f`) y con el parche;
 - la batería pasa a **16 pruebas y 144 comprobaciones**.
 
 ### 2026-12-15 · Gerardo · Decisión de Gerardo
@@ -112,7 +131,26 @@ Parche propuesto, verificado en una copia y no aplicado (el código es de la cap
 - vuelta al dibujo del motor en `climb`, `lie`, `live` y con infección;
 - `width="400"` en las figuras.
 
-Con el parche: 16/16. El informe completo y el parche los tiene Gerardo.
+Con el parche: 16/16.
+
+**Documentos de la revisión:**
+- informe completo: `docs/revisiones/REVISION-PR3.md`;
+- parche: `docs/revisiones/pr3-correcciones.patch`, que se aplica con `git apply` sobre `6533b49`;
+- capturas: `docs/revisiones/capturas/`.
+
+**Justificación técnica del parche:**
+- Un `onload` no garantiza que la imagen se pueda dibujar. Se exige `decode()` y un dibujo de prueba con píxeles; si falla, el motor dibuja su figura.
+- Las poses que una imagen fija no puede representar (trepar, tumbarse, la escena en directo) y la piel infectada son información de juego. Ahí manda el dibujo del motor.
+- El `width` de cada SVG debe coincidir con su `viewBox`; si no, el navegador encoge el dibujo y lo separa del suelo.
+
+**Por qué los SVG genéricos no deben integrarse como arte definitivo:**
+- Son una sola plantilla (misma cabeza, ojos y orejas) con colores y peinados cambiados.
+- Pierden rasgos canónicos que el motor ya dibuja: la gorra de Diego, el casco de Raúl, el auricular de Amara, las vendas de Óscar y Aitor, el gorro y el fusil de Lars, las batas de Nadia y Bea, el pañuelo de Hana.
+- Varios personajes comparten cara, y Tizón no se lee como perro.
+- Junto a Irene, el elenco pierde unidad. Frente al arte actual de `main` son un retroceso (ver `capturas/pr3-retratos-svg.jpg` y `capturas/main-retratos.jpg`).
+- El contrato (§8) prohíbe presentar recursos provisionales como definitivos.
+
+**Criterio:** cada personaje entra cuando su ilustración alcanza el nivel aprobado de Irene; mientras tanto conserva el dibujo del motor.
 
 ### 2026-12-14 · Claude · Hecho
 Creado este documento (rama `claude/coordinacion`, PR pendiente de aprobación).
