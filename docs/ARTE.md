@@ -198,3 +198,6 @@ Solo cambia la imagen; mecánicas, datos, narrativa y simulación quedan igual. 
   - 1,6 o más: degradados, desgaste y óxido.
 - **Utilería en imagen por sala (zoom < 1,6):** se guarda en una imagen alineada al píxel y se renueva en fotogramas alternos, así que la animación sigue a unos 30 FPS. De cerca se dibuja en cada fotograma.
 - **Sombra del techo** dentro del mapa de luz, en lugar de una capa aparte.
+
+## Irene vuelve a su dibujo original
+Por decisión del director creativo, Irene se dibuja de nuevo con el motor, en estilo cómic, como el resto del elenco. El retrato ilustrado se conserva en `img/personajes/irene/retrato.webp` y se puede reactivar con una línea en `art-images.js`. La prueba 17 comprueba que Irene usa el dibujo de cómic y sigue probando el mecanismo de retratos ilustrados, con la imagen registrada solo durante la prueba.

@@ -17,9 +17,10 @@
 const BK = window.BK;
 if (!BK || typeof BK.portrait !== 'function') return;
 
-const RETRATOS = {
-  irene: { src: 'img/personajes/irene/retrato.webp', face: { x: 0.50, y: 0.43, h: 0.64 } }
-};
+// Irene vuelve a su dibujo de cómic original por decisión del director creativo.
+// La ilustración se conserva en img/personajes/irene/retrato.webp por si se recupera:
+//   irene: { src: 'img/personajes/irene/retrato.webp', face: { x: 0.50, y: 0.43, h: 0.64 } }
+const RETRATOS = {};
 BK.ARTIMG = RETRATOS;
 
 /* ---------- carga y validación ---------- */
