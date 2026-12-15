@@ -572,7 +572,7 @@ function beard(c, f, L) {
   const my = cy + 31 + f.nose, mx = X(f, 0.02, 1.05);
   if (acc.includes('beard')) {
     const pts = [[cx - hw * f.cs + 3, cy + 4], [cx - hw * f.jaw * f.cs + 1, cy + 30], [X(f, -0.4, 0.95), chinY + 3], [X(f, 0.02, 0.98), chinY + 8], [X(f, 0.45, 0.94), chinY], [X(f, 0.72, 0.95), cy + 24],
-      [X(f, 0.66), cy + 22], [mx + f.mouthW * 0.6 + 2, my + 1], [mx, my + 6, 's'], [mx - f.mouthW - 2, my + 1], [X(f, -0.5), cy + 20], [cx - hw * 0.7, cy + 6]];
+      [X(f, 0.66), cy + 22], [mx + f.mouthW * 0.6 + 5, my + 2], [mx, my + 11.5, 's'], [mx - f.mouthW - 5, my + 2], [X(f, -0.5), cy + 20], [cx - hw * 0.7, cy + 6]];
     const pf = path(c, pts);
     shape(c, pf, bh, () => {
       c.fillStyle = A(T(bh, -0.5), 0.85); c.beginPath(); c.moveTo(cx - hw - 6, cy); c.lineTo(X(f, -0.3), cy); c.lineTo(X(f, -0.12), chinY + 10); c.lineTo(cx - hw - 6, chinY + 10); c.fill();
@@ -583,9 +583,9 @@ function beard(c, f, L) {
   }
   if (acc.includes('beard') || acc.includes('moustache')) {
     const mc = h === '#e8e4dc' ? '#d6d0c6' : bh;
-    shape(c, path(c, [[mx - f.mouthW - 3.5, my + 2.6], [mx - 6, my - 6.5], [mx + 1, my - 5.6], [mx + f.mouthW * 0.6 + 3, my + 1.6], [mx + 2, my - 1.4], [mx - 5, my - 1]]), mc, () => {
-      c.fillStyle = A(T(mc, -0.45), 0.8); c.fillRect(mx - f.mouthW - 6, my - 8, f.mouthW * 0.8, 12);
-      c.strokeStyle = A(T(mc, -0.4), 0.8); c.lineWidth = 0.8; c.beginPath(); for (let i = 0; i < 12; i++) { const x = mx - f.mouthW + i * 1.7; c.moveTo(x, my - 5); c.lineTo(x - 1.2, my + 1); } c.stroke();
+    shape(c, path(c, [[mx - f.mouthW - 3.5, my - 0.6], [mx - 6, my - 8.3], [mx + 1, my - 7.5], [mx + f.mouthW * 0.6 + 3, my - 1.2], [mx + 2, my - 4], [mx - 5, my - 3.7]]), mc, () => {
+      c.fillStyle = A(T(mc, -0.45), 0.8); c.fillRect(mx - f.mouthW - 6, my - 10, f.mouthW * 0.8, 10);
+      c.strokeStyle = A(T(mc, -0.4), 0.8); c.lineWidth = 0.8; c.beginPath(); for (let i = 0; i < 12; i++) { const x = mx - f.mouthW + i * 1.7; c.moveTo(x, my - 7); c.lineTo(x - 1.2, my - 2); } c.stroke();
     }, 1.5);
   }
 }
