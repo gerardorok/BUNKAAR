@@ -170,3 +170,31 @@ Solo cambia la imagen; mecánicas, datos, narrativa y simulación quedan igual. 
 ## Interfaz
 - Acabado de chapa gastada en el HUD, los paneles y las ventanas: grano, biseles en los botones y profundidad en las tarjetas. Las medidas y la distribución no cambian.
 - **Corrección en Android horizontal:** los retratos de la lista lateral de la ficha se encimaban. Ahora la lista se desplaza.
+
+# Rediseño visual integral (segunda entrega): utilería
+
+- **Primitivas con volumen** (`world.js`, antes de `PROPS`), con luz cenital, aristas, tornillería, desgaste y óxido:
+  - `vbox`: caja metálica o de madera;
+  - `cyl`: depósito, bidón o bombona;
+  - `pipe`: tubería con bridas;
+  - `valve`: volante de válvula;
+  - `screenFrame`: cristal y barrido de pantalla;
+  - `plank`: madera con veta;
+  - `blanket`: manta con pliegues;
+  - `crateW`: caja de transporte;
+  - `drum`: bidón metálico;
+  - `cable`: cable colgante;
+  - `table` y `chair`: mesa y silla de tubo;
+  - `puddle`: charco o mancha en el suelo;
+  - `paper`: hoja clavada.
+- **Utilería base redibujada en todas las salas.** Se conservan las posiciones y los tamaños, así que las variantes de nivel I y III siguen encajando. `crate` usa ahora `crateW`.
+- **Generador básico (nivel I)** rehecho: carcasa, motor, alternador, depósito, chasis de tubo, escape flexible al techo, bidones y regleta.
+- **Generador de nivel III en salas estrechas:** el armario de protecciones va más alto y compacto para no tapar el volante del grupo. Ya ocurría antes del rediseño.
+
+## Rendimiento
+- **Nivel de detalle según el zoom:**
+  - menos de 0,8: rellenos planos;
+  - de 0,8 a 1,6: volumen en bandas sólidas;
+  - 1,6 o más: degradados, desgaste y óxido.
+- **Utilería en imagen por sala (zoom < 1,6):** se guarda en una imagen alineada al píxel y se renueva en fotogramas alternos, así que la animación sigue a unos 30 FPS. De cerca se dibuja en cada fotograma.
+- **Sombra del techo** dentro del mapa de luz, en lugar de una capa aparte.
