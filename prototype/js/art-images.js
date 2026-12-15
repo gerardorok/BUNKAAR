@@ -21,7 +21,7 @@ BK.ARTIMG = Object.assign({
     fig: { faces: -1, h: 1.04 }
   },
   nadia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
-  tomasz: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  
   mateo: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 0.82 } },
   lucia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
   ramiro: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
