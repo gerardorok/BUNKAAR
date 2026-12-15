@@ -30,7 +30,7 @@
   BK.ARTIMG = Object.freeze({ irene: { portrait: src, face: { x: 0.50, y: 0.43, h: 0.64 } } });
 
   BK.portrait = function (cv, look, opt = {}) {
-    if (opt.id !== 'irene' || BK.ART_IMAGES === false) return basePortrait(cv, look, opt);
+    if (opt.id !== 'irene' || BK.ART_IMAGES === false || opt.blink || (opt.mood && opt.mood !== 'neutral' && opt.mood !== 'happy')) return basePortrait(cv, look, opt);
     const im = load();
     if (!im) {
       if (state === 'loading' && cv && !pending.some(fn => fn.cv === cv)) {
