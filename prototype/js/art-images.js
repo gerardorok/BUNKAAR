@@ -20,6 +20,29 @@ BK.ARTIMG = Object.assign({
     expr: [],
     fig: { faces: -1, h: 1.04 }
   }
+  nadia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  tomasz: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  mateo: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 0.82 } },
+  lucia: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  ramiro: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  diego: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  hana: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  yusuf: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  samira: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  oscar: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  vale: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  kofi: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  amara: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  pau: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  elena: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  jonas: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  ines: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  raul: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  bea: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  guard: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  chema: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  aitor: { face: { x: 0.5, y: 0.4, h: 0.66 }, expr: [], fig: { faces: 1, h: 1 } },
+  tizon: { face: { x: 0.5, y: 0.5, h: 0.9 }, expr: [], fig: { faces: 1, h: 0.55 } }
 }, BK.ARTIMG || {});
 // estado de ánimo del juego -> expresión ilustrada
 const MOOD2EXPR = { neutral: 'neutral', happy: 'neutral', sad: 'preocupada', afraid: 'preocupada', tense: 'preocupada', angry: 'enojada', tired: 'cansada', hurt: 'cansada' };
@@ -38,9 +61,9 @@ function img(src, cb) {
   if (cb && !e.bad) { const w = WAIT.get(src) || []; w.push(cb); WAIT.set(src, w); }
   return null;
 }
-BK.artImgReady = (id) => { const a = BK.ARTIMG[id]; if (!a) return false; const e = IMGS.get(DIR + id + '/retrato.webp'); return !!(e && e.ok); };
+BK.artImgReady = (id) => { const a = BK.ARTIMG[id]; if (!a) return false; const e = IMGS.get(DIR + id + '/retrato.svg'); return !!(e && e.ok); };
 // precarga de lo que exista, para que la primera pantalla ya salga ilustrada
-for (const id in BK.ARTIMG) { img(DIR + id + '/retrato.webp'); img(DIR + id + '/figura.webp'); for (const x of BK.ARTIMG[id].expr || []) img(DIR + id + '/' + x + '.webp'); }
+for (const id in BK.ARTIMG) { img(DIR + id + '/retrato.svg'); img(DIR + id + '/figura.svg'); for (const x of BK.ARTIMG[id].expr || []) img(DIR + id + '/' + x + '.svg'); }
 
 /* ---------- retratos ---------- */
 const basePortrait = BK.portrait;
@@ -75,7 +98,7 @@ BK.portrait = function (cv, L, opt = {}) {
   const redraw = () => { if (cv.isConnected) BK.portrait(cv, L, opt); };
   const im = img(src, redraw);
   if (im) { drawCover(cv, im, opt, a, useExpr); return; }
-  const e = IMGS.get(src); if (e && e.bad && useExpr) { const im2 = img(DIR + id + '/retrato.webp', redraw); if (im2) { drawCover(cv, im2, opt, a, false); return; } }
+  const e = IMGS.get(src); if (e && e.bad && useExpr) { const im2 = img(DIR + id + '/retrato.svg', redraw); if (im2) { drawCover(cv, im2, opt, a, false); return; } }
   basePortrait(cv, L, opt); // mientras carga
 };
 
@@ -85,7 +108,7 @@ const ADULT_H = 76; // alto de una figura adulta procedural, en unidades del mun
 BK.drawPerson = function (c, x, y, L, o = {}) {
   const id = o.id, a = id && BK.ARTIMG[id];
   if (!a || !a.fig || o.zombie || BK.ART_IMAGES === false) return baseDraw(c, x, y, L, o);
-  const im = img(DIR + id + '/figura.webp');
+  const im = img(DIR + id + '/figura.svg');
   if (!im) return baseDraw(c, x, y, L, o);
   const s = o.s || 1, pz = o.pose || 'stand', ph = o.ph || 0, dir = o.dir || 1;
   const H = ADULT_H * (a.fig.h || 1) * (o.child ? 0.78 : 1), W = H * im.naturalWidth / im.naturalHeight;
