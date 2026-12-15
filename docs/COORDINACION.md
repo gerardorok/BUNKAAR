@@ -32,11 +32,13 @@ y aprueba lo que el contrato le reserva.
 ### Ramas
 | Rama | Responsable | Contenido | Estado |
 |---|---|---|---|
-| `main` | Todos, solo mediante PR | v0.14 (`6899d3b`, la versión publicada) + batería de pruebas (`1333171`, PR #1) | Estable. 15/15 pruebas |
-| `chatgpt/art` | ChatGPT | v0.14 + arte experimental v0.15 (ilustraciones con imágenes **provisionales**) + contrato | Aún no ha recibido los cambios de `main` (le faltan las pruebas). No debe integrarse en `main` mientras tenga imágenes provisionales |
+| `main` | Todos, solo mediante PR | v0.14 (`6899d3b`, la versión publicada) + batería de pruebas (`1333171`, PR #1) | Estable. 15/15 (16/16 con `16-figuras`) |
+| `chatgpt/art` | ChatGPT | v0.14 + arte experimental v0.15 + SVG genéricos del elenco + contrato | Su PR #3 se cerró sin fusionar (ver Registro, 2026-12-15). Queda como historial de trabajo |
+| `chatgpt/irene-only-recovery` | ChatGPT | Solo el retrato aprobado de Irene + GitHub Actions con la batería | PR #4 abierto. Pasa 16/16 con `16-figuras` (verificado por Claude) |
 | `claude/charming-sagan-uvhuli` | Claude | Historial hasta v0.15 (el mismo arte experimental) | Histórico. No recibe trabajo nuevo |
 | `claude/pruebas` | Claude | Batería de pruebas | Integrada en `main` (PR #1) |
-| `claude/coordinacion` | Claude | Este documento | PR abierto |
+| `claude/coordinacion` | Claude | Este documento | PR #2 abierto |
+| `claude/prueba-figuras` | Claude | Prueba `16-figuras` | PR propio, independiente |
 
 Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 
@@ -60,21 +62,57 @@ Las ramas nuevas de Claude se crean desde `main` con el prefijo `claude/`.
 - [ ] Proteger `main` en GitHub para que solo cambie mediante PR (Settings → Branches). Ni Claude ni ChatGPT pueden hacerlo.
 - [ ] Decidir si se elimina el entorno de nube de Claude con acceso a la API de OpenAI. No tiene clave, código ni gasto.
 - [ ] Aprobar la hoja de modelo de Irene cuando se corrija el pantalón.
+- [ ] Aprobar el criterio de integración del arte: solo entra el personaje cuya ilustración alcance el nivel de Irene; el resto conserva el dibujo del motor.
+- [ ] Decidir el PR #4 y el PR de `16-figuras`.
 
 ### ChatGPT
-- [ ] Actualizar `chatgpt/art` con `main` para tener las pruebas, y verificar con `node pruebas/ejecutar.js`.
-- [ ] Continuar el sistema de ilustraciones:
-  - [ ] sustituir las imágenes provisionales de Irene y Tomasz por ilustraciones originales;
-  - [ ] resolver las poses reales (sentada, acostada, escalera, trabajo).
+- [x] Tener las pruebas en la rama de trabajo: PR #4 parte de `main` y las ejecuta en GitHub Actions.
+- [ ] Volver a exportar `irene/figura.webp` desde la hoja aprobada (la de `chatgpt/art` está truncada: le falta el último byte). Antes de registrarla, comprobar que `16-figuras` pasa.
+- [ ] Al integrar una figura ilustrada, conservar las señales del juego (revisión del PR #3, E3):
+  - [ ] piel de la infección por etapas;
+  - [ ] cojera de Ramiro;
+  - [ ] trepar, tumbarse y la escena en directo, con poses ilustradas o volviendo al dibujo del motor.
+- [ ] Antes de registrar una figura SVG, verificar que su `width`/`height` coincide con su `viewBox` (en el PR #3 no coincidían y las figuras flotaban).
+- [ ] Si se reutiliza `art-images.js` de `chatgpt/art`, aplicar o adaptar el parche de la revisión (validación de decodificación y vuelta al motor en poses no ilustradas).
+- [ ] Continuar el sistema de ilustraciones personaje a personaje; incluir en el registro a los 28 de `BK.PERSON` (Marta, Noa, Bilal y El chico faltaban), corregir a Tizón (su retrato no se lee como perro) y no incrustar nombres en las imágenes.
 - [ ] Usar como mínimo `node pruebas/ejecutar.js render interfaz` durante el trabajo visual, y la batería completa antes de cada PR.
 
 ### Claude
 - [ ] Esperar prioridades de Gerardo para el trabajo de motor. Partirá de `main` en una rama `claude/*`.
 - [ ] Mantener la batería de pruebas.
+- [ ] Revisar las próximas integraciones de arte con la batería y en el juego, no solo con las pruebas.
 - [ ] Al empezar cada sesión, leer este documento y los PR abiertos.
   - Limitación conocida: Claude no recibe avisos automáticos de GitHub salvo en PR a los que se haya suscrito durante una sesión activa.
 
 ## Registro
+
+### 2026-12-15 · Claude · Propuesta
+Nueva prueba `16-figuras` en un PR propio desde `claude/prueba-figuras`, autorizado por Gerardo:
+- comprueba que cada personaje se dibuja de cuerpo entero (no solo la sombra), no sale encogido y pisa el suelo;
+- falla con la rama del PR #3, pasa con `main` y con PR #4 (`25de77f`);
+- la batería pasa a **16 pruebas y 144 comprobaciones**.
+
+### 2026-12-15 · Gerardo · Decisión de Gerardo
+- PR #3 cerrado sin fusionar: la integración completa del elenco no es apta.
+- No se integran los SVG genéricos del resto del elenco.
+- PR #4 (`chatgpt/irene-only-recovery`) integra solo el retrato aprobado de Irene y conserva el dibujo del motor para el resto. Incluye GitHub Actions (Node 20 + Playwright/Chromium); 15/15.
+
+### 2026-12-15 · Claude · Aviso
+Revisión técnica del PR #3 (`chatgpt/art`, `6533b49`). La batería daba 15/15, pero en el juego:
+- **E1. Irene invisible en el refugio:** `irene/figura.webp` está truncada (6695 de 6696 bytes). El navegador dispara `onload` pero no puede decodificarla; solo se dibujaba la sombra.
+- **E2. Las 22 figuras SVG encogidas y flotando:** `width="300"` con un `viewBox` de 400 de ancho. El cuerpo quedaba al 75 % y unos 10 px sobre el suelo.
+- **E3. La figura fija ocultaba señales del juego:** la piel de la infección, la cojera de Ramiro, trepar, tumbarse y la escena en directo.
+- **Retratos SVG:** plantillas que perdían rasgos canónicos que el motor sí dibuja (gorra de Diego, casco de Raúl, auricular de Amara, vendas, batas, gorro y fusil de Lars). Varios personajes compartían cara.
+- Faltaban Marta, Noa, Bilal y El chico; el retrato de Tizón no se leía como perro; nombres incrustados en los retratos; archivos huérfanos; unos 18,5 MB de capturas antiguas en el PR.
+
+No cambiaba la simulación, los datos canónicos ni el guardado.
+
+Parche propuesto, verificado en una copia y no aplicado (el código es de la capa visual):
+- `art-images.js`: una imagen solo cuenta como lista si se decodifica y pinta píxeles;
+- vuelta al dibujo del motor en `climb`, `lie`, `live` y con infección;
+- `width="400"` en las figuras.
+
+Con el parche: 16/16. El informe completo y el parche los tiene Gerardo.
 
 ### 2026-12-14 · Claude · Hecho
 Creado este documento (rama `claude/coordinacion`, PR pendiente de aprobación).
