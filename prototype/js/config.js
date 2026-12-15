@@ -220,7 +220,7 @@ BK.THREAT = { start: 1, perDay: 0.15, firstDay: 3, nightChance: 0.05 };
 BK.START = {
   time: 8 * 60, // día 1, 08:00
   res: { food: 80, water: 60, mat: 180, med: 6, ammo: 40 },
-  people: ['tomasz', 'lucia', 'mateo', 'ramiro', 'yusuf'],
+  people: ['tomasz', 'lucia', 'mateo', 'ramiro', 'yusuf', 'irene'], // Irene, fundadora desde el inicio (decisión de Gerardo, 15/12/2026)
   jobs: { tomasz: 'generador', lucia: 'mando' },
   // [tipo, nivel, columna]
   rooms: [['entrada', 0, 1], ['escalera', 1, 1], ['mando', 0, 2], ['dorm_prov', 0, 5], ['generador', 0, 7]],

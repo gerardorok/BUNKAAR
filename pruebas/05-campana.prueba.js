@@ -1,5 +1,6 @@
-// Campaña, bloque 0, jugado con la interfaz táctil en móvil: las 5 misiones, la construcción del
-// pozo, la expedición a la gasolinera, la llegada de Irene y la decisión, que se conserva al recargar.
+// Campaña, bloque 0, jugado con la interfaz táctil en móvil: las 4 misiones, la construcción del
+// pozo y la expedición a la gasolinera. Irene es fundadora desde el inicio (decisión de Gerardo,
+// 15/12/2026): está en el refugio desde el primer momento, no llega por la puerta, y sigue al recargar.
 const { prueba, MOVIL } = require('./lib');
 module.exports = prueba('campaña', async ({ p, ev, ok, nota, paso }) => {
   const nav = async (k) => { const sel = '#bar [data-p="' + k + '"]'; if (!(await p.isVisible(sel))) await p.tap('#navT'); await p.tap(sel); };
@@ -9,6 +10,7 @@ module.exports = prueba('campaña', async ({ p, ev, ok, nota, paso }) => {
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], i) => ({ x, y, id: i })) });
   const drag = async (x0, y0, x1, y1) => { await touch('touchStart', [[x0, y0]]); for (let i = 1; i <= 8; i++) { await touch('touchMove', [[x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8]]); await p.waitForTimeout(16); } await touch('touchEnd', []); };
   await p.waitForTimeout(1200);
+  ok(await ev(() => !!BK.person('irene') && BK.person('irene').founder), 'Irene está en el refugio desde el inicio, como fundadora');
   await p.tap('#bsOk');
   paso('misión 1'); // m1: mirar el refugio y los recursos
   for (let i = 0; i < 4; i++) { await drag(600, 200, 450, 160); await drag(450, 160, 600, 220); }
@@ -39,21 +41,15 @@ module.exports = prueba('campaña', async ({ p, ev, ok, nota, paso }) => {
   await p.tap('.mrow.available[data-id="gasolinera"]'); await p.waitForTimeout(400);
   await p.tap('#win .pick[data-id="ramiro"]'); await p.tap('#win .pick[data-id="mateo"]'); await p.tap('#go'); await p.waitForTimeout(200);
   await run(205); ok((await ms()).b0m4 === 'done', 'misión 4 completada (expedición)');
-  paso('misión 5'); // m5: llegada de Irene y decisión
-  // otros avisos (por ejemplo, una mordida durante la expedición, que depende del azar) se cierran
-  // hasta que aparezca la ventana de la llegada
-  for (let i = 0; i < 12 && !(await p.$('#win .opt [data-a="accept"]')); i++) { await ev(() => BK.UI.closeModal()); await p.waitForTimeout(250); }
-  const lleg = await ev(() => BK.arrival() && BK.arrival().id);
-  ok(lleg === 'irene', 'llega Irene (' + lleg + ')');
-  nota('ventana: ' + await ev(() => (document.querySelector('#win h2') || {}).textContent + ' | botones: ' + [...document.querySelectorAll('#win [data-a]')].map((b) => b.dataset.a).join(',')));
-  const inv = await p.$('#win .opt [data-a="investigate"]'); if (inv) { await inv.tap(); await p.waitForTimeout(200); }
-  await p.tap('#win .opt [data-a="accept"]'); await p.waitForTimeout(300); await run(5);
-  const fin = await ev(() => ({ m: BK.S.story.missions.b0m5 && BK.S.story.missions.b0m5.state, b0: BK.S.story.blocks.b0 && BK.S.story.blocks.b0.state, d: BK.S.story.decisions.llegada_irene }));
-  ok(fin.m === 'done', 'misión 5 completada'); ok(fin.b0 === 'done', 'el bloque 0 queda terminado');
-  ok(fin.d && fin.d.choice === 'accept', 'la decisión de aceptar a Irene queda registrada');
+  paso('fin del bloque'); // sin misión 5: el bloque termina con la expedición
+  await run(5);
+  const fin = await ev(() => ({ b0: BK.S.story.blocks.b0 && BK.S.story.blocks.b0.state, m5: !!BK.S.story.missions.b0m5, lleg: BK.arrival() && BK.arrival().id, irene: !!BK.person('irene') }));
+  ok(fin.b0 === 'done', 'el bloque 0 queda terminado tras la misión 4 (' + fin.b0 + ')');
+  ok(!fin.m5 && fin.lleg !== 'irene', 'no hay misión ni llegada de Irene por la puerta');
+  ok(fin.irene, 'Irene sigue en el refugio al terminar el bloque');
   paso('recarga'); // persistencia
   await ev(() => BK.save(true)); const antes = await ev(() => JSON.stringify(BK.S.story.decisions));
   await p.reload(); await p.waitForTimeout(2000);
-  ok(antes === await ev(() => JSON.stringify(BK.S.story.decisions)), 'las decisiones se conservan al recargar');
+  ok(antes === await ev(() => JSON.stringify(BK.S.story.decisions)), 'el registro de decisiones se conserva al recargar');
   ok(await ev(() => !!BK.person('irene')), 'Irene sigue en el refugio al recargar');
 }, { dispositivo: MOVIL, guia: true });

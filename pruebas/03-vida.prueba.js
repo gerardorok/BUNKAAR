@@ -10,7 +10,8 @@ module.exports = prueba('vida', async ({ ev, ok, nota }) => {
     const d0 = BK.day(), pop0 = BK.S.people.length;
     for (let i = 0; i < 4 * 1440 / 1.2; i++) {
       BK.step(0.1); BK.lifeFrame(0.1);
-      if (i % 100 === 0) { BK.S.res.food = Math.max(BK.S.res.food, 80); BK.S.res.water = Math.max(BK.S.res.water, 80); for (let k = 0; k < 3; k++) BK.UI.closeModal(); }
+      // una llegada a la puerta baja la velocidad a ×1 (comportamiento del juego): la prueba la devuelve a ×3
+      if (i % 100 === 0) { BK.S.res.food = Math.max(BK.S.res.food, 80); BK.S.res.water = Math.max(BK.S.res.water, 80); for (let k = 0; k < 3; k++) BK.UI.closeModal(); if (BK.S.speed !== 2) BK.setSpeed(2); }
       if (i % 25 === 0) for (const q of BK.S.people) {
         acts.add(q._act ? q._act.k : 'none'); const lp = BK.lifePose(q); if (lp && lp.pose) poses.add(lp.pose);
         for (const [k, v] of Object.entries(q.needs)) if (!(v >= -0.01 && v <= 100.01)) fueraRango.push(q.id + '.' + k + '=' + v);
