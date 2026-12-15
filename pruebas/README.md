@@ -4,7 +4,7 @@ Batería automática con comprobaciones reales: cada prueba juega o fuerza una s
 y verifica el resultado. Si algo no cumple, la prueba falla y dice qué comprobación no se cumplió.
 Cualquier error de JavaScript en la página también la hace fallar.
 
-**16 pruebas, 144 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
+**17 pruebas, 154 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
 
 ## Requisitos
 - Node 18 o superior.
@@ -17,7 +17,7 @@ Cualquier error de JavaScript en la página también la hace fallar.
 
 ## Uso
 ```
-node pruebas/ejecutar.js                  # las 16 pruebas (unos 80 s)
+node pruebas/ejecutar.js                  # las 17 pruebas (unos 85 s)
 node pruebas/ejecutar.js render interfaz  # solo las que contienen esos textos en el nombre
 BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra copia del juego
 ```
@@ -31,8 +31,8 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 | 01-arranque | Carga en PC y móvil, fundadores, 28 personajes, interfaces compartidas presentes | Común |
 | 02-render | Los 28 personajes: retrato con 7 ánimos, miniatura, muerto, figura en 9 poses (normal y escena en directo) y zombis; sin errores ni lienzos vacíos | ChatGPT |
 | 03-vida | 4 días de vida diaria: nadie muere, las necesidades se mantienen en rango, hay actividades, conversaciones y relaciones | Claude |
-| 04-guardado | Subir de nivel, guardar, recargar y recuperar el estado; los campos `_` no se guardan; partida nueva | Claude |
-| 05-campana | Bloque 0 completo con la interfaz táctil en móvil, hasta la llegada de Irene y la persistencia de la decisión | Común |
+| 04-guardado | Subir de nivel, guardar, recargar y recuperar el estado; los campos `_` no se guardan; partida nueva; partidas antiguas sin Irene (entra al cargar, salvo si se la rechazó) | Claude |
+| 05-campana | Bloque 0 completo (4 misiones) con la interfaz táctil en móvil; Irene fundadora desde el inicio y presente tras recargar | Común |
 | 06-infeccion | Mordida, evento, carga viral, etapas, conversión y errante | Claude |
 | 07-expediciones | Envío con equipo, regreso, tren con combustible, fabricación | Claude |
 | 08-directo | 36 escenas en directo jugadas por un bot y el flujo real con teclado | Común |
@@ -44,6 +44,7 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 | 14-decoracion | Coste, máximo por sala, moral y persistencia | Común (dibujo de ChatGPT, efecto de Claude) |
 | 15-interfaz | PC y móvil: todos los paneles, fichas de habitantes y salas, archivo, expedición, comunidad y menú | ChatGPT |
 | 16-figuras | Cada personaje se ve de cuerpo entero de pie (no solo su sombra), no sale encogido y pisa el suelo. Detecta imágenes que «cargan» pero no se dibujan y figuras desalineadas | Común (dibujo de ChatGPT, comprobación de Claude) |
+| 17-retratos | Retratos ilustrados aprobados: precarga, se ven, no cambian de estilo al parpadear ni con el ánimo, muerto y miniatura, y una imagen dañada o que no es imagen vuelve al retrato del motor | Claude (integración del arte) |
 
 ## Cuándo ejecutarlas
 - **Antes de cada PR a `main`:** la batería completa debe pasar.
@@ -63,7 +64,7 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 3. Mantiene la batería y ajusta las pruebas cuando cambia una regla aprobada, explicándolo en el PR.
 
 **Los dos:**
-- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 16 pruebas correctas») y el entorno donde se ejecutó.
+- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 17 pruebas correctas») y el entorno donde se ejecutó.
 - Ninguna prueba se desactiva, se salta ni se debilita para que un cambio pase.
 - Si una prueba falla por azar del juego, se corrige la prueba para que compruebe la regla, no un resultado fijo, y se explica el motivo.
 

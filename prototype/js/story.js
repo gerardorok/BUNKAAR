@@ -37,9 +37,17 @@ function initStory() {
   for (const p of s.people) personJoined(p, true);
   checkKnowledge(true);
 }
-BK.on('new-game', () => { initStory(); chron('story', 'Día 1. Tomasz enciende la luz de un búnker abandonado. Cinco personas y muy poco más.'); });
+BK.on('new-game', () => { initStory(); chron('story', 'Día 1. Tomasz enciende la luz de un búnker abandonado. Seis personas y muy poco más.'); });
 BK.on('load', () => {
   if (!S().story) initStory();
+  // 15/12/2026: Irene es fundadora. En partidas guardadas antes del cambio entra al cargar, salvo que
+  // el jugador la rechazara en la antigua misión 5 o haya muerto (se respeta lo que ya pasó).
+  const di = S().story.decisions.llegada_irene;
+  if (!BK.person('irene') && !S().fallen.some((f) => f.id === 'irene') && !(di && di.choice === 'reject')) {
+    const ar = S().story.events.arrival; if (ar && ar.id === 'irene') S().story.events.arrival = null;
+    S().story.events.queue = S().story.events.queue.filter((id) => id !== 'irene');
+    BK.addPerson('irene');
+  }
   for (const id of [...S().story.events.queue]) if (id.startsWith('quiere_irse:')) defineLeave(id.split(':')[1]);
   // los acontecimientos de infección y del mundo se vuelven a definir en sus propios módulos al cargar
   S().story.events.queue = S().story.events.queue.filter((id) => BK.STORY_EVENTS[id] || /^(infeccion|crisis|mundo):/.test(id));

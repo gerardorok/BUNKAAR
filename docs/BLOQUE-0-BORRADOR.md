@@ -3,15 +3,17 @@
 **Estado:** borrador. Está implementado y se puede jugar, pero espera la aprobación del director creativo.
 **Archivo:** `prototype/js/content/bloque0.js`
 
-Para no adelantar decisiones narrativas, este bloque solo usa hechos que ya estaban en el diseño: los cinco fundadores, que Tomasz encontró el búnker y encendió la luz, la gasolinera de la Ruta 32 y la llegada de Irene. Sus cuatro primeras misiones son el tutorial: enseñan el juego con acciones reales y se pueden omitir.
+Para no adelantar decisiones narrativas, este bloque solo usa hechos que ya estaban en el diseño: los fundadores, que Tomasz encontró el búnker y encendió la luz, y la gasolinera de la Ruta 32.
+
+> **Cambio del 15/12/2026 (decisión de Gerardo):** Irene es fundadora y está en el refugio desde el inicio. Se retira la misión 5, «Una mujer en la puerta», y con ella la decisión `llegada_irene`. Su llegada (acontecimiento `irene` en `acontecimientos.js`) se conserva en el archivo, sin uso, por si se quiere recuperar. Sus cuatro primeras misiones son el tutorial: enseñan el juego con acciones reales y se pueden omitir.
 
 | | |
 |---|---|
-| **Contexto** | Tres años después del colapso, Tomasz encontró el búnker buscando gasóleo y encendió la luz. Con él bajaron Lucía, Mateo, Ramiro y Yusuf. Tienen un generador, unas literas y agua para muy pocos días. |
-| **Objetivo general** | Sobrevivir a los primeros días: asegurar el agua, organizar el trabajo, salir a por suministros y decidir quién puede entrar. |
+| **Contexto** | Tres años después del colapso, Tomasz encontró el búnker buscando gasóleo y encendió la luz. Con él bajaron Lucía, Mateo, Ramiro, Yusuf e Irene. Tienen un generador, unas literas y agua para muy pocos días. |
+| **Objetivo general** | Sobrevivir a los primeros días: asegurar el agua, organizar el trabajo, y salir a por suministros. |
 | **Personajes** | Tomasz, Lucía, Mateo, Ramiro, Yusuf, Irene |
 | **Desbloqueo** | Al empezar la partida |
-| **Completar** | Las cinco misiones terminadas (u omitidas, en el caso de las del tutorial) |
+| **Completar** | Las cuatro misiones terminadas (u omitidas, en el caso de las del tutorial) |
 
 ## Misiones
 
@@ -21,9 +23,8 @@ Para no adelantar decisiones narrativas, este bloque solo usa hechos que ya esta
 | 2 | Agua antes que nada *(tutorial)* | Construcción, tiempo, asignación | Construir un Pozo donde se quiera · acelerar el tiempo · asignar a alguien al pozo | Producción de agua (el pozo construido) |
 | 3 | Quién hace qué *(tutorial)* | Fichas de personajes, mejoras, puestos | Abrir una historia · mejorar una sala · que ningún adulto quede sin puesto (obliga a construir otro lugar de trabajo) | Refugio organizado; un Taller suma una cuadrilla de obra |
 | 4 | La gasolinera *(tutorial)* | Expediciones | Enviar la expedición a la Gasolinera Ruta 32 · esperar su regreso | Botín, gasolinera en el mapa, abre «Rebuscar en Alcarria Vieja» |
-| 5 | Una mujer en la puerta | Llegadas y decisiones | Decidir qué hacer con Irene (aceptar, investigar, cuarentena o rechazar) | Decisión registrada como `llegada_irene`. Si se acepta, Irene entra. Si se rechaza, se pierde moral y la confianza de quien le tenga aprecio. Si no se decide a tiempo, se pierde. |
 
-Al completar el bloque, la crónica registra: «La decisión sobre Irene queda registrada y la consultarán los bloques futuros». El **Bloque 1 no existe**: la pestaña Campaña lo muestra como «Pendiente de diseño».
+Al completar el bloque, la crónica registra «Bloque completado: «Prólogo · La luz del búnker»». Las partidas guardadas antes del cambio incorporan a Irene al cargarse, salvo que el jugador la hubiera rechazado o muerto. El **Bloque 1 no existe**: la pestaña Campaña lo muestra como «Pendiente de diseño».
 
 ## Contenido heredado de v0.1, convertido al sistema nuevo (también BORRADOR)
 
