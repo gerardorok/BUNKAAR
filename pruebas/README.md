@@ -4,7 +4,7 @@ Batería automática con comprobaciones reales: cada prueba juega o fuerza una s
 y verifica el resultado. Si algo no cumple, la prueba falla y dice qué comprobación no se cumplió.
 Cualquier error de JavaScript en la página también la hace fallar.
 
-**17 pruebas, 154 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
+**18 pruebas, 166 comprobaciones.** Se ejecutan con `node pruebas/ejecutar.js`.
 
 ## Requisitos
 - Node 18 o superior.
@@ -17,7 +17,7 @@ Cualquier error de JavaScript en la página también la hace fallar.
 
 ## Uso
 ```
-node pruebas/ejecutar.js                  # las 17 pruebas (unos 85 s)
+node pruebas/ejecutar.js                  # las 18 pruebas (unos 90 s)
 node pruebas/ejecutar.js render interfaz  # solo las que contienen esos textos en el nombre
 BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra copia del juego
 ```
@@ -45,6 +45,7 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 | 15-interfaz | PC y móvil: todos los paneles, fichas de habitantes y salas, archivo, expedición, comunidad y menú | ChatGPT |
 | 16-figuras | Cada personaje se ve de cuerpo entero de pie (no solo su sombra), no sale encogido y pisa el suelo. Detecta imágenes que «cargan» pero no se dibujan y figuras desalineadas | Común (dibujo de ChatGPT, comprobación de Claude) |
 | 17-retratos | Retratos ilustrados aprobados: precarga, se ven, no cambian de estilo al parpadear ni con el ánimo, muerto y miniatura, y una imagen dañada o que no es imagen vuelve al retrato del motor | Claude (integración del arte) |
+| 18-marioneta | Marioneta ilustrada de Irene: precarga, sustituye al dibujo por código solo en las poses de perfil, sentada/tumbada/trepando siguen igual, los demás no cambian, se voltea, responde al ánimo, no crea lienzos por fotograma, y piezas ausentes, dañadas o un fallo al dibujar vuelven al dibujo por código | Claude (integración del arte) |
 
 ## Cuándo ejecutarlas
 - **Antes de cada PR a `main`:** la batería completa debe pasar.
@@ -64,7 +65,7 @@ BK_DIR=/ruta/a/otra/copia/prototype node pruebas/ejecutar.js   # probar otra cop
 3. Mantiene la batería y ajusta las pruebas cuando cambia una regla aprobada, explicándolo en el PR.
 
 **Los dos:**
-- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 17 pruebas correctas») y el entorno donde se ejecutó.
+- La descripción de cada PR incluye el resultado de la batería (la última línea, «N de 18 pruebas correctas») y el entorno donde se ejecutó.
 - Ninguna prueba se desactiva, se salta ni se debilita para que un cambio pase.
 - Si una prueba falla por azar del juego, se corrige la prueba para que compruebe la regla, no un resultado fijo, y se explica el motivo.
 

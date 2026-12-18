@@ -220,9 +220,18 @@ function prop(c, kind, hand, ang) {
   c.restore();
 }
 
+/* utilería que se sostiene con las dos manos (también la usa la marioneta de art-sprites.js) */
+function heldProps(c, P, an, armsF) {
+  if (P.prop === 'crate') { const cx2 = (an.hd[0] + armsF.hd[0]) / 2 + 1, cy2 = (an.hd[1] + armsF.hd[1]) / 2; c.beginPath(); c.rect(cx2 - 4.5, cy2 - 4, 9, 7); c.fillStyle = '#7a5a36'; c.fill(); c.lineWidth = LW; c.strokeStyle = INK; c.stroke(); line(c, [[cx2 - 4.5, cy2 - 0.5], [cx2 + 4.5, cy2 - 0.5]], 0.4, A(INK, 0.6)); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(cx2 - 4.5, cy2 - 4, 3, 7); }
+  if (P.prop === 'book') { const cx2 = (an.hd[0] + armsF.hd[0]) / 2, cy2 = (an.hd[1] + armsF.hd[1]) / 2 - 1; c.save(); c.translate(cx2, cy2); c.rotate(-0.5); c.fillStyle = '#e8e0cc'; c.fillRect(-3, -2.2, 6, 4); c.fillStyle = '#6a2a24'; c.fillRect(-3.4, 1.6, 6.8, 0.8); c.lineWidth = LW * 0.7; c.strokeStyle = INK; c.strokeRect(-3, -2.2, 6, 4); c.restore(); }
+  if (P.prop === 'rifle') { const a = an.hd, b = armsF.hd; const dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1; c.save(); c.translate(b[0], b[1]); c.rotate(Math.atan2(dy, dx)); c.fillStyle = '#26241f'; c.fillRect(-6, -0.9, d + 12, 1.8); c.fillStyle = '#4a3622'; c.fillRect(-7, -1.3, 5, 2.6); c.lineWidth = LW * 0.8; c.strokeStyle = INK; c.strokeRect(-7, -1.3, d + 13, 2.6); c.restore(); }
+}
+
 /* ---------- figura ---------- */
 function drawLive(c, x, y, L, o) {
   L = L || {};
+  // Marioneta ilustrada (art-sprites.js): solo si el personaje tiene piezas cargadas y la pose está cubierta.
+  if (BK.spriteRigFor && BK.spriteRigFor(L, o)) { try { BK.drawSpriteRig(c, x, y, L, o); return; } catch (e) { BK.spriteRigFail && BK.spriteRigFail(o.id, e); } }
   const s = o.s || 1, dir = o.dir || 1, ph = o.ph || 0, pz = o.pose || 'stand';
   const G = BK.garbOf ? BK.garbOf(o.id, L) : { marks: [] };
   const acc = L.acc || [], mk = G.marks, top = G.top || 'tee';
@@ -406,9 +415,7 @@ function drawLive(c, x, y, L, o) {
     c.restore();
     head(false);
     const an = arm(0);
-    if (P.prop === 'crate') { const cx2 = (an.hd[0] + armsF.hd[0]) / 2 + 1, cy2 = (an.hd[1] + armsF.hd[1]) / 2; c.beginPath(); c.rect(cx2 - 4.5, cy2 - 4, 9, 7); c.fillStyle = '#7a5a36'; c.fill(); c.lineWidth = LW; c.strokeStyle = INK; c.stroke(); line(c, [[cx2 - 4.5, cy2 - 0.5], [cx2 + 4.5, cy2 - 0.5]], 0.4, A(INK, 0.6)); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(cx2 - 4.5, cy2 - 4, 3, 7); }
-    if (P.prop === 'book') { const cx2 = (an.hd[0] + armsF.hd[0]) / 2, cy2 = (an.hd[1] + armsF.hd[1]) / 2 - 1; c.save(); c.translate(cx2, cy2); c.rotate(-0.5); c.fillStyle = '#e8e0cc'; c.fillRect(-3, -2.2, 6, 4); c.fillStyle = '#6a2a24'; c.fillRect(-3.4, 1.6, 6.8, 0.8); c.lineWidth = LW * 0.7; c.strokeStyle = INK; c.strokeRect(-3, -2.2, 6, 4); c.restore(); }
-    if (P.prop === 'rifle') { const a = an.hd, b = armsF.hd; const dx = a[0] - b[0], dy = a[1] - b[1], d = Math.hypot(dx, dy) || 1; c.save(); c.translate(b[0], b[1]); c.rotate(Math.atan2(dy, dx)); c.fillStyle = '#26241f'; c.fillRect(-6, -0.9, d + 12, 1.8); c.fillStyle = '#4a3622'; c.fillRect(-7, -1.3, 5, 2.6); c.lineWidth = LW * 0.8; c.strokeStyle = INK; c.strokeRect(-7, -1.3, d + 13, 2.6); c.restore(); }
+    heldProps(c, P, an, armsF);
   });
   c.restore();
 };
@@ -437,6 +444,8 @@ BK.drawPerson = function (c, x, y, L, o = {}) {
   const e = frameOf(L, o, b), s = o.s || 1, dir = o.limp ? 1 : (o.dir || 1);
   c.save(); c.translate(x, y); c.scale(s * dir / b, s / b); c.drawImage(e.cv, BOX[0] * b, BOX[1] * b); c.restore();
 };
+/* piezas internas que reutiliza la marioneta ilustrada (art-sprites.js) para no duplicar poses ni IK */
+BK.FIG = { bodyOf, pose, ik, fk, prop, heldProps, ellP, LW, INK, flush() { frames.clear(); framePx = 0; } };
 /* v0.8: variantes (config.js BK.VARIANTS). Cada una con su silueta, color y forma de moverse. */
 const ZV = { errante: 0, corredor: 1, ahogado: 2, bilis: 3, susurrante: 4 };
 BK.drawZombie = function (c, x, y, dir, ph, k, v = 'errante', s = 0.9) {
