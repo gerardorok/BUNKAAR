@@ -1,0 +1,20 @@
+{
+  "name": "hegemonia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Estrategia geopolítica por turnos simultáneos en América Latina",
+  "type": "module",
+  "scripts": {
+    "test": "node --test pruebas/",
+    "simular": "node herramientas/simular.mjs",
+    "mapa": "node herramientas/construir-mapa.mjs",
+    "construir": "node herramientas/construir.mjs"
+  },
+  "devDependencies": {
+    "d3-geo": "^3.1.1",
+    "esbuild": "^0.25.0",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3"
+  }
+}
