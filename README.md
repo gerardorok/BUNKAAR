@@ -7,8 +7,6 @@ Vista lateral 2D de un búnker subterráneo donde cada superviviente tiene un pa
 
 ![Refugio del prototipo v0.5 en el móvil](screenshots/v05-movil.png)
 
-> En este repositorio vive también **[HEGEMONÍA](hegemonia/)**, un juego de estrategia geopolítica independiente de BUNKAAR.
-
 ## Contenido
 
 | Ruta | Qué es |
