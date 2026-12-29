@@ -5,7 +5,7 @@
   "description": "Estrategia geopolítica por turnos simultáneos en América Latina",
   "type": "module",
   "scripts": {
-    "test": "node --test pruebas/",
+    "test": "node --test \"pruebas/*.test.mjs\"",
     "simular": "node herramientas/simular.mjs",
     "mapa": "node herramientas/construir-mapa.mjs",
     "construir": "node herramientas/construir.mjs"
