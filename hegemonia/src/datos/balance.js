@@ -1,7 +1,7 @@
 /* Todas las cifras de equilibrio del juego. Ninguna regla lleva números escondidos en otro sitio. */
 export const B = {
   turns: 20,                 // turnos por partida
-  seconds: 40,               // segundos por turno
+  seconds: 90,               // segundos por turno
   startFactor: { escasos: 0.6, normales: 1, abundantes: 1.6 },
 
   /* ── Inversión ── coste = (base + step·nivel) · escala del país · factor del área */
@@ -47,6 +47,10 @@ export const B = {
   attackerRetreat: [0.25, 0.35],             // supervivientes de un ataque fallido: a + b·(ataque/defensa)
   defenderLoss: 0.5,                         // bajas del defensor que resiste: a·(ataque/defensa)²
   defenderRetreat: 0.45,                     // parte de los vencidos que logra replegarse
+  /* Porcentaje de éxito de un ataque. No interviene en el combate, que no tiene azar: mide cuántas veces reacciona a tiempo el rival.
+     Riesgo de que lleguen los refuerzos justos = first|other · (1 − (faltan − 1) / alcance)^curve, según se esté ya en guerra o no y según
+     sea o no su frontera más presionada. Medido con «npm run calibrar» sobre miles de ataques en partidas de IA. */
+  odds: { war: { first: 0.74, other: 0.37 }, peace: { first: 0.14, other: 0.05 }, curve: 4, luck: 0.07, fade: 0.18, min: 0.01, max: 0.98 },
 
   /* ── Territorio ── */
   garrison: { base: 1, perEco: 0.34 },

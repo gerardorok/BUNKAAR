@@ -34,6 +34,13 @@ export const OBJECTIVE = {
   lider_ingresos: { name: 'Primera economía' }, lider_ejercito: { name: 'Primer ejército' }, lider_tecnologia: { name: 'Primera en tecnología' }, lider_influencia: { name: 'Primera en influencia' },
   perdidas: { name: 'Territorio nacional perdido' }
 };
+/* Cómo se le quita cada fuente de puntos a quien está por ganar */
+export const STOP = {
+  crecimiento: 'Ocúpale provincias ricas o corta tu comercio con él.', vanguardia: 'Sube tu tecnología: puntúa su ventaja sobre la media.',
+  expansion: 'Recupera o libera lo que conquistó.', llaves: 'Quítale una de las llaves del mapa.', influencia: 'Baja si pierde tratados o reputación.',
+  coalicion: 'Declárale la guerra: el aliado que no acuda, deja de serlo.', lider_ingresos: 'Gana más que él, o hazle ganar menos.',
+  lider_ejercito: 'Ten más divisiones, o destrúyele las suyas.', lider_tecnologia: 'Iguálalo: con empate, nadie puntúa.', lider_influencia: 'Supera su influencia con tratados y diplomacia.'
+};
 export const ENDING = {
   hegemonia: 'Alcanzó la meta de hegemonía y la sostuvo.', dominacion: 'Controla el 40 % de la riqueza del continente.',
   tiempo: 'Terminó la partida con más puntos de hegemonía.', ultimo: 'No queda nadie más en pie.', derrota: 'Tu país se quedó sin territorio.'
@@ -77,8 +84,8 @@ export function headline(e, me) {
     case 'ayuda': return { title: `${N(a)} envía ayuda a ${N(b)}`, body: `${e.n} de dinero y un cargamento de buena voluntad.` };
     case 'desercion': return { title: `Desertan ${e.n} divisiones de ${N(a)}`, body: 'No había con qué pagarles. El patriotismo tampoco acepta vales.' };
     case 'inversion': return { title: `${AREA[e.area].name} sube al nivel ${e.level}`, body: AREA[e.area].joke };
-    case 'aspirante': return { title: `${N(a)} roza la hegemonía`, body: `Tiene ${e.ph} puntos. Si los sostiene ${B.hold} turnos más, gana la partida.` };
-    case 'aspirante_cae': return { title: `${N(a)} pierde el paso`, body: 'Bajó de la meta. El continente respira y vuelve a conspirar.' };
+    case 'aspirante': return { title: a === me ? `Llegaste a la meta con ${e.ph} puntos` : `${N(a)} llega a la meta con ${e.ph} puntos`, body: a === me ? `Si los mantienes ${B.hold} turnos, ganas la partida. El continente acaba de aprenderse tu nombre.` : `Si los mantiene ${B.hold} turnos, gana la partida. Las embajadas no duermen.` };
+    case 'aspirante_cae': return { title: a === me ? 'Bajaste de la meta' : `${N(a)} baja de la meta`, body: a === me ? 'La cuenta vuelve a empezar cuando la alcances otra vez.' : 'Su cuenta atrás se detiene. El continente respira y vuelve a conspirar.' };
     case 'final': return { title: `${N(a)} gana la partida`, body: ENDING[e.how] };
     default: return { title: e.kind, body: '' };
   }
@@ -87,6 +94,6 @@ export function headline(e, me) {
 export const TIPS = [
   { title: 'Primer paso: reparte el presupuesto', body: 'Abre Gobierno e invierte en un área. No alcanza para todas: ahí empieza la estrategia.', go: 'gobierno' },
   { title: 'Nadie gobierna solo', body: 'Toca un país vecino, abre la pestaña País y propón comercio o un pacto. Las alianzas duraderas dan puntos.', go: 'mundo' },
-  { title: '¿Guerra? Primero la cuenta', body: 'Toca una provincia extranjera junto a tu frontera. El pronóstico es exacto si el rival no mueve nada, y no hay dados.', go: 'provincia' },
+  { title: '¿Guerra? Primero la cuenta', body: 'Toca una provincia extranjera junto a tu frontera. Verás tu porcentaje de éxito y qué tendría que hacer el rival para arruinarlo.', go: 'provincia' },
   { title: 'Elige dos o tres objetivos', body: 'Nadie llega a la meta haciendo de todo. En Mundo ves qué puntúa y cuánto te falta para el siguiente nivel.', go: 'mundo' }
 ];

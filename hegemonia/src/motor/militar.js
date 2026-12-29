@@ -2,9 +2,10 @@
 import { B } from '../datos/balance.js';
 import { PROVINCES } from '../datos/provincias.js';
 import {
-  NEIGHBORS, CAPITAL, link, controller, atWar, allied, allies, holdsCapital, reach, emit, legalStatus, round1
+  NEIGHBORS, CAPITAL, link, controller, controlled, atWar, allied, allies, holdsCapital, reach, emit, legalStatus, round1
 } from './estado.js';
 import { conquer } from './territorio.js';
+import { moveRange } from './ordenes.js';
 
 const E = B.effects;
 export const quality = (s, c) => {
@@ -63,6 +64,27 @@ export function forecast(s, c, target, parts, { surprise = null } = {}) {
   const sur = surprise ?? !atWar(s, c, foe);
   const a = attackPower(s, c, target, parts), d = defensePower(s, target, { surprise: sur, against: c });
   return { attack: a, defense: d, surprise: sur, ratio: d.power ? a.power / d.power : 99, ...outcome(a.power, d.power, a.troops, d.troops) };
+}
+
+/* Porcentaje de éxito: el combate es exacto, pero los refuerzos del rival llegan antes y no se ven venir.
+   need = divisiones de más (o de menos, si es negativo) con las que cambiaría el resultado; max = las que el rival tiene a su alcance. */
+export function odds(s, c, target, parts) {
+  const f = forecast(s, c, target, parts), foe = controller(s, target), O = B.odds, n0 = s.provinces[target].troops;
+  const holds = n => f.attack.power <= defensePower(s, target, { surprise: f.surprise, against: c, troops: n }).power;
+  let max = 0;
+  for (const p of Object.keys(reach(s, foe, target, moveRange(s, foe)))) if (p !== target) max += s.provinces[p].troops;
+  /* Quien defiende refuerza antes la provincia con más tropas tuyas enfrente */
+  const press = p => NEIGHBORS[p].reduce((t, x) => t + (controller(s, x.id) === c ? s.provinces[x.id].troops : 0), 0) - s.provinces[p].troops;
+  const own = press(target), first = !controlled(s, foe).some(p => p !== target && NEIGHBORS[p].some(x => controller(s, x.id) === c) && press(p) > own);
+  let need = 0, p;
+  if (f.win) {
+    do need++; while (need <= max && !holds(n0 + need));
+    p = need > max ? O.max : 1 - O[f.surprise ? 'peace' : 'war'][first ? 'first' : 'other'] * (1 - (need - 1) / max) ** O.curve;
+  } else {
+    do need--; while (n0 + need >= 0 && holds(n0 + need));
+    p = n0 + need < 0 ? 0 : O.luck * Math.exp(O.fade * (need + 1));
+  }
+  return { ...f, foe, need, max, first, hopeless: n0 + need < 0, odds: Math.max(O.min, Math.min(O.max, p)) };
 }
 
 /* Reparte supervivientes entre las provincias de salida */

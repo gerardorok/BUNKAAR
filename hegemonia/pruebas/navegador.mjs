@@ -37,8 +37,9 @@ async function gate() {
   const grab = () => state(p, (H, t) => { const { M, u } = H, a = M.economyReport(u.s, u.me), b = M.economyReport(u.s, t.foe); return { inc: a.gross, occ: a.occupation, army: a.troops, foeInc: b.gross, foeArmy: b.troops, rep: u.s.countries[u.me].reputation, lost: M.territory(u.s, t.foe, M.HOME[t.foe], M.km2).lostPct, occupied: M.territory(u.s, u.me, M.HOME[u.me], M.km2).occupiedPct, war: M.atWar(u.s, u.me, t.foe), trust: M.rel(u.s, u.me, t.foe).trust }; }, target);
   const before = await grab();
   await tapProvince(p, target.id); const colorBefore = await pixel(p, target.id); await shot(p, 'g3-ataque');
-  assert.match(await p.innerText('.fc h4'), /^Victoria/);
-  const go = p.locator('[data-act=commit][data-kind=atacar]'); await go.click(); await go.click();   // 2 y 3: guerra y ataque concreto, con confirmación
+  const said = await state(p, (H, id) => { const { M, u } = H, parts = Object.entries(u.draft.parts).filter(([, n]) => n > 0).map(([from, n]) => ({ from, n })); return Math.round(100 * M.odds(u.s, u.me, id, parts).odds) + ' %'; }, target.id);
+  assert.equal(await p.innerText('.fc .pct b'), said, 'el porcentaje es el del motor'); assert.ok(parseInt(said) >= 70); assert.match(await p.innerText('.fc h4'), /victoria/);
+  const go = p.locator('[data-act=commit][data-kind=atacar]'); await go.click(); assert.ok((await go.innerText()).includes(said), 'la confirmación repite el porcentaje'); await go.click();   // 2 y 3: guerra y ataque concreto, con confirmación
   const orders = await state(p, H => H.u.orders.map(o => o.t)); assert.ok(orders.includes('guerra') && orders.includes('atacar'), orders.join());
   await shot(p, 'g3-orden'); await p.click('#terminar');                                             // 4. resolver
   await p.waitForTimeout(650); await shot(p, 'g4-combate'); await p.waitForTimeout(2600);
@@ -75,6 +76,7 @@ async function match(name, w, h, mobile, country, o) {
   const p = await open(w, h, mobile); await start(p, country, { turns: 12, ...o }); let clicks = 0;
   const tap = async (sel, i = 0) => { const l = p.locator(sel).nth(i); if (await l.count() && await l.isVisible() && await l.isEnabled()) { await l.click({ timeout: 3000 }); clicks++; return true; } return false; };
   while (!(await state(p, H => !!H.u.s.over))) {
+    if (await state(p, H => H.timer.hold)) { await p.waitForSelector('#alerta:not([hidden])'); await shot(p, name + '-alerta'); while (await tap('[data-act=alertok]')); assert.equal(await state(p, H => H.timer.hold), false); }
     const turn = await state(p, H => H.u.s.turn);
     if (mobile) { if (await p.innerText('#n-avisos')) { await tap('#ticker'); await shot(p, name + '-avisos'); await tap('#avisos .yes'); if (await p.evaluate(() => document.body.classList.contains('leyendo'))) await tap('.ah .x'); } } else await tap('#avisos .yes');
     if (!(await p.evaluate(() => document.body.classList.contains('abierto') && document.querySelector('[data-tab=gobierno]').classList.contains('on')))) await tap('#pestanas [data-tab=gobierno]');
@@ -94,12 +96,35 @@ async function match(name, w, h, mobile, country, o) {
 }
 /* El reloj termina solo el turno, la pausa lo detiene y la partida guardada se recupera */
 async function clock() {
-  const p = await open(1200, 760); await start(p, 'URY', { seconds: 25 });
+  const p = await open(1200, 760); assert.equal(await state(p, H => H.u.s === null), true); await start(p, 'URY', { seconds: 60 }); assert.match(await p.innerText('#reloj b'), /^(1:00|59|58)$/);
   await p.click('#pausa'); const a = await p.innerText('#reloj b'); await p.waitForTimeout(1300); assert.equal(await p.innerText('#reloj b'), a, 'la pausa detiene el reloj'); await p.click('#pausa');
   await state(p, H => { H.timer.left = 1; }); await p.waitForFunction(() => window.HEGEMONIA.u.s.turn === 2, null, { timeout: 5000 });
   await p.reload(); await p.waitForFunction(() => window.HEGEMONIA); assert.match(await p.innerText('#seguir'), /Uruguay, turno 2/); await p.click('#seguir'); assert.equal(await state(p, H => H.u.s.turn), 2);
   assert.deepEqual(p.errs, []); console.log('✔ reloj, pausa y guardado');
 }
-const jobs = { pasos: gate, reloj: clock, escritorio: () => match('pc', 1360, 820, false, 'ARG', {}), movil: () => match('movil', 390, 800, true, 'PER', { difficulty: 'principiante' }), pequeno: () => match('pequeno', 1000, 700, false, 'CRI', { difficulty: 'extremo' }) };
+/* Un rival llega a la meta: alerta que detiene el reloj, franja con la cuenta atrás, aviso de último turno, y se puede frenar */
+async function alarm(name, w, h, mobile) {
+  const p = await open(w, h, mobile); await start(p, 'COL', { seconds: 60 });
+  const rig = c => state(p, (H, c) => { const s = H.u.s; for (const k of H.M.others(c)) s.countries[k].dev.tec = 0; Object.assign(s.countries[c], { influence: 900, reputation: 60 }); s.countries[c].dev.tec = 5; s.countries[c].dev.eco = 5; s.countries[c].baseIncome = 1; }, c);
+  const next = async () => { await p.click('#terminar'); if (await state(p, H => H.timer.hold)) await p.waitForSelector('#alerta:not([hidden])'); };
+  const read = () => p.innerText('#alerta-caja');
+  await rig('CHL'); await next();
+  assert.match(await read(), /Chile llegó a \d+ puntos/); assert.match(await read(), /este turno y el siguiente con 70 o más, gana/); assert.match(await read(), /Vanguardia tecnológica/);
+  const sums = () => state(p, () => { const t = document.querySelector('#alerta-caja'), n = [...t.querySelectorAll('li i')].reduce((a, i) => a + +i.textContent.replace('−', '-'), 0); return [n, +t.innerText.match(/(\d+) puntos/)[1]]; });
+  let [listed, total] = await sums(); assert.equal(listed, total, 'la lista suma lo que dice el título'); await shot(p, name + '-1');
+  const left = await state(p, H => H.timer.left); await p.waitForTimeout(900); assert.equal(await state(p, H => H.timer.left), left, 'el reloj espera mientras se lee');
+  await p.keyboard.press('t'); assert.equal(await state(p, H => H.u.s.turn), 2, 'no se puede terminar el turno con la alerta abierta');
+  await p.click('[data-act=alertgo]'); assert.ok(await p.isHidden('#alerta')); assert.match(await p.innerText('#cuerpo'), /Chile/); assert.match(await p.innerText('#aviso-meta'), /Chile gana en 2 turnos/); await shot(p, name + '-2');
+  await p.waitForTimeout(500); assert.ok(await state(p, H => H.timer.left) < left, 'al cerrar, el reloj sigue');
+  await p.click('#aviso-meta'); assert.ok(await p.isVisible('#alerta')); await p.keyboard.press('Escape'); assert.ok(await p.isHidden('#alerta'), 'la franja vuelve a abrir la alerta');
+  await rig('CHL'); await next(); assert.match(await read(), /Último turno para frenar a Chile/); await p.click('[data-act=alertok]'); assert.match(await p.innerText('#aviso-meta'), /al terminar este turno/); await shot(p, name + '-3');
+  await state(p, H => { const c = H.u.s.countries.CHL; c.influence = 0; c.dev.tec = 0; c.baseIncome = 999; }); await next();   // lo frenan
+  assert.equal(await state(p, H => !!H.u.s.over), false); assert.ok(await p.isHidden('#aviso-meta')); assert.match(await p.innerText('#toast'), /Chile baja de la meta/);
+  await rig('COL'); await next(); assert.match(await read(), /Llegaste a \d+ puntos/); [listed, total] = await sums(); assert.equal(listed, total, 'también cuando hay puntos en contra'); assert.ok(await p.isHidden('[data-act=alertgo]')); await shot(p, name + '-4'); await p.click('[data-act=alertok]'); assert.match(await p.innerText('#aviso-meta'), /Ganas en 2 turnos si aguantas/);
+  await rig('COL'); await next(); assert.match(await read(), /Aguanta este turno y ganas/); await p.click('[data-act=alertok]');
+  await rig('COL'); await p.click('#terminar'); await p.waitForSelector('#final:not([hidden])', { timeout: 6000 }); assert.match(await p.innerText('#final-texto'), /Colombia alcanza la hegemonía/);
+  assert.deepEqual(p.errs, []); console.log(`✔ alerta de hegemonía (${name})`);
+}
+const jobs = { alerta: () => alarm('alerta-pc', 1360, 820, false), alertamovil: () => alarm('alerta-movil', 390, 800, true), pasos: gate, reloj: clock, escritorio: () => match('pc', 1360, 820, false, 'ARG', {}), movil: () => match('movil', 390, 800, true, 'PER', { difficulty: 'principiante' }), pequeno: () => match('pequeno', 1000, 700, false, 'CRI', { difficulty: 'extremo' }) };
 const res = await Promise.allSettled(Object.entries(jobs).filter(([k]) => !only || only.split(',').includes(k)).map(([k, f]) => f().catch(e => { console.log(`✖ ${k}: ${e.stack}`); throw e; })));
 await browser.close(); process.exit(res.some(r => r.status === 'rejected') ? 1 : 0);

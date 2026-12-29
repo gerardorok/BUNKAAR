@@ -7,6 +7,7 @@ import { evaluate } from '../src/ia/diplomatico.js';
 import { B, DIFFICULTIES } from '../src/datos/balance.js';
 import { PROVINCE_LIST } from '../src/datos/provincias.js';
 import { COUNTRY_IDS } from '../src/datos/paises.js';
+import { play as rehearse } from '../herramientas/calibrar.mjs';
 
 /* Comprobaciones que deben cumplirse en cualquier estado de cualquier partida */
 function invariants(s) {
@@ -72,4 +73,14 @@ test('dos humanos: la partida espera a ambos y las ofertas entre ellos se respon
   assert.equal(h.command('ARG', { t: 'responder', id: r.proposal.id, accept: true }).ok, false, 'solo contesta el destinatario');
   assert.ok(h.command('CHL', { t: 'responder', id: r.proposal.id, accept: true }).ok);
   assert.equal(M.rel(h.state, 'ARG', 'CHL').treaty, 'pacto');
+});
+test('el porcentaje de éxito anunciado se cumple en partidas reales', () => {
+  const rows = [['normal', 4], ['experto', 11]].flatMap(([difficulty, variant]) => rehearse({ difficulty, variant }, { war: 1, peace: 12 }));
+  const check = (name, l, margin) => {
+    const said = l.reduce((a, r) => a + r.odds, 0) / l.length, real = l.reduce((a, r) => a + r.win, 0) / l.length;
+    assert.ok(l.length > 30, `${name}: muestra corta (${l.length})`); assert.ok(Math.abs(said - real) < margin, `${name}: anunciado ${said.toFixed(2)}, real ${real.toFixed(2)} en ${l.length}`);
+    return real;
+  };
+  const low = check('casi perdidos', rows.filter(r => r.odds < 0.2), 0.05), mid = check('dudosos', rows.filter(r => r.odds >= 0.2 && r.odds < 0.8), 0.15), high = check('casi seguros', rows.filter(r => r.odds >= 0.8), 0.1);
+  assert.ok(low < mid && mid < high);
 });

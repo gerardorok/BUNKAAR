@@ -8,9 +8,9 @@ Este documento responde a los diez puntos del prompt maestro (sección 24). Se e
 
 | # | Contradicción | Resolución |
 |---|---|---|
-| 1 | Partidas de 10–15 minutos, 20 países y hasta 12 humanos. Con turnos por orden, cada jugador esperaría más de lo que juega. | **Turnos simultáneos.** Todos planifican a la vez con el mismo reloj y el motor resuelve todo junto. 20 turnos de 40 s son unos 13 minutos como máximo. |
+| 1 | Partidas de 10–15 minutos, 24 países y hasta 12 humanos. Con turnos por orden, cada jugador esperaría más de lo que juega. | **Turnos simultáneos.** Todos planifican a la vez con el mismo reloj y el motor resuelve todo junto. Los turnos empezaron en 40 s; tras probarlo, el director pidió más tiempo y son de 90 s: media hora como máximo, menos si se pulsa «Terminar turno». |
 | 2 | La guerra territorial está en la Fase 2, pero el anexo la declara «fundamental e irrenunciable». | **Se adelanta a la Fase 1**: provincias, guerra, ocupación, anexión y fronteras vivas. Aire, mar y espionaje siguen en la Fase 2. |
-| 3 | «Impredecible» y «completamente determinista». | La incertidumbre sale de las **órdenes ocultas y simultáneas** de los demás, nunca de un dado. El pronóstico de batalla es exacto si el rival no mueve nada. |
+| 3 | «Impredecible» y «completamente determinista». | La incertidumbre sale de las **órdenes ocultas y simultáneas** de los demás, nunca de un dado. El combate es exacto; el porcentaje de éxito mide si el rival refuerza a tiempo (sección 6). |
 | 4 | Un juego sin azar con IA determinista repite la partida si repites las decisiones. | La **variante de personalidades** se elige y se ve antes de empezar. Es configuración inicial, no azar (permitido en la sección 15). |
 | 5 | «Mayor tolerancia a errores» de la IA principiante sin azar. | La IA principiante **razona peor** (ataca por un solo lado, desarrolla una cosa a la vez y deja dinero sin gastar), no tira dados para fallar. |
 | 6 | Inteligencia es una de las seis áreas de inversión, pero el espionaje llega en la Fase 2, y no puede haber botones sin efecto. | En la Fase 1 hay **cinco áreas**. Inteligencia aparece cuando haga algo. Hasta entonces la información militar es pública. |
@@ -53,12 +53,13 @@ estado
  ├ provinces[id] owner, occupier, troops, fort, entrench, battleTurn, resistance, history[]
  ├ relations[a|b] trust, treaty (alianza | pacto | nada), trade, war, truceUntil
  ├ proposals[]   ofertas pendientes de respuesta
+ ├ claims[id]    turno en que cada país llegó a la meta y desde entonces la sostiene
  └ log[]         acontecimientos (categoría, importancia, país, provincia, respuestas)
 ```
 
 Lo fijo de cada provincia (nombre, geometría, país de origen, terreno, valores, puertos, minas) está en los datos y **no se copia** al estado. La situación de una provincia (nacional, ocupada, anexionada o disputada) **se calcula** a partir de propietario, ocupante y último combate; no se guarda aparte, así que no puede contradecirse.
 
-20 países y 118 provincias: agrupaciones de estados y departamentos reales. La geometría se guarda como arcos compartidos entre provincias vecinas. Una frontera nacional es, literalmente, un arco cuyos dos lados tienen distinto dueño: cuando cambia el dueño, cambia la frontera.
+24 países y 134 provincias: agrupaciones de estados y departamentos reales (en Puerto Rico, de municipios). La geometría se guarda como arcos compartidos entre provincias vecinas. Una frontera nacional es, literalmente, un arco cuyos dos lados tienen distinto dueño: cuando cambia el dueño, cambia la frontera.
 
 ## 4. Turnos
 
@@ -96,6 +97,20 @@ Una sola rama en la Fase 1 (terrestre, con desembarcos por rutas marítimas). Po
 
 Gana el mayor. Las bajas siguen la ley cuadrática de Lanchester: concentrar fuerzas sale mucho mejor que repartirlas. El defensor vencido se retira si tiene adónde; si está rodeado, se rinde.
 
+**Porcentaje de éxito.** Antes de invadir se ve un porcentaje, y no es un dado: el combate no lo usa. Lo incierto es qué hará el rival en ese mismo turno. El motor calcula cuántas divisiones más tendría que llevar a la provincia para salvarla y cuántas tiene a su alcance; de ahí sale el riesgo, mayor en plena guerra que por sorpresa y mayor en la frontera que más se le aprieta. La interfaz lo explica con esas cifras: «Falla si Guatemala lleva ahí 3 divisiones o más».
+
+La fórmula se ajustó con miles de ataques ensayados en partidas de IA y se comprobó en otras distintas (`npm run calibrar`). Por tramos, lo anunciado y lo ocurrido en estas últimas:
+
+| En guerra | Anunciado | Real |
+|---|---|---|
+| Casi perdidos | 3 % | 2 % |
+| 60–69 % | 65 % | 65–69 % |
+| 70–79 % | 75 % | 77–82 % |
+| 80–89 % | 85 % | 85–87 % |
+| 95–98 % | 98 % | 99–100 % |
+
+Entre el 20 y el 59 % hay menos casos y la diferencia llega a unos 18 puntos en algún tramo. Está medido contra la IA; una persona puede reaccionar de otra forma.
+
 ## 7. Diplomacia
 
 Fase 1: alianza, pacto de no agresión, tratado comercial, ayuda económica, guerra, paz (blanca o con cesión de lo ocupado) y ruptura.
@@ -131,7 +146,9 @@ Mapa a pantalla completa. Arriba, recursos, turno y reloj. A un lado (abajo en e
 - Liderazgos absolutos: primera economía, primer ejército, primera tecnología, primera influencia.
 - Penalización por provincias nacionales perdidas y por la capital.
 
-Gana quien alcance la meta de 70 PH **y la sostenga dos turnos más** (los demás reciben el aviso y pueden impedirlo), quien domine el 40 % de la riqueza del mapa, o quien tenga más PH en el último turno.
+Gana quien alcance la meta de 70 PH **y la sostenga dos turnos más** (cada país lleva su propia cuenta y los demás pueden impedirlo), quien domine el 40 % de la riqueza del mapa, o quien tenga más PH en el último turno.
+
+**Alerta de hegemonía.** Cuando un país llega a la meta, el reloj se detiene y aparece quién es, cuánto le sobra, de dónde sale cada punto y cómo quitárselo. Mientras se sostenga queda una franja con la cuenta atrás, y al empezar el último turno se avisa otra vez. Si quien llega es el jugador, le dice qué debe proteger.
 
 ## Riesgos de balance que se vigilan
 
@@ -145,22 +162,25 @@ Gana quien alcance la meta de 70 PH **y la sostenga dos turnos más** (los demá
 
 `npm run simular` juega partidas completas solo con IA y mide victorias, supervivencia y duración por país. `npm run dificultad` mide si cada nivel es más duro que el anterior para un jugador corriente.
 
-### Lo que miden las simulaciones al cerrar la Fase 1
+### Lo que miden las simulaciones con 24 países
 
 72 partidas (los nueve repartos de personalidades, con recursos normales y abundantes, en las cuatro dificultades):
 
-- **Duración**: 18,7 turnos de media, unos 12 minutos a 40 s por turno. Una partida acabó en el turno 8.
-- **Países**: 17 de 20 ganan alguna vez; el máximo es Brasil con el 15 %. Chile, Haití y Venezuela no ganaron ninguna. **Venezuela es la más débil** (puesto medio 14,6 de 20) y Guatemala y Paraguay desaparecen en una de cada cinco partidas.
-- **Guerra**: 20 guerras y 19 asaltos ganados por partida, pero solo 4 anexiones y 0,5 países que desaparecen.
-- **Dificultad** (puesto medio de un jugador que invierte sin plan y nunca ataca): Principiante 4,4 · Normal 8,3 · Experto 9,7 · Extremo 10,3. Para uno que además ataca siempre que el pronóstico es muy bueno: 11,1 · 10,2 · 12,9 · 14,7. Es decir, a quien vive de la guerra Principiante no se le hace más fácil que Normal; queda por ajustar.
+- **Duración**: 19,4 turnos de media, 29 minutos si se agota siempre el reloj de 90 s. Ninguna acabó antes del turno 13.
+- **Alertas**: 0,9 por partida; algo más de la mitad se frena. 20 partidas acabaron por hegemonía y 52 por puntos en el último turno.
+- **Países**: 18 de 24 ganan alguna vez; los máximos son Brasil y El Salvador con el 14 %. Costa Rica, Ecuador, Guatemala, Guyana, Haití y Honduras no ganaron ninguna, aunque Haití tiene el mejor puesto medio (7,1). **Guyana es la más débil** (17,5 de 24). Guatemala y Paraguay desaparecen en una de cada ocho.
+- **Guerra**: 18 guerras y 15 asaltos ganados por partida, 3 anexiones y 0,4 países que desaparecen.
+- **Dificultad** (puesto medio de un jugador que invierte sin plan y nunca ataca, de 24): Principiante 5,6 · Normal 10,4 · Experto 11,3 · Extremo 12,1. Con 20 países, a quien atacaba siempre no se le hacía más fácil Principiante que Normal; queda por ajustar.
+
+Una corrección: las simulaciones anteriores decían que Venezuela era la más débil, y era un error de medida. En las partidas sin jugador, el último país de la lista se quedaba siempre «neutral», y era ella. Con la medición arreglada tiene uno de los mejores puestos medios (7,6).
 
 Tres cambios nacieron de estas mediciones: Vanguardia e Influencia pasaron a medirse contra la media (con umbrales fijos todos hacían lo mismo), la meta se sostiene dos turnos y no uno (hay tiempo de frenar al líder), y Principiante dejó de invertir tan bien (era más difícil que Normal).
 
-## Decisiones que quedan en manos del director creativo
+## Decisiones del director creativo
 
-1. **Qué es América Latina.** Se usan los 20 Estados soberanos de lengua española, portuguesa y francesa, Haití incluido. Belice, Guyana, Surinam, Guayana Francesa y Puerto Rico se dibujan como zona neutral no jugable.
-2. **Territorios en disputa real** (Malvinas, Esequibo). Quedan neutrales y fuera del juego. Convertirlos en contenido es una decisión editorial.
-3. **Repositorio.** El juego vive en `hegemonia/`, aislado de BUNKAAR, y puede mudarse a un repositorio propio.
+1. **Qué es América Latina.** Decidido: entran los 20 Estados de lengua española, portuguesa y francesa y también Belice, Guyana, Surinam y Puerto Rico. La Guayana Francesa sigue como zona neutral; falta decidir si entra.
+2. **Territorios en disputa real** (Malvinas, Esequibo). Decidido: quedan fuera del juego. Guyana se juega sin el Esequibo, que se dibuja neutral.
+3. **Repositorio.** Decidido: tendrá uno propio. Hasta la mudanza vive en `hegemonia/`, aislado de BUNKAAR.
 4. **Servidor para la Fase 5.** Pendiente; no condiciona nada de lo anterior.
 
 ## Plan de implementación de la Fase 1 (completado)

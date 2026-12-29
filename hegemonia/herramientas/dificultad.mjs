@@ -19,7 +19,7 @@ else {
       if (M.holdsCapital(s, c)) h.addOrder(c, { t: 'reclutar', prov: M.CAPITAL[c], n: 1 });
       h.finish(c); h.resolve();
     }
-    const s = h.state; n++; place += M.ranking(s).findIndex(x => x.c === c) + 1 || 20; ph += M.scoreOf(s, c).total; wins += s.over.winner === c;
+    const s = h.state; n++; place += M.ranking(s).findIndex(x => x.c === c) + 1 || COUNTRY_IDS.length; ph += M.scoreOf(s, c).total; wins += s.over.winner === c;
   }
-  console.log(`${DIFFICULTIES[dif].name.padEnd(13)} puesto medio ${(place / n).toFixed(1)} de 20 · ${(ph / n).toFixed(0)} PH · gana ${wins} de ${n}`);
+  console.log(`${DIFFICULTIES[dif].name.padEnd(13)} puesto medio ${(place / n).toFixed(1)} de ${COUNTRY_IDS.length} · ${(ph / n).toFixed(0)} PH · gana ${wins} de ${n}`);
 }

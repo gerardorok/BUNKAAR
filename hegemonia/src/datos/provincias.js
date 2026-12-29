@@ -32,6 +32,12 @@ export const PROVINCE_LIST = [
   P('gtm-verapaces', 'Verapaces e Izabal', 'selva', 3, 1, ['minerales', 1], 0, 'puerto', ['Cobán', -90.37, 15.47], 'Alta Verapaz|Baja Verapaz|Izabal|Zacapa|Chiquimula'),
   P('gtm-peten', 'Petén', 'selva', 2, 0, ['petróleo', 1], 0, '', ['Flores', -89.9, 16.93], 'Petén'),
 
+  // ───────── Belice
+  P('blz-cayo', 'Belmopán y Cayo', 'selva', 3, 1, ['alimentos', 1], 1, 'capital', ['Belmopán', -88.77, 17.25], 'Cayo'),
+  P('blz-costa', 'Ciudad de Belice', 'urbano', 4, 1, ['alimentos', 1], 1, 'puerto', ['Ciudad de Belice', -88.2, 17.5], 'Belize'),
+  P('blz-norte', 'Orange Walk y Corozal', 'llano', 2, 1, ['alimentos', 2], 1, 'industria', ['Orange Walk', -88.56, 18.08], 'Orange Walk|Corozal'),
+  P('blz-sur', 'Toledo y Stann Creek', 'selva', 1, 0, ['energía', 1], 1, 'puerto', ['Dangriga', -88.22, 16.97], 'Toledo|Stann Creek'),
+
   // ───────── El Salvador
   P('slv-centro', 'San Salvador', 'urbano', 5, 2, ['alimentos', 1], 2, 'capital industria', ['San Salvador', -89.19, 13.69], 'La Libertad|San Salvador|Chalatenango|Cuscatlán|La Paz|Cabañas|San Vicente'),
   P('slv-occidente', 'Occidente Cafetalero', 'montana', 3, 1, ['alimentos', 2], 1, 'puerto', ['Santa Ana', -89.56, 13.99], 'Ahuachapán|Santa Ana|Sonsonate'),
@@ -79,6 +85,12 @@ export const PROVINCE_LIST = [
   P('dom-este', 'El Este', 'llano', 3, 0, ['alimentos', 1], 0, 'puerto', ['La Romana', -68.97, 18.43], 'La Altagracia|El Seybo|Hato Mayor|San Pedro de Macorís|La Romana'),
   P('dom-sur', 'Enriquillo', 'desierto', 2, 0, ['minerales', 1], 1, '', ['Barahona', -71.1, 18.21], 'Azua|Barahona|Pedernales|Independencia|Bahoruco|San Juan|La Estrelleta'),
 
+  // ───────── Puerto Rico
+  P('pri-sanjuan', 'San Juan y el Este', 'urbano', 6, 2, ['energía', 1], 1, 'capital puerto industria', ['San Juan', -66.11, 18.45], 'San Juan|Bayamón|Carolina|Guaynabo|Cataño|Toa Baja|Toa Alta|Trujillo Alto|Loíza|Canóvanas|Río Grande|Luquillo|Fajardo|Ceiba|Naguabo|Humacao|Las Piedras|Juncos|Gurabo|Caguas|San Lorenzo|Aguas Buenas|Yabucoa|Vieques|Culebra'),
+  P('pri-arecibo', 'Arecibo y el Norte', 'montana', 3, 1, ['alimentos', 1], 1, '', ['Arecibo', -66.72, 18.47], 'Arecibo|Hatillo|Camuy|Barceloneta|Florida|Manatí|Ciales|Morovis|Vega Baja|Vega Alta|Dorado|Corozal|Orocovis|Naranjito|Barranquitas|Comerío|Utuado|Jayuya'),
+  P('pri-ponce', 'Ponce y el Sur', 'llano', 3, 1, ['alimentos', 1], 1, 'puerto', ['Ponce', -66.61, 18.01], 'Ponce|Juana Díaz|Villalba|Coamo|Santa Isabel|Salinas|Guayama|Arroyo|Patillas|Maunabo|Aibonito|Cayey|Cidra|Peñuelas|Guayanilla|Yauco|Guánica|Adjuntas'),
+  P('pri-mayaguez', 'Mayagüez y el Oeste', 'montana', 2, 0, ['minerales', 1], 1, 'puerto', ['Mayagüez', -67.14, 18.2], 'Mayagüez|Añasco|Rincón|Aguada|Aguadilla|Isabela|Quebradillas|Moca|San Sebastián|Lares|Las Marías|Maricao|Hormigueros|Cabo Rojo|San Germán|Sabana Grande|Lajas'),
+
   // ───────── Colombia
   P('col-bogota', 'Bogotá y Alto Magdalena', 'montana', 7, 3, ['alimentos', 1], 1, 'capital industria', ['Bogotá', -74.08, 4.61], 'Bogota|Cundinamarca|Tolima|Huila'),
   P('col-antioquia', 'Antioquia y Eje Cafetero', 'montana', 5, 2, ['alimentos', 2], 0, 'industria', ['Medellín', -75.57, 6.25], 'Antioquia|Caldas|Risaralda|Quindío'),
@@ -98,6 +110,18 @@ export const PROVINCE_LIST = [
   P('ven-oriente', 'Oriente', 'llano', 3, 1, ['petróleo', 4], 0, 'puerto', ['Barcelona', -64.69, 10.13], 'Anzoátegui|Monagas|Sucre|Nueva Esparta'),
   P('ven-guayana', 'Guayana', 'selva', 2, 1, ['minerales', 3], 0, 'mina', ['Ciudad Guayana', -62.65, 8.35], 'Bolívar|Delta Amacuro'),
   P('ven-amazonas', 'Amazonas', 'selva', 1, 0, ['energía', 1], 0, '', ['Puerto Ayacucho', -67.62, 5.66], 'Amazonas'),
+
+  // ───────── Guyana (sin el Esequibo, que queda fuera del juego)
+  P('guy-georgetown', 'Georgetown', 'urbano', 5, 1, ['petróleo', 2], 1, 'capital puerto', ['Georgetown', -58.16, 6.8], 'Demerara-Mahaica'),
+  P('guy-demerara', 'Demerara Occidental', 'llano', 3, 1, ['alimentos', 2], 1, 'puerto', ['Vreed en Hoop', -58.2, 6.81], 'Essequibo Islands-West Demerara'),
+  P('guy-linden', 'Linden y Alto Demerara', 'selva', 2, 1, ['minerales', 3], 0, 'mina industria', ['Linden', -58.31, 6.0], 'Upper Demerara-Berbice'),
+  P('guy-berbice', 'Berbice', 'selva', 3, 0, ['alimentos', 2], 1, 'puerto', ['Nueva Ámsterdam', -57.52, 6.25], 'Mahaica-Berbice|East Berbice-Corentyne'),
+
+  // ───────── Surinam
+  P('sur-paramaribo', 'Paramaribo', 'urbano', 5, 2, ['petróleo', 1], 1, 'capital puerto industria', ['Paramaribo', -55.17, 5.83], 'Paramaribo|Wanica|Commewijne|Saramacca|Para'),
+  P('sur-nickerie', 'Nickerie y Coronie', 'llano', 2, 0, ['alimentos', 2], 1, 'puerto', ['Nieuw Nickerie', -56.99, 5.94], 'Nickerie|Coronie'),
+  P('sur-marowijne', 'Marowijne y Brokopondo', 'selva', 2, 1, ['minerales', 2], 0, 'mina', ['Moengo', -54.4, 5.62], 'Marowijne|Brokopondo'),
+  P('sur-sipaliwini', 'Sipaliwini', 'selva', 1, 0, ['minerales', 2], 1, '', ['Apetina', -55.05, 3.5], 'Sipaliwini'),
 
   // ───────── Ecuador
   P('ecu-quito', 'Quito y Sierra Norte', 'montana', 5, 2, ['alimentos', 1], 1, 'capital', ['Quito', -78.52, -0.22], 'Pichincha|Imbabura|Carchi|Cotopaxi|Tungurahua'),
@@ -189,5 +213,7 @@ export const SEA_LINKS = [
   ['slv-oriente', 'nic-pacifico'], ['slv-occidente', 'mex-chiapas'], ['nic-caribe', 'col-caribe'], ['cri-caribe', 'cub-camaguey'],
   ['pan-canal', 'col-caribe'], ['pan-azuero', 'ecu-manabi'], ['cri-pacifico', 'ecu-guayas'], ['mex-occidente', 'gtm-centro'],
   ['ury-montevideo', 'arg-bsas'], ['ury-este', 'bra-parana'], ['arg-patagonia', 'ury-este'],
-  ['per-lima', 'chl-valparaiso'], ['per-norte', 'ecu-manabi'], ['bra-para', 'ven-guayana']
+  ['per-lima', 'chl-valparaiso'], ['per-norte', 'ecu-manabi'], ['bra-para', 'ven-guayana'],
+  ['pri-mayaguez', 'dom-este'], ['pri-ponce', 'ven-oriente'], ['pri-sanjuan', 'cub-oriente'],
+  ['guy-georgetown', 'ven-oriente'], ['blz-sur', 'hnd-sula']
 ];

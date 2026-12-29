@@ -61,6 +61,9 @@ export function ranking(s) {
 }
 export const mapShare = (s, c) => controlled(s, c).reduce((a, p) => a + PROVINCES[p].eco, 0) / MAP_ECO;
 
+/* Países que ya están en la meta, con los turnos que les faltan para ganar (contando el que se está jugando) */
+export const claimants = s => Object.keys(s.claims).map(c => ({ c, left: B.hold - (s.turn - 1 - s.claims[c]) })).sort((a, b) => a.left - b.left || (a.c < b.c ? -1 : 1));
+
 export function checkVictory(s) {
   const table = ranking(s), top = table[0];
   s.scores[s.turn] = Object.fromEntries(table.map(r => [r.c, r.ph]));
@@ -68,10 +71,12 @@ export function checkVictory(s) {
   if (table.length === 1) return end(top.c, 'ultimo');
   const dom = aliveIds(s).find(c => mapShare(s, c) >= B.domination);
   if (dom) return end(dom, 'dominacion');
-  if (top.ph >= s.config.goal) {
-    if (s.claim?.c === top.c) { if (s.turn - s.claim.since >= B.hold) return end(top.c, 'hegemonia'); }
-    else { s.claim = { c: top.c, since: s.turn }; emit(s, 'aspirante', 'critica', 3, { who: [top.c], ph: top.ph }); }
-  } else if (s.claim) { emit(s, 'aspirante_cae', 'critica', 2, { who: [s.claim.c] }); s.claim = null; }
+  /* Cada país que llega a la meta lleva su propia cuenta: que otro lo adelante no se la reinicia */
+  const above = table.filter(r => r.ph >= s.config.goal);
+  const done = above.find(r => s.turn - s.claims[r.c] >= B.hold);
+  if (done) return end(done.c, 'hegemonia');
+  for (const c of Object.keys(s.claims)) if (!above.some(r => r.c === c)) { delete s.claims[c]; emit(s, 'aspirante_cae', 'critica', 2, { who: [c] }); }
+  for (const r of above) if (!(r.c in s.claims)) { s.claims[r.c] = s.turn; emit(s, 'aspirante', 'critica', 3, { who: [r.c], ph: r.ph }); }
   const humans = s.config.humans;
   if (humans.length && humans.every(h => !s.countries[h].alive)) return end(top.c, 'derrota');
   if (s.turn >= s.config.turns) return end(top.c, 'tiempo');

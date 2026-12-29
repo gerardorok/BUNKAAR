@@ -2,7 +2,7 @@
 import { B, PERSONALITIES } from '../datos/balance.js';
 import { COUNTRIES, COUNTRY_LIST } from '../datos/paises.js';
 import { PROVINCES, KEYS } from '../datos/provincias.js';
-import { N, AREA, TERRAIN, TAG, STATUS, HOW, OBJECTIVE, TREATY, TIPS, headline, peaceTerms } from '../datos/textos.js';
+import { N, AREA, TERRAIN, TAG, STATUS, HOW, OBJECTIVE, STOP, TREATY, TIPS, headline, peaceTerms } from '../datos/textos.js';
 import * as M from '../motor/index.js';
 import { icon } from './iconos.js';
 
@@ -73,6 +73,16 @@ function ownActions(u) {
   ${targets.length ? `<section><h3>Provincias extranjeras vecinas</h3><div class="chips">${targets.map(n => `<button class="chip ${M.atWar(s, me, M.controller(s, n.id)) ? 'war' : ''}" data-act="sel" data-p="${n.id}">${flag(M.controller(s, n.id))}${PROVINCES[n.id].name} <b>${s.provinces[n.id].troops}</b></button>`).join('')}</div></section>` : ''}`;
 }
 
+/* Porcentaje de éxito, siempre calculado sobre todo lo que ataca ese turno la misma provincia */
+export const pc = v => Math.round(100 * v) + ' %';
+const tone = v => (v >= 0.7 ? 'win' : v >= 0.35 ? 'even' : 'lose');
+const divs = n => `${n} ${n === 1 ? 'división' : 'divisiones'}`;
+export function joinParts(orders, to, more = []) {
+  const sum = {};
+  for (const { from, n } of [...orders.filter(o => o.t === 'atacar' && o.to === to), ...more]) sum[from] = (sum[from] || 0) + n;
+  return Object.entries(sum).map(([from, n]) => ({ from, n }));
+}
+
 function foreignActions(u, foe) {
   const { s, me, sel, orders } = u, src = u.sources('atacar'), ally = M.allied(s, me, foe), war = M.atWar(s, me, foe), declared = orders.some(o => o.t === 'guerra' && o.target === foe);
   if (!src.length) return `<section><div class="acts">${btn('tab', `Tratar con ${N(foe)}`, { data: { tab: 'pais' } })}</div></section>`;
@@ -80,12 +90,17 @@ function foreignActions(u, foe) {
   const truce = !war && M.warCheck(s, me, foe), treaty = M.rel(s, me, foe).treaty;
   let fc = '';
   if (n) {
-    const f = M.forecast(s, me, sel, parts), big = Math.max(f.attack.power, f.defense.power), sup = M.attackSupply;
+    const f = M.odds(s, me, sel, joinParts(orders, sel, parts)), sent = f.attack.troops, extra = sent - n, big = Math.max(f.attack.power, f.defense.power), sup = M.attackSupply;
     const why = [f.attack.factors.flanqueo > 1 && `flanqueo ×${nf(f.attack.factors.flanqueo, 2)}`, f.attack.factors.desembarco && 'desembarco penalizado', f.attack.factors.aislado && 'tropas aisladas de la capital', f.surprise && 'sorpresa: sin trincheras', f.defense.helpers.length && `apoyo de ${f.defense.helpers.map(N).join(', ')}`].filter(Boolean);
-    fc = `<div class="fc ${f.win ? 'win' : 'lose'}"><h4>${f.win ? `Victoria: quedarían ${f.attackersLeft} de ${n}` : `Derrota: volverían ${f.attackersLeft} de ${n}`}</h4>
+    const pct = pc(f.odds), them = N(foe);
+    const risk = f.win
+      ? f.need > f.max ? `${them} no tiene a su alcance tropas para impedirlo.` : `Falla si ${them} lleva ahí ${divs(f.need)} o más este turno. Tiene ${f.max} a su alcance${f.first ? ' y es la frontera que más le aprietas' : ', pero otra frontera le urge más'}.`
+      : f.hopeless ? 'Ni vacía caería con esta fuerza.' : `Solo sale bien si ${them} retira de ahí ${divs(-f.need)} o más.`;
+    fc = `<div class="fc ${tone(f.odds)}"><div class="pct"><b>${pct}</b><span>de éxito</span></div><p class="risk">${risk}</p>
       <div class="duel"><span>Ataque</span>${bar(100 * f.attack.power / big, 'atk')}<b>${nf(f.attack.power, 1)}</b><span>Defensa</span>${bar(100 * f.defense.power / big, 'def')}<b>${nf(f.defense.power, 1)}</b></div>
-      <p>${why.length ? (why.join(', ') + '. ').replace(/^./, x => x.toUpperCase()) : ''}Exacto si ${N(foe)} no mueve nada.</p></div>
-      <div class="acts">${btn('commit', war || declared ? 'Ordenar ataque' : treaty ? 'Traicionar y atacar' : 'Declarar la guerra y atacar', { cls: 'war', data: { kind: 'atacar' }, off: truce || null, sub: `${parts.reduce((a, p) => a + sup(p.n), 0)} recursos`, confirm: war || declared ? '' : treaty ? `¿Romper la ${TREATY[treaty]}? Confirmar` : `¿Guerra con ${N(foe)}? Confirmar` })}</div>`;
+      <h4>${f.win ? `Si no mueve nada: victoria, quedan ${f.attackersLeft} de ${sent}` : `Si no mueve nada: derrota, vuelven ${f.attackersLeft} de ${sent}`}</h4>
+      <p>${why.length ? (why.join(', ') + '. ').replace(/^./, x => x.toUpperCase()) : ''}${extra ? `Cuenta también ${divs(extra)} que ya ordenaste. ` : ''}No hay dados: el porcentaje mide si el rival refuerza a tiempo.</p></div>
+      <div class="acts">${btn('commit', war || declared ? 'Ordenar ataque' : treaty ? 'Traicionar y atacar' : 'Declarar la guerra y atacar', { cls: 'war', data: { kind: 'atacar' }, off: truce || null, sub: `${parts.reduce((a, p) => a + sup(p.n), 0)} recursos`, confirm: war || declared ? '' : treaty ? `¿Romper la ${TREATY[treaty]}? Confirmar, ${pct} de éxito` : `¿Guerra con ${them}? Confirmar, ${pct} de éxito` })}</div>`;
   }
   return `<section><h3>${war ? 'Atacar desde' : ally ? 'Es tu aliado. Atacar desde' : 'Atacar desde'}</h3>${composer(u, 'atacar')}${fc}</section>`;
 }
@@ -155,11 +170,33 @@ export function worldView(u) {
   const relTag = c => { const r = M.rel(s, me, c); return r.war ? '<em class="war">Guerra</em>' : r.treaty ? `<em class="ok">${r.treaty === 'alianza' ? 'Aliado' : 'Pacto'}</em>` : ''; };
   const obj = sc.parts.filter(p => p.tier !== undefined);
   return `<section><h3>Tus puntos de hegemonía: ${sc.total} de ${goal}</h3>${bar(100 * sc.total / goal, 'gold')}<p class="note">Gana quien llegue a ${goal} y los sostenga ${B.hold} turnos, o quien tenga más al final del turno ${s.config.turns}.</p>
-  ${s.claim ? `<p class="offer"><b>${s.claim.c === me ? 'Estás' : `${N(s.claim.c)} está`} a ${B.hold - (s.turn - 1 - s.claim.since)} ${B.hold - (s.turn - 1 - s.claim.since) === 1 ? 'turno' : 'turnos'} de ganar.</b> ${s.claim.c === me ? 'Todos miran tu frontera.' : 'Quítale provincias, aliados o el liderato que lo sostiene.'}</p>` : ''}
+  ${M.claimants(s).map(k => `<p class="offer"><b>${claimText(s, me, k)}.</b> ${k.c === me ? 'Todos miran tu frontera.' : `<button class="lnk" data-act="alert" data-c="${k.c}">Cómo frenarlo</button>`}</p>`).join('')}
   <div class="obj">${obj.map(p => { const o = OBJECTIVE[p.k], d = B.objectives[p.k]; return `<div><b>${o.name}</b><span class="pts">${p.pts} PH</span><small>${o.does}</small><div class="tiers">${d.tiers.map((t, i) => `<i class="${p.tier > i ? 'on' : ''}"><b>${o.fmt(t)}</b> ${d.pts[i]} PH</i>`).join('')}</div><small>Ahora: <b>${o.fmt(p.v)}</b></small></div>`; }).join('')}
   ${Object.entries(M.leaders(s)).map(([k, l]) => `<div class="lead"><b>${OBJECTIVE['lider_' + k].name}</b><span class="pts">${B.leaders[k]} PH</span><small>${l.id ? `La tiene ${l.id === me ? 'tu país' : N(l.id)}` : 'Vacante por empate'}</small></div>`).join('')}
   ${sc.parts.filter(p => p.k === 'perdidas').map(p => `<div class="lead bad"><b>${OBJECTIVE.perdidas.name}</b><span class="pts">${nf(p.pts)} PH</span></div>`).join('')}</div></section>
   <section><h3>Clasificación</h3><div class="rank">${table.map((r, i) => `<button data-act="country" data-c="${r.c}" class="${r.c === me ? 'me' : ''}"><span>${i + 1}</span>${flag(r.c)}<b>${N(r.c)}</b>${r.c === me ? '' : relTag(r.c)}<i>${r.ph} PH</i></button>`).join('')}</div></section>`;
+}
+
+/* ───────── Alerta de hegemonía ───────── */
+const turnsLeft = (s, k) => Math.max(1, Math.min(k.left, s.config.turns - s.turn + 1));
+const claimText = (s, me, k) => { const l = turnsLeft(s, k), when = l === 1 ? 'al terminar este turno' : `en ${l} turnos`; return k.c === me ? `Ganas ${when} si aguantas` : `${N(k.c)} gana ${when}`; };
+/* Franja fija mientras alguien esté en la meta: manda el rival más cercano a ganar */
+export function claimBanner(u) {
+  const l = M.claimants(u.s), rivals = l.filter(k => k.c !== u.me), k = rivals[0] ?? l[0];
+  if (!k || u.s.over) return null;
+  return { c: k.c, mine: k.c === u.me, last: turnsLeft(u.s, k) === 1, html: `${icon(k.c === u.me ? 'estrella' : 'critica')}<b>${claimText(u.s, u.me, k)}</b>${l.length > 1 ? `<small>${l.length - 1 === 1 ? 'y otro más está en la meta' : `y ${l.length - 1} más están en la meta`}</small>` : ''}<span>${k.c === u.me ? 'Qué te sostiene' : 'Cómo frenarlo'}</span>` };
+}
+export function claimAlert(u, c) {
+  const { s, me } = u, goal = s.config.goal, k = M.claimants(s).find(x => x.c === c), sc = M.scoreOf(s, c), mine = c === me, name = N(c), last = turnsLeft(s, k) === 1, over = sc.total - goal + 1;
+  const src = sc.parts.filter(p => p.pts).sort((a, b) => b.pts - a.pts), pts = n => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
+  /* Lo que perdería al bajar un escalón en cada objetivo */
+  const drop = p => (p.tier ? p.pts - (B.objectives[p.k].pts[p.tier - 2] ?? 0) : p.pts);
+  return `<header style="--c:${COUNTRIES[c].color}"><h2 id="alerta-t">${mine ? (last ? 'Aguanta este turno y ganas' : `Llegaste a ${sc.total} puntos`) : last ? `Último turno para frenar a ${name}` : `${name} llegó a ${sc.total} puntos`}</h2>
+    <p>${mine ? (last ? `Tienes ${pts(sc.total)}. Si terminas este turno con ${goal} o más, la partida es tuya.` : `Si terminas este turno y el siguiente con ${goal} o más, ganas la partida.`) : last ? `Tiene ${pts(sc.total)}. Si termina este turno con ${goal} o más, gana la partida.` : `Si termina este turno y el siguiente con ${goal} o más, gana la partida.`}</p></header>
+  <div class="txt"><p>${mine ? `Te sobran ${pts(over - 1)} sobre la meta. Perder una provincia tuya cuesta ${B.lost.province}; la capital, ${B.lost.province + B.lost.capital}.` : `Hay que quitarle <b>${pts(over)}</b>. Ocuparle una provincia suya le resta ${B.lost.province}; la capital, ${B.lost.province + B.lost.capital}.`}</p>
+  <h3>${mine ? 'Lo que te sostiene' : 'De dónde salen sus puntos'}</h3>
+  <ul>${src.map(p => `<li><b>${OBJECTIVE[p.k].name}</b><i class="${p.pts < 0 ? 'bad' : ''}">${nf(p.pts)}</i>${mine || p.pts < 0 ? '' : `<small>${STOP[p.k]}${drop(p) >= over ? ` <em>Basta con esto.</em>` : ''}</small>`}</li>`).join('')}</ul></div>
+  <footer>${mine ? '' : btn('alertgo', `Ver ${name}`, { cls: 'main', data: { c } })}${btn('alertok', 'Entendido', { cls: mine ? 'main' : '' })}</footer>`;
 }
 
 /* ───────── Órdenes ───────── */
@@ -172,7 +209,7 @@ const ORDER_ICON = { guerra: 'ataque', atacar: 'ataque', mover: 'mover', recluta
 export function ordersView(u) {
   const { s, me, orders } = u;
   if (!orders.length) return `<div class="empty">${icon('ordenes')}<h2>Sin órdenes todavía</h2><p>Lo que decidas en este turno aparecerá aquí. Puedes cancelarlo hasta que termine.</p></div>`;
-  return `<section><h3>Se ejecutarán al terminar el turno</h3><div class="ords">${orders.map((o, i) => { const k = costText(M.orderCost(s, me, o) || {}); return `<div class="${o.t === 'guerra' || o.t === 'atacar' ? 'war' : ''}">${icon(ORDER_ICON[o.t])}<span>${orderText(o)}${k ? `<small>${k}</small>` : ''}</span><button data-act="cancel" data-i="${i}" aria-label="Cancelar: ${orderText(o)}">${icon('cerrar')}</button></div>`; }).join('')}</div><p class="note">Todos los países actúan a la vez. Primero llegan los refuerzos y luego se combate.</p></section>`;
+  return `<section><h3>Se ejecutarán al terminar el turno</h3><div class="ords">${orders.map((o, i) => { const k = [o.t === 'atacar' && `${pc(M.odds(s, me, o.to, joinParts(orders, o.to)).odds)} de éxito`, costText(M.orderCost(s, me, o) || {})].filter(Boolean).join(' · '); return `<div class="${o.t === 'guerra' || o.t === 'atacar' ? 'war' : ''}">${icon(ORDER_ICON[o.t])}<span>${orderText(o)}${k ? `<small>${k}</small>` : ''}</span><button data-act="cancel" data-i="${i}" aria-label="Cancelar: ${orderText(o)}">${icon('cerrar')}</button></div>`; }).join('')}</div><p class="note">Todos los países actúan a la vez. Primero llegan los refuerzos y luego se combate.</p></section>`;
 }
 
 /* ───────── Avisos ───────── */

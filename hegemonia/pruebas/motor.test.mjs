@@ -13,9 +13,9 @@ const turn = (s, orders = {}) => M.resolveTurn(s, orders).state;
 /* Deja una guerra declarada sin combates */
 const atWar = (a = 'COL', b = 'VEN') => { const s = game({ humans: [a] }); s.turn = 3; M.declareWar(s, a, b); s.calls = []; return s; };
 
-test('datos: 20 países, provincias completas y geometría coherente', () => {
-  assert.equal(COUNTRY_LIST.length, 20);
-  assert.equal(new Set(COUNTRY_LIST.map(c => c.color)).size, 20);
+test('datos: 24 países, provincias completas y geometría coherente', () => {
+  assert.equal(COUNTRY_LIST.length, 24);
+  assert.equal(new Set(COUNTRY_LIST.map(c => c.color)).size, 24);
   for (const c of COUNTRY_IDS) {
     assert.ok(M.HOME[c].length >= 3, c + ' tiene pocas provincias');
     assert.ok(M.CAPITAL[c], c + ' no tiene capital');
@@ -126,6 +126,22 @@ test('combate: si dos ejércitos se atacan entre sí, avanza solo el más fuerte
   assert.equal(M.controller(n, 'col-guajira'), 'COL');
 });
 
+test('porcentaje de éxito: sube con la fuerza, baja con los refuerzos del rival y no toca el combate', () => {
+  const s = atWar(); troops(s, 'col-guajira', 40); troops(s, 'ven-zulia', 6); troops(s, 'ven-occidente', 8);
+  const pct = (n, st = s) => M.odds(st, 'COL', 'ven-zulia', [{ from: 'col-guajira', n }]);
+  const list = Array.from({ length: 40 }, (_, i) => pct(i + 1));
+  list.forEach((o, i) => { assert.ok(o.odds >= B.odds.min && o.odds <= B.odds.max); if (i) assert.ok(o.odds >= list[i - 1].odds, 'más tropas nunca empeoran'); assert.equal(o.odds > 0.2, o.win, 'por debajo solo quedan los ataques que ya se pierden'); });
+  assert.ok(list[0].odds < 0.05 && !list[0].win); assert.ok(list[39].odds > 0.85);
+  /* «Falla si lleva need divisiones más»: con una menos se gana y con esas se pierde */
+  const o = list.find(x => x.win && x.need <= x.max), k = list.indexOf(o) + 1, fight = extra => { const t = M.clone(s); t.provinces['ven-zulia'].troops += extra; return M.forecast(t, 'COL', 'ven-zulia', [{ from: 'col-guajira', n: k }]).win; };
+  assert.equal(fight(o.need - 1), true); assert.equal(fight(o.need), false);
+  /* Sin tropas a su alcance no hay reacción posible */
+  const alone = M.clone(s); for (const p of M.controlled(alone, 'VEN')) if (p !== 'ven-zulia') alone.provinces[p].troops = 0;
+  assert.equal(pct(k, alone).odds, B.odds.max); assert.ok(pct(k, alone).odds > o.odds);
+  /* Atacar por sorpresa es más seguro que en plena guerra */
+  const calm = M.clone(s); M.rel(calm, 'COL', 'VEN').war = null; assert.ok(pct(k, calm).odds > o.odds);
+});
+
 /* ── Los ocho pasos obligatorios del sistema territorial, en el motor ── */
 test('territorio: guerra → conquista → ocupación → anexión, con todas sus consecuencias', () => {
   let s = game(); troops(s, 'col-guajira', 24); troops(s, 'ven-zulia', 4);
@@ -226,16 +242,26 @@ test('diplomacia: los aliados vecinos apoyan la defensa', () => {
 
 test('victoria: la meta hay que sostenerla y el límite de turnos siempre cierra la partida', () => {
   let s = game({ goal: 1 }); s.countries.COL.dev.tec = 5;
-  s = turn(s); assert.ok(s.claim); assert.ok(!s.over);
-  for (let i = 1; i < B.hold; i++) { s = turn(s); assert.ok(!s.over, 'aún hay tiempo de frenarlo'); }
+  s = turn(s); assert.equal(M.claimants(s).find(k => k.c === 'COL').left, B.hold); assert.ok(!s.over);
+  for (let i = 1; i < B.hold; i++) { s = turn(s); assert.ok(!s.over, 'aún hay tiempo de frenarlo'); assert.equal(M.claimants(s).find(k => k.c === 'COL').left, B.hold - i); }
   s = turn(s); assert.equal(s.over.how, 'hegemonia');
   let t = game({ goal: 999, turns: 3 }); for (let i = 0; i < 5; i++) t = turn(t);
   assert.equal(t.over.how, 'tiempo'); assert.equal(t.over.turn, 3);
   assert.equal(M.resolveTurn(t, {}).state, t, 'una partida terminada no avanza');
 });
+test('victoria: que otro país te adelante no reinicia tu cuenta, y bajar de la meta la borra', () => {
+  const total = (s, c) => M.scoreOf(s, c).total;
+  let s = game({ goal: 25 }); s.countries.COL.dev.tec = 5; s = turn(s);
+  assert.ok('COL' in s.claims); const since = s.claims.COL;
+  s.countries.BRA.influence = 500; s.countries.BRA.dev.tec = 5; s.countries.BRA.dev.eco = 5; s.countries.COL.dev.tec = 5;
+  s = turn(s); assert.ok(total(s, 'BRA') > total(s, 'COL') && total(s, 'COL') >= 25, 'Brasil va primero y Colombia aguanta'); assert.equal(s.claims.COL, since);
+  const low = M.clone(s); for (const p of M.HOME.COL.slice(1)) Object.assign(low.provinces[p], { occupier: 'VEN', troops: 9 }); M.invalidateHoldings(low); const n = turn(low);
+  assert.ok(!('COL' in n.claims)); assert.ok(n.log.some(e => e.kind === 'aspirante_cae' && e.who[0] === 'COL'));
+  s = turn(s); assert.equal(s.over.winner, 'COL', 'gana quien completó antes los turnos');
+});
 test('victoria: dominar el mapa gana y perder territorio resta', () => {
   const s = game();
-  for (const c of ['BRA', 'ARG', 'VEN', 'PER', 'ECU']) for (const p of M.HOME[c]) Object.assign(s.provinces[p], { owner: 'COL', troops: 5 });
+  for (const c of ['BRA', 'ARG', 'VEN', 'PER', 'ECU', 'CHL']) for (const p of M.HOME[c]) Object.assign(s.provinces[p], { owner: 'COL', troops: 5 });
   M.invalidateHoldings(s);
   assert.equal(turn(s).over.how, 'dominacion');
   const l = atWar(); l.countries.VEN.dev.tec = 5; const ph = M.scoreOf(l, 'VEN').total;

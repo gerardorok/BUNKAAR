@@ -11,23 +11,32 @@ import { mergeArcs, feature } from 'topojson-client';
 import { PROVINCE_LIST, SEA_LINKS } from '../src/datos/provincias.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const URL_NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson';
-const CACHE = path.join(ROOT, '.cache', 'ne_10m_admin_1.geojson');
+const URL_NE = 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/';
 const WIDTH = 2000;            // ancho del mundo en unidades de mapa
 const MIN_WEIGHT = 0.35;       // simplificación: área mínima de detalle, en unidades²
 
-if (!fs.existsSync(CACHE)) {
-  console.log('Descargando Natural Earth…');
-  fs.mkdirSync(path.dirname(CACHE), { recursive: true });
-  const r = await fetch(URL_NE);
-  if (!r.ok) throw new Error('Descarga fallida: ' + r.status);
-  fs.writeFileSync(CACHE, Buffer.from(await r.arrayBuffer()));
+async function load(cache, remote) {
+  const file = path.join(ROOT, '.cache', cache);
+  if (!fs.existsSync(file)) {
+    console.log('Descargando Natural Earth…', remote);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const r = await fetch(URL_NE + remote);
+    if (!r.ok) throw new Error('Descarga fallida: ' + r.status);
+    fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+  }
+  return JSON.parse(fs.readFileSync(file)).features;
 }
-const src = JSON.parse(fs.readFileSync(CACHE));
+const states = await load('ne_10m_admin_1.geojson', 'ne_10m_admin_1_states_provinces.geojson');
+/* Puerto Rico llega como una sola pieza: sus provincias se arman con los municipios */
+const towns = (await load('ne_10m_admin_2.geojson', 'ne_10m_admin_2_counties.geojson')).filter(f => f.properties.REGION === 'PR')
+  .map(f => ({ ...f, properties: { adm0_a3: 'PRI', name: f.properties.NAME_ES } }));
+/* En Guyana los nombres están cambiados de sitio en el campo name; gn_name sí coincide con cada geometría */
+const nameOf = pr => (pr.adm0_a3 === 'GUY' ? pr.gn_name.replace(/ Region$/, '') : pr.name);
+const source = [...states.filter(f => f.properties.adm0_a3 !== 'PRI'), ...towns];
 
 /* Contexto neutral (no jugable) que rodea a los países en juego */
 const NEUTRAL = {
-  USA: 'Estados Unidos', BLZ: 'Belice', GUY: 'Guyana', SUR: 'Surinam', GUF: 'Guayana Francesa', PRI: 'Puerto Rico', JAM: 'Jamaica', BHS: 'Bahamas', TTO: 'Trinidad y Tobago', FLK: 'Islas'
+  USA: 'Estados Unidos', GUY: 'Esequibo', GUF: 'Guayana Francesa', JAM: 'Jamaica', BHS: 'Bahamas', TTO: 'Trinidad y Tobago', FLK: 'Islas'
 };
 const US_STATES = new Set(['California', 'Arizona', 'New Mexico', 'Texas', 'Louisiana', 'Mississippi', 'Alabama', 'Georgia', 'Florida', 'Oklahoma', 'Arkansas', 'South Carolina', 'Nevada']);
 
@@ -36,10 +45,10 @@ for (const p of PROVINCE_LIST) for (const m of p.members) byMember.set(p.origin 
 
 const inFrame = ring => ring.every(([lon, lat]) => lon > -119 && lon < -34 && lat > -57 && lat < 38);
 const feats = [], used = new Set(), skipped = [];
-for (const f of src.features) {
+for (const f of source) {
   const pr = f.properties;
   let key = null;
-  const k = pr.adm0_a3 + '|' + pr.name;
+  const k = pr.adm0_a3 + '|' + nameOf(pr);
   if (byMember.has(k)) { key = byMember.get(k); used.add(k); }
   else if (pr.adm0_a3 === 'USA') { if (US_STATES.has(pr.name)) key = '#USA'; }
   else if (pr.name === 'Guyane française') key = '#GUF';

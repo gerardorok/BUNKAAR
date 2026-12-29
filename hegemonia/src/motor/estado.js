@@ -4,7 +4,7 @@ import { COUNTRIES, COUNTRY_IDS, COUNTRY_LIST } from '../datos/paises.js';
 import { PROVINCES, PROVINCE_LIST, SEA_LINKS } from '../datos/provincias.js';
 import { LAND_LINKS, MAP } from '../datos/mapa.js';
 
-export const VERSION = 1;
+export const VERSION = 2;
 
 /* ───────── Vecindades (fijas) ───────── */
 export const NEIGHBORS = Object.fromEntries(PROVINCE_LIST.map(p => [p.id, []]));
@@ -86,7 +86,7 @@ export function apportion(n, weights) {
 /* ───────── Partida nueva ───────── */
 export const DEFAULT_CONFIG = {
   humans: ['COL'], turns: B.turns, seconds: B.seconds, difficulty: 'normal', perCountry: {},
-  activeRivals: 19, start: 'normales', variant: 0, goal: B.goal
+  activeRivals: COUNTRY_IDS.length, start: 'normales', variant: 0, goal: B.goal
 };
 
 /* Rivales activos: los más próximos a los humanos por número de fronteras. El resto solo se defiende. */
@@ -105,7 +105,7 @@ export function createGame(cfg = {}) {
   const config = { ...DEFAULT_CONFIG, ...cfg };
   for (const h of config.humans) if (!COUNTRIES[h]) throw new Error('País desconocido: ' + h);
   const active = pickActive(config.humans, config.activeRivals), f = B.startFactor[config.start] ?? 1;
-  const s = { v: VERSION, config, turn: 1, over: null, countries: {}, provinces: {}, relations: {}, proposals: [], calls: [], log: [], nextId: 1, scores: {}, claim: null };
+  const s = { v: VERSION, config, turn: 1, over: null, countries: {}, provinces: {}, relations: {}, proposals: [], calls: [], log: [], nextId: 1, scores: {}, claims: {} };
   for (const p of PROVINCE_LIST) s.provinces[p.id] = { owner: p.origin, occupier: null, since: 1, troops: 0, fort: p.fort, entrench: 1, battleTurn: -9, resistance: 0, history: [] };
   invalidateHoldings(s);
   for (const c of COUNTRY_LIST) {
