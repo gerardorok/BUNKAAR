@@ -227,6 +227,7 @@ test('diplomacia: los aliados vecinos apoyan la defensa', () => {
 test('victoria: la meta hay que sostenerla y el límite de turnos siempre cierra la partida', () => {
   let s = game({ goal: 1 }); s.countries.COL.dev.tec = 5;
   s = turn(s); assert.ok(s.claim); assert.ok(!s.over);
+  for (let i = 1; i < B.hold; i++) { s = turn(s); assert.ok(!s.over, 'aún hay tiempo de frenarlo'); }
   s = turn(s); assert.equal(s.over.how, 'hegemonia');
   let t = game({ goal: 999, turns: 3 }); for (let i = 0; i < 5; i++) t = turn(t);
   assert.equal(t.over.how, 'tiempo'); assert.equal(t.over.turn, 3);

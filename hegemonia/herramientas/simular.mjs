@@ -1,12 +1,15 @@
 /* Partidas completas solo con IA para medir el balance. Usa todos los núcleos.
-   node herramientas/simular.mjs [variantes por dificultad] [dificultad|todas] [--detalle] */
+   node herramientas/simular.mjs [variantes por dificultad] [dificultad|todas] [--detalle]
+   Para probar un cambio de reglas sin tocar el código: AJUSTE='{"hold":2}' node herramientas/simular.mjs */
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Host } from '../src/partida/anfitrion.js';
 import * as M from '../src/motor/index.js';
 import { COUNTRY_IDS, COUNTRIES } from '../src/datos/paises.js';
-import { DIFFICULTIES, PERSONALITY_ORDER } from '../src/datos/balance.js';
+import { B, DIFFICULTIES, PERSONALITY_ORDER } from '../src/datos/balance.js';
+
+if (process.env.AJUSTE) Object.assign(B, JSON.parse(process.env.AJUSTE));
 
 /* Nueve repartos de personalidades y, a partir de ahí, otros recursos iniciales: todas las partidas son distintas */
 function play({ difficulty, v }) {
@@ -42,7 +45,7 @@ if (!isMainThread) {
 
   const avg = f => (G.reduce((a, g) => a + f(g), 0) / G.length).toFixed(1), count = f => G.reduce((o, g) => { const k = f(g); o[k] = (o[k] || 0) + 1; return o; }, {});
   if (detail) for (const g of G) console.log(g.difficulty.padEnd(12), 'v' + g.v, 'T' + g.over.turn, g.over.how.padEnd(10), g.table.slice(0, 5).map(r => `${r.c}:${r.ph}(${r.provs})`).join(' '), `· guerras ${g.wars} conquistas ${g.won} anexiones ${g.annex} colapsos ${g.fall}`, JSON.stringify(g.parts));
-  console.log(`${G.length} partidas en ${((performance.now() - t0) / 1000).toFixed(1)} s · duración ${avg(g => g.over.turn)} turnos (${Math.min(...G.map(g => g.over.turn))}–${Math.max(...G.map(g => g.over.turn))}) · PH del ganador ${avg(g => g.table[0].ph)} · segundo ${avg(g => g.table[1].ph)}`);
+  console.log(`${G.length} partidas en ${((performance.now() - t0) / 1000).toFixed(1)} s · duración ${avg(g => g.over.turn)} turnos (${Math.min(...G.map(g => g.over.turn))}–${Math.max(...G.map(g => g.over.turn))}) · menos de 12 turnos: ${G.filter(g => g.over.turn < 12).length} · PH del ganador ${avg(g => g.table[0].ph)} · segundo ${avg(g => g.table[1].ph)}`);
   console.log(`por partida: guerras ${avg(g => g.wars)} (traiciones ${avg(g => g.betray)}) · asaltos ganados ${avg(g => g.won)} y rechazados ${avg(g => g.lost)} · anexiones ${avg(g => g.annex)} · sublevaciones ${avg(g => g.revolt)} · paces ${avg(g => g.peace)} · colapsos ${avg(g => g.fall)} · alianzas ${avg(g => g.treaties.alianza || 0)}, pactos ${avg(g => g.treaties.pacto || 0)}, comercio ${avg(g => g.treaties.comercio || 0)}`);
   console.log('finales', count(g => g.over.how));
   const wins = count(g => g.persona[g.over.winner]), seats = {};

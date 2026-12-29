@@ -6,7 +6,6 @@ import { COUNTRIES } from '../datos/paises.js';
 import * as M from '../motor/index.js';
 import { analyze } from './analisis.js';
 
-const MAX_OFFERS = { principiante: 1, normal: 2, experto: 3, extremo: 4 };
 
 /* Puntúa una oferta de x desde el punto de vista de me. Acepta con score ≥ 0. Los factores explican el porqué. */
 export function evaluate(s, me, offer, ctx = analyze(s, me)) {
@@ -111,5 +110,5 @@ export function initiatives(s, me) {
     }
     if (courted && P.dip >= 0.8) out.push({ t: 'ayuda', to: courted.x, value: 40 });
   }
-  return out.sort((a, b) => b.value - a.value || (a.to + a.t + a.kind < b.to + b.t + b.kind ? -1 : 1)).slice(0, MAX_OFFERS[st.ai.difficulty] + (P.dip > 1.2 ? 1 : 0));
+  return out.sort((a, b) => b.value - a.value || (a.to + a.t + a.kind < b.to + b.t + b.kind ? -1 : 1)).slice(0, D.offers + (P.dip > 1.2 ? 1 : 0));
 }

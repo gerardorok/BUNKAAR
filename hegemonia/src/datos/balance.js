@@ -76,7 +76,7 @@ export const B = {
 
   /* ── Victoria ── */
   goal: 70,                  // PH necesarios
-  hold: 1,                   // turnos que hay que sostenerlos
+  hold: 2,                   // turnos que hay que sostenerlos
   domination: 0.4,           // parte del valor económico del mapa
   objectives: {
     crecimiento: { tiers: [1.4, 1.9, 2.5], pts: [10, 20, 30] },
@@ -105,8 +105,8 @@ export const PERSONALITY_ORDER = Object.keys(PERSONALITIES);
 
 /* ── Dificultad: cambia cómo razona la IA, nunca lo que recibe ── */
 export const DIFFICULTIES = {
-  principiante: { name: 'Principiante', ratio: 1.75, maxAttacks: 1, flank: false, mass: false, reserve: 1.3, spend: 0.7, score: 0.2, contain: false, coordinate: false, warDesire: 0.75, hint: 'Prudente y despistada. Ataca poco y por un solo lado.' },
-  normal: { name: 'Normal', ratio: 1.4, maxAttacks: 2, flank: true, mass: false, reserve: 1, spend: 0.9, score: 0.6, contain: false, coordinate: false, warDesire: 1, hint: 'Juega con sentido común y cumple lo que firma, casi siempre.' },
-  experto: { name: 'Experto', ratio: 1.22, maxAttacks: 4, flank: true, mass: true, reserve: 0.85, spend: 1, score: 1, contain: true, coordinate: false, warDesire: 1.1, hint: 'Concentra tropas antes de atacar y frena a quien va ganando.' },
-  extremo: { name: 'Extremo', ratio: 1.12, maxAttacks: 8, flank: true, mass: true, reserve: 0.7, spend: 1, score: 1.3, contain: true, coordinate: true, warDesire: 1.2, hint: 'Coordina a sus aliados y huele la debilidad a tres fronteras.' }
+  principiante: { name: 'Principiante', offers: 2, projects: 1, ratio: 1.9, maxAttacks: 1, flank: false, mass: false, reserve: 1.3, spend: 0.4, score: 0.2, contain: false, coordinate: false, warDesire: 0.55, hint: 'Prudente y despistada: ataca poco, por un solo lado, y deja dinero sin gastar.' },
+  normal: { name: 'Normal', offers: 2, projects: 2, ratio: 1.4, maxAttacks: 2, flank: true, mass: false, reserve: 1, spend: 0.9, score: 0.6, contain: false, coordinate: false, warDesire: 1, hint: 'Juega con sentido común y cumple lo que firma, casi siempre.' },
+  experto: { name: 'Experto', offers: 3, projects: 5, ratio: 1.22, maxAttacks: 4, flank: true, mass: true, reserve: 0.85, spend: 1, score: 1, contain: true, coordinate: false, warDesire: 1.1, hint: 'Concentra tropas antes de atacar y frena a quien va ganando.' },
+  extremo: { name: 'Extremo', offers: 4, projects: 5, ratio: 1.12, maxAttacks: 8, flank: true, mass: true, reserve: 0.7, spend: 1, score: 1.3, contain: true, coordinate: true, warDesire: 1.2, hint: 'Coordina a sus aliados y huele la debilidad a tres fronteras.' }
 };

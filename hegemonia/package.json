@@ -8,7 +8,9 @@
     "test": "node --test \"pruebas/*.test.mjs\"",
     "simular": "node herramientas/simular.mjs",
     "mapa": "node herramientas/construir-mapa.mjs",
-    "construir": "node herramientas/construir.mjs"
+    "construir": "node herramientas/construir.mjs",
+    "navegador": "npm run -s construir && node pruebas/navegador.mjs",
+    "dificultad": "node herramientas/dificultad.mjs"
   },
   "devDependencies": {
     "d3-geo": "^3.1.1",

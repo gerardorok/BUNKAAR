@@ -1,8 +1,8 @@
-# HEGEMONÍA · Diseño previo y plan de la Fase 1
+# HEGEMONÍA · Diseño y Fase 1
 
 > No gana necesariamente el país más fuerte. Gana el que mejor entiende el tablero.
 
-Este documento responde a los diez puntos del prompt maestro (sección 24) antes de programar. Las cifras viven en un solo sitio, [`src/datos/balance.js`](../src/datos/balance.js); aquí se explican las reglas.
+Este documento responde a los diez puntos del prompt maestro (sección 24). Se escribió antes de programar y se corrigió al terminar la Fase 1 con lo que enseñaron las simulaciones. Las cifras viven en un solo sitio, [`src/datos/balance.js`](../src/datos/balance.js); aquí se explican las reglas.
 
 ## Contradicciones detectadas y cómo se resuelven
 
@@ -12,7 +12,7 @@ Este documento responde a los diez puntos del prompt maestro (sección 24) antes
 | 2 | La guerra territorial está en la Fase 2, pero el anexo la declara «fundamental e irrenunciable». | **Se adelanta a la Fase 1**: provincias, guerra, ocupación, anexión y fronteras vivas. Aire, mar y espionaje siguen en la Fase 2. |
 | 3 | «Impredecible» y «completamente determinista». | La incertidumbre sale de las **órdenes ocultas y simultáneas** de los demás, nunca de un dado. El pronóstico de batalla es exacto si el rival no mueve nada. |
 | 4 | Un juego sin azar con IA determinista repite la partida si repites las decisiones. | La **variante de personalidades** se elige y se ve antes de empezar. Es configuración inicial, no azar (permitido en la sección 15). |
-| 5 | «Mayor tolerancia a errores» de la IA principiante sin azar. | La IA principiante **razona peor** (umbrales prudentes, menos órdenes, no flanquea), no tira dados para fallar. |
+| 5 | «Mayor tolerancia a errores» de la IA principiante sin azar. | La IA principiante **razona peor** (ataca por un solo lado, desarrolla una cosa a la vez y deja dinero sin gastar), no tira dados para fallar. |
 | 6 | Inteligencia es una de las seis áreas de inversión, pero el espionaje llega en la Fase 2, y no puede haber botones sin efecto. | En la Fase 1 hay **cinco áreas**. Inteligencia aparece cuando haga algo. Hasta entonces la información militar es pública. |
 | 7 | «El color cambia de inmediato» y turnos simultáneos. | Cambia en el instante de la resolución. La animación se dibuja encima de un estado ya definitivo: no retrasa nada. |
 | 8 | Ocupar debe dar ventajas, pero no ser riqueza gratis. | Ocupar rinde poco, cuesta dinero y exige guarnición. Solo **anexionar** convierte la conquista en economía. |
@@ -83,7 +83,7 @@ Los empates se deshacen por identificador, nunca por azar.
 | Nacional | 100 % | — |
 | Disputada | la mitad de lo que rendiría | — |
 | Ocupada | 35 % | dinero cada turno y guarnición mínima; si falta, se subleva |
-| Anexionada | 80 % | pago único y desgaste de reputación |
+| Anexionada | 80 % | dos turnos de ocupación sin combates, pago único y desgaste de reputación |
 
 La **estabilidad** se calcula: baja al perder la capital, al tener provincias ocupadas y con guerras largas. Baja los ingresos y empuja a negociar. Si no se puede pagar el mantenimiento, las tropas desertan: nunca hay dinero negativo.
 
@@ -102,13 +102,13 @@ Fase 1: alianza, pacto de no agresión, tratado comercial, ayuda económica, gue
 
 - **Confianza** entre cada par y **reputación** mundial. Atacar sin declarar guerra antes, romper un pacto o traicionar a un aliado cuestan cada vez más.
 - Un aliado atacado pide ayuda. No acudir enfría la alianza y al final la rompe.
-- Hay un máximo de alianzas, para que no se formen bloques invencibles.
+- Hay un máximo de tres alianzas y tres pactos por país, para que no se formen bloques invencibles.
 
 ## 8. Inteligencia artificial
 
 Cada IA repite cuatro pasos: **leer** el tablero (amenazas, debilidades, líder), **elegir postura** (desarrollar, defender, expandir, contener al líder), **repartir** el presupuesto y **dar órdenes**. Las ocho personalidades cambian los pesos de todos los pasos. La memoria (plan de guerra, agravios) viaja en el estado.
 
-La dificultad cambia **cómo razona**, no cuánto recibe: umbral de riesgo, número de ofensivas por turno, flanqueo, concentración previa de tropas, búsqueda de puntos y coordinación contra el líder. Ninguna recibe recursos extra.
+La dificultad cambia **cómo razona**, no cuánto recibe: umbral de riesgo, ofensivas e inversiones por turno, dinero que deja parado, flanqueo, concentración previa de tropas, búsqueda de puntos y coordinación contra el líder. Ninguna recibe recursos extra.
 
 ## 9. Interfaz
 
@@ -121,17 +121,17 @@ Mapa a pantalla completa. Arriba, recursos, turno y reloj. A un lado (abajo en e
 | Nacional | color del país |
 | Ocupada | color del ocupante con rayas del color del dueño legal |
 | Anexionada | color sólido del nuevo dueño; la frontera histórica queda punteada |
-| Disputada | trama roja y borde de frente activo |
+| Disputada | cerco rojo por dentro de la provincia y frente activo en la frontera |
 
 ## 10. Victoria
 
 **Puntos de Hegemonía (PH)**, recalculados cada turno a partir del estado: se ganan y también se pierden.
 
-- Objetivos por niveles medidos **contra el propio punto de partida** (crecimiento, tecnología, expansión, influencia, coalición): un país pequeño puede cumplirlos.
+- Seis objetivos con tres niveles cada uno. Milagro económico y Expansión se miden **contra el propio punto de partida**; Vanguardia e Influencia, **contra la media del continente**; Llaves cuenta las provincias clave conquistadas, y Coalición, los aliados duraderos. Un país pequeño puede cumplirlos todos.
 - Liderazgos absolutos: primera economía, primer ejército, primera tecnología, primera influencia.
 - Penalización por provincias nacionales perdidas y por la capital.
 
-Gana quien alcance la meta de PH **y la sostenga un turno más** (los demás reciben el aviso y pueden impedirlo), quien domine una gran parte del valor del mapa, o quien tenga más PH en el último turno.
+Gana quien alcance la meta de 70 PH **y la sostenga dos turnos más** (los demás reciben el aviso y pueden impedirlo), quien domine el 40 % de la riqueza del mapa, o quien tenga más PH en el último turno.
 
 ## Riesgos de balance que se vigilan
 
@@ -143,7 +143,18 @@ Gana quien alcance la meta de PH **y la sostenga un turno más** (los demás rec
 | Asalto oportunista en el último turno | lo ocupado puntúa la mitad que lo anexionado |
 | Bloques imbatibles | máximo de alianzas y obligación de acudir |
 
-`npm run simular` juega partidas completas solo con IA y mide victorias, supervivencia y duración por país.
+`npm run simular` juega partidas completas solo con IA y mide victorias, supervivencia y duración por país. `npm run dificultad` mide si cada nivel es más duro que el anterior para un jugador corriente.
+
+### Lo que miden las simulaciones al cerrar la Fase 1
+
+72 partidas (los nueve repartos de personalidades, con recursos normales y abundantes, en las cuatro dificultades):
+
+- **Duración**: 18,7 turnos de media, unos 12 minutos a 40 s por turno. Una partida acabó en el turno 8.
+- **Países**: 17 de 20 ganan alguna vez; el máximo es Brasil con el 15 %. Chile, Haití y Venezuela no ganaron ninguna. **Venezuela es la más débil** (puesto medio 14,6 de 20) y Guatemala y Paraguay desaparecen en una de cada cinco partidas.
+- **Guerra**: 20 guerras y 19 asaltos ganados por partida, pero solo 4 anexiones y 0,5 países que desaparecen.
+- **Dificultad** (puesto medio de un jugador que invierte sin plan y nunca ataca): Principiante 4,4 · Normal 8,3 · Experto 9,7 · Extremo 10,3. Para uno que además ataca siempre que el pronóstico es muy bueno: 11,1 · 10,2 · 12,9 · 14,7. Es decir, a quien vive de la guerra Principiante no se le hace más fácil que Normal; queda por ajustar.
+
+Tres cambios nacieron de estas mediciones: Vanguardia e Influencia pasaron a medirse contra la media (con umbrales fijos todos hacían lo mismo), la meta se sostiene dos turnos y no uno (hay tiempo de frenar al líder), y Principiante dejó de invertir tan bien (era más difícil que Normal).
 
 ## Decisiones que quedan en manos del director creativo
 
@@ -152,10 +163,10 @@ Gana quien alcance la meta de PH **y la sostenga un turno más** (los demás rec
 3. **Repositorio.** El juego vive en `hegemonia/`, aislado de BUNKAAR, y puede mudarse a un repositorio propio.
 4. **Servidor para la Fase 5.** Pendiente; no condiciona nada de lo anterior.
 
-## Plan de implementación de la Fase 1
+## Plan de implementación de la Fase 1 (completado)
 
 1. Geometría real de provincias, arcos y vecindades.
 2. Motor con pruebas automáticas.
 3. IA que juega partidas completas contra sí misma; ajuste de balance con simulaciones.
 4. Interfaz, reloj, avisos y guardado.
-5. Verificación en navegador de los ocho pasos obligatorios del sistema territorial, en ordenador y móvil.
+5. Verificación en navegador de los ocho pasos obligatorios del sistema territorial y de partidas completas en ordenador y móvil (`npm run navegador`).

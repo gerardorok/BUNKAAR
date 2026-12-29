@@ -9,7 +9,7 @@ const C = (id, name, color, personality, troops, money, res, dev, rivals, friend
 export const COUNTRY_LIST = [
   C('MEX', 'México', '#0b8a63', 'comercial', 28, 40, 14, [1, 1, 1, 0, 1], ['GTM'], ['CUB'],
     'Ahorita lo resolvemos.', 'Economía enorme, frontera larga y una definición flexible de la palabra «ahorita». Nadie sabe si eso es una amenaza o un plazo.'),
-  C('GTM', 'Guatemala', '#35c3b4', 'defensiva', 17, 20, 8, [0, 2, 0, 1, 1], ['MEX'], ['SLV', 'HND'],
+  C('GTM', 'Guatemala', '#35c3b4', 'defensiva', 18, 22, 9, [0, 1, 1, 1, 1], ['MEX'], ['SLV', 'HND'],
     'Tierra de volcanes, y ninguno pide permiso.', 'Rodeada de montañas y de vecinos. Su diplomacia es como su café: cargada y servida temprano.'),
   C('SLV', 'El Salvador', '#2f5fd0', 'militarista', 13, 14, 7, [0, 2, 0, 1, 0], ['HND'], ['GTM'],
     'Pequeño, compacto y con prisa.', 'El país más chico del tablero continental. Se cruza en una mañana, siempre que uno venga invitado.'),
@@ -29,7 +29,7 @@ export const COUNTRY_LIST = [
     'Todo incluido, menos la rendición.', 'Turismo, béisbol y música a un volumen que ya cuenta como guerra electrónica.'),
   C('COL', 'Colombia', '#f6c42c', 'oportunista', 24, 24, 12, [1, 1, 0, 0, 0], ['VEN', 'NIC'], ['PAN', 'PER'],
     'El riesgo es que te quieras quedar.', 'Dos océanos, tres cordilleras y ninguna carretera recta. Conquistarla exige, sobre todo, frenos nuevos.'),
-  C('VEN', 'Venezuela', '#8f2f52', 'expansionista', 28, 30, 18, [0, 2, 0, 0, 1], ['COL'], ['CUB', 'NIC', 'BOL'],
+  C('VEN', 'Venezuela', '#8f2f52', 'expansionista', 28, 32, 18, [0, 2, 1, 0, 1], ['COL'], ['CUB', 'NIC', 'BOL'],
     'Sobra petróleo. Lo demás se conversa.', 'Reservas gigantes y presupuesto en suspenso. Llena el tanque de cualquiera, si se queda a escuchar el discurso.'),
   C('ECU', 'Ecuador', '#8aa52a', 'diplomatica', 15, 18, 9, [0, 0, 1, 1, 1], ['PER'], ['CHL', 'COL'],
     'En la mitad del mundo y de todos los líos.', 'Tiene costa, sierra y selva a tres horas de distancia. Los invasores suelen traer la ropa equivocada.'),

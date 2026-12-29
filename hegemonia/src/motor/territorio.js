@@ -50,7 +50,7 @@ export function annexCheck(s, c, pid) {
   const p = s.provinces[pid];
   if (p.occupier !== c) return 'Solo se anexiona una provincia que ocupas.';
   const held = s.turn - p.since;
-  if (held < B.annex.turns) return `Faltan ${B.annex.turns - held} turnos de ocupación.`;
+  if (held < B.annex.turns) { const n = B.annex.turns - held; return n === 1 ? 'Falta 1 turno de ocupación.' : `Faltan ${n} turnos de ocupación.`; };
   if (s.turn - p.battleTurn <= B.disputedTurns) return 'La provincia sigue en disputa.';
   if (p.troops < garrisonNeed(pid)) return `Hace falta una guarnición de ${garrisonNeed(pid)}.`;
   return null;

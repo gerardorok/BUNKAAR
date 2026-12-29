@@ -193,7 +193,7 @@ function spend(ctx) {
     dip: (infPts(B.effects.dip.influence) - infPts(0)) * phValue + 4 * size
   };
   const areas = () => B.areas.filter(a => M.investCost(s, me, a) && !orders.some(o => o.area === a)).map(a => ({ a, v: value[a] * P[a] / M.investCost(s, me, a).money, k: M.investCost(s, me, a) })).sort((x, y) => y.v - x.v || (x.a < y.a ? -1 : 1));
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < D.projects; i++) {
     const best = areas()[0];
     if (!best || best.v < (ctx.wealth > 1.5 ? 0.15 : 0.4) || left < 1) break;
     if (best.k.money > purse() || best.k.cap > bud().cap) {
